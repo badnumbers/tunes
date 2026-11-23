@@ -143,10 +143,22 @@ Arranger : SCViewHolder {
 
 	prOpenPattern {
 		|id|
-		var placed, refusal, sequence;
+		var placed, refusal, sequence, synthClass;
 		sequence = prSequencer.prSequenceAt(id);
 		if (sequence.isNil, {
 			warn(format("Can't open sequence % in the piano roll.", id));
+			^this;
+		});
+		synthClass = prSequencer.synthesizerClassFor(id);
+		if (synthClass.notNil and: { synthClass.isDrumMachine }, {
+			placed = DrumPattern.from(sequence.pattern, synthClass.drumMappings);
+			if (placed.isNil, {
+				"Only a finite Pbind, or a Ppar of equal-length Pbinds, using one kit note per voice on the 16th-note grid for a whole number of quarter notes, can be opened in the drum programmer.".warn;
+				^this;
+			});
+			if (prOpenAction.notNil, {
+				prOpenAction.value(id, placed, prSequencer.midiChannelFor(id));
+			});
 			^this;
 		});
 		refusal = ViewablePattern.refusal(sequence);

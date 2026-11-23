@@ -1,6 +1,5 @@
 DrumProgrammer : SCViewHolder {
-	classvar prDrumSounds;
-
+	var prDrumMappings;
 	var prGrid;
 	var prHighlightedColumn;
 	var prHitDuration = 0.0625;
@@ -52,10 +51,8 @@ DrumProgrammer : SCViewHolder {
 		});
 		prGrid = VLayout().spacing_(8).margins_(8);
 		prLabelFont = Font(size: 16);
-		prLabelColumnWidth = prDrumSounds.keys.asArray.collect({
-			|name|
-			name.bounds(prLabelFont).width
-		}).maxItem + 8;
+		prLabelColumnWidth = 8;
+		prDrumMappings = Dictionary.new;
 		addDrumSoundButton = this.prMakeButton("Add drum sound", { this.prAddDrumSound });
 		prRemoveDrumSoundButton = this.prMakeButton("Remove drum sound", { this.prRemoveDrumSound });
 		addDrumSoundButton.visible_(false);
@@ -133,28 +130,8 @@ DrumProgrammer : SCViewHolder {
 			prKeyRouter.on(\drums, \redo, { this.redo });
 			prKeyRouter.on(\drums, \redoY, { this.redo });
 		});
-		this.prSortedDrumSoundNames.do({
-			|name|
-			this.prAppendDrumSound(name);
-		});
+		this.prReplaceRows(this.prIdleDrumMappings);
 		this.prUpdateLoopEnd;
-	}
-
-	*initClass {
-		prDrumSounds = Dictionary.newFrom([
-			"Kick 1", 36,
-			"Kick 2", 35,
-			"Rim", 37,
-			"Snare", 38,
-			"Clap", 39,
-			"Tom 1", 41,
-			"Closed hi-hat", 42,
-			"Tom 2", 43,
-			"Open hi-hat", 46,
-			"Cymbal", 49,
-			"Ride", 51,
-			"Cowbell", 56
-		]);
 	}
 
 	*new {
@@ -183,6 +160,10 @@ DrumProgrammer : SCViewHolder {
 	}
 
 	prAddStep {
+		4.do({ this.prAddOneStep });
+	}
+
+	prAddOneStep {
 		var index;
 		index = prStepCount;
 		prRowSteps.do({
@@ -198,17 +179,6 @@ DrumProgrammer : SCViewHolder {
 		});
 		prStepCount = prStepCount + 1;
 		this.prUpdateLoopEnd;
-		this.prRefreshRemoveButtons;
-	}
-
-	prAppendDrumSound {
-		|name|
-		var noteNumber;
-		noteNumber = nil;
-		if (name.notNil, {
-			noteNumber = prDrumSounds[name];
-		});
-		this.prInstallRow(name, noteNumber);
 		this.prRefreshRemoveButtons;
 	}
 
@@ -285,6 +255,21 @@ DrumProgrammer : SCViewHolder {
 				this.prSyncSquareBorder(step.square, columnIndex, prRowViews[rowIndex] === prSelectedRow);
 			});
 		});
+	}
+
+	prIdleDrumMappings {
+		var classes;
+		classes = Set.new;
+		Config.hardwareSynthesizers.do({
+			|config|
+			if (config.synthesizerClass.isDrumMachine, {
+				classes.add(config.synthesizerClass);
+			});
+		});
+		if (classes.size == 1, {
+			^classes.asArray[0].drumMappings;
+		});
+		^Dictionary.new;
 	}
 
 	prInstallKeyDown {
@@ -475,7 +460,7 @@ DrumProgrammer : SCViewHolder {
 
 	prRefreshRemoveButtons {
 		prRemoveDrumSoundEnabled = this.prSetButtonEnabled(prRemoveDrumSoundButton, prRowViews.size > 0, prRemoveDrumSoundEnabled);
-		prRemoveStepEnabled = this.prSetButtonEnabled(prRemoveStepButton, prStepCount > 0, prRemoveStepEnabled);
+		prRemoveStepEnabled = this.prSetButtonEnabled(prRemoveStepButton, prStepCount >= 4, prRemoveStepEnabled);
 	}
 
 	prRemoveDrumSound {
@@ -502,6 +487,11 @@ DrumProgrammer : SCViewHolder {
 	}
 
 	prRemoveStep {
+		if (prStepCount < 4, { ^this });
+		4.do({ this.prRemoveOneStep });
+	}
+
+	prRemoveOneStep {
 		if (prStepCount == 0, { ^this });
 		if (prHighlightedColumn == (prStepCount - 1), {
 			prHighlightedColumn = nil;
@@ -517,6 +507,31 @@ DrumProgrammer : SCViewHolder {
 		});
 		prStepCount = prStepCount - 1;
 		this.prUpdateLoopEnd;
+		this.prRefreshRemoveButtons;
+	}
+
+	prReplaceRows {
+		|mappings|
+		var names, width;
+		prDrumMappings = mappings;
+		if (prDrumMappings.isNil, {
+			prDrumMappings = Dictionary.new;
+		});
+		prRowViews.copy.do({ |rowView| rowView.remove });
+		prRowViews = Array.new;
+		prRowSteps = Array.new;
+		prRowNoteNumbers = Array.new;
+		prSelectedRow = nil;
+		names = this.prSortedNoteNumbers.collect({ |noteNumber| prDrumMappings[noteNumber].asString });
+		width = 8;
+		if (names.size > 0, {
+			width = names.collect({ |name| name.bounds(prLabelFont).width }).maxItem + 8;
+		});
+		prLabelColumnWidth = width;
+		this.prSortedNoteNumbers.do({
+			|noteNumber|
+			this.prInstallRow(prDrumMappings[noteNumber], noteNumber);
+		});
 		this.prRefreshRemoveButtons;
 	}
 
@@ -568,11 +583,8 @@ DrumProgrammer : SCViewHolder {
 		});
 	}
 
-	prSortedDrumSoundNames {
-		^prDrumSounds.keys.asArray.sort({
-			|a, b|
-			prDrumSounds[a] < prDrumSounds[b]
-		});
+	prSortedNoteNumbers {
+		^prDrumMappings.keys.asArray.sort;
 	}
 
 	prStop {
@@ -630,6 +642,37 @@ DrumProgrammer : SCViewHolder {
 		});
 		end = prStepCount * prStepBeats;
 		prRealTimePlayer.loopEnd_(end);
+	}
+
+	loadPattern {
+		|pattern, midiChannel, drumMappings|
+		Validator.validateMethodParameterType(pattern, DrumPattern, "pattern", "DrumProgrammer", "loadPattern");
+		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "DrumProgrammer", "loadPattern", allowNil: true);
+		Validator.validateMethodParameterType(drumMappings, Dictionary, "drumMappings", "DrumProgrammer", "loadPattern");
+		this.prStop;
+		this.prClearColumnHighlight;
+		if (midiChannel.notNil, {
+			prRealTimePlayer.midiChannel_(midiChannel);
+		});
+		prUndoHistory = UndoHistory.new;
+		prNotes = Array.new;
+		pattern.notes.do({
+			|note|
+			var playable, start;
+			start = (note[\startTime] / prStepBeats).round * prStepBeats;
+			playable = PlayableNote(start, note[\noteNumber], note[\velocity]);
+			playable.stopTime_(start + prHitDuration);
+			playable.partNumber_(note[\noteNumber]);
+			if (note[\amp].notNil, {
+				playable.amp_(note[\amp]);
+			});
+			prNotes = prNotes.add(playable);
+		});
+		prStepCount = (pattern.duration / prStepBeats).round.asInteger;
+		this.prReplaceRows(drumMappings);
+		this.prSyncSequence;
+		this.prUpdateLoopEnd;
+		^true;
 	}
 
 	redo {

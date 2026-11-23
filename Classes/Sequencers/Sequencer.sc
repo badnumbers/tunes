@@ -389,6 +389,17 @@ Sequencer {
 		^Synths(sequence.synthId).midiChannel;
 	}
 
+	synthesizerClassFor {
+		|id|
+		var config, sequence;
+		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "synthesizerClassFor");
+		sequence = prSequences[id];
+		if (sequence.isNil or: { sequence.synthId.isNil }, { ^nil });
+		config = Config.hardwareSynthesizers[sequence.synthId];
+		if (config.isNil, { ^nil });
+		^config.synthesizerClass;
+	}
+
 	prEmbedNamed {
 		|id, inval|
 		var sequence, stack;

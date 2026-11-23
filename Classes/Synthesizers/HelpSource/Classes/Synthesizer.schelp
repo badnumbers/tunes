@@ -18,11 +18,23 @@ This class depends on the hardware synthesizer having been described in the STRO
 
 CLASSMETHODS::
 
+METHOD:: drumMappings
+The kit this synthesizer plays, or CODE::nil:: when it is not a drum machine.
+
+RETURNS::
+CODE::nil:: in TELETYPE::Synthesizer::. A subclass whose LINK::#*isDrumMachine:: is CODE::true:: overrides this with a LINK::Classes/Dictionary:: whose keys are MIDI note numbers and whose values are sound names. Calling this method on a drum-machine class that has not overridden it throws.
+
 METHOD:: hasGui
 Reports whether this synthesizer class has an associated LINK::Classes/ScGuiControlSurface::.
 
 RETURNS::
 CODE::false:: in TELETYPE::Synthesizer::. Subclasses that define a GUI override this to return CODE::true::.
+
+METHOD:: isDrumMachine
+Reports whether sequences for this synthesizer open in the drum programmer.
+
+RETURNS::
+CODE::false:: in TELETYPE::Synthesizer::. A drum-machine subclass overrides this to return CODE::true::.
 
 METHOD:: new
 Creates an instance of LINK::Classes/Synthesizer::.

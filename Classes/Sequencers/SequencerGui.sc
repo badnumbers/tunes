@@ -53,9 +53,16 @@ SequencerGui {
 		prArranger = Arranger(prSequencer, prDocument);
 		prArranger.openAction_({
 			|id, placed, midiChannel|
-			if (prRecordPage.openPattern(id.asString, placed, midiChannel), {
-				prStackLayout.index_(1);
-				prKeyRouter.activeContext_(\record);
+			if (placed.isKindOf(DrumPattern), {
+				if (drumProgrammer.loadPattern(placed, midiChannel, prSequencer.synthesizerClassFor(id).drumMappings), {
+					prStackLayout.index_(4);
+					prKeyRouter.activeContext_(\drums);
+				});
+			}, {
+				if (prRecordPage.openPattern(id.asString, placed, midiChannel), {
+					prStackLayout.index_(1);
+					prKeyRouter.activeContext_(\record);
+				});
 			});
 		});
 		prSequencer.addDependant(this);

@@ -203,6 +203,15 @@ A LINK::Classes/Symbol::.
 RETURNS::
 An LINK::Classes/Integer::, or CODE::nil::.
 
+METHOD::synthesizerClassFor
+The synthesizer class configured for a MIDI sequence. Opening that sequence asks this class whether it is a drum machine. A missing sequence, a sequence with no synth, and an id that is no longer in the configuration return CODE::nil::. This does not construct the synthesizer.
+
+ARGUMENT::id
+A LINK::Classes/Symbol::.
+
+RETURNS::
+A LINK::Classes/Class::, or CODE::nil::.
+
 PRIVATE:: prAddKeySet, prAt, prBindDocument, prCloseWithDocument, prEmbedNamed, prGuiClosed, prReleaseSoundingNotes, prSequenceAt, prTrackMidiEvent, prWrapSequence
 
 EXAMPLES::

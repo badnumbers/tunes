@@ -283,3 +283,10 @@ patch.name = "Really quite marvellous";
 patch.kvps[4102]=12;patch.kvps[4358]=0;patch.kvps[1282]=0;patch.kvps[1286]=0;patch.kvps[268]=3;patch.kvps[770]=0;patch.kvps[1284]=0;patch.kvps[4]=4;patch.kvps[274]=133;patch.kvps[264]=1;patch.kvps[280]=128;patch.kvps[1288]=3;patch.kvps[768]=255;patch.kvps[1032]=1;patch.kvps[260]=1;patch.kvps[278]=1;patch.kvps[522]=1;patch.kvps[524]=0;patch.kvps[4098]=12;patch.kvps[270]=2;patch.kvps[276]=128;patch.kvps[1026]=0;patch.kvps[1024]=129;patch.kvps[272]=0;patch.kvps[4352]=1;patch.kvps[4360]=2;patch.kvps[514]=114;patch.kvps[262]=0;patch.kvps[4100]=15;patch.kvps[258]=0;patch.kvps[1028]=0;patch.kvps[518]=0;patch.kvps[516]=0;patch.kvps[0]=199;patch.kvps[266]=255;patch.kvps[526]=160;patch.kvps[512]=0;patch.kvps[4354]=255;patch.kvps[4096]=0;patch.kvps[520]=116;patch.kvps[1280]=126;patch.kvps[256]=135;patch.kvps[2]=0;patch.kvps[1030]=128;
 Synths(\jp08).setWorkingPatch(patch);
 )
+
+(
+var patch = Jp08Patch();
+patch.name = "Sparkly Jupiter pad";
+patch.kvps[4102]=12;patch.kvps[4358]=0;patch.kvps[1282]=203;patch.kvps[1286]=80;patch.kvps[268]=3;patch.kvps[770]=2;patch.kvps[1284]=126;patch.kvps[4]=0;patch.kvps[274]=165;patch.kvps[264]=2;patch.kvps[280]=128;patch.kvps[1288]=3;patch.kvps[768]=167;patch.kvps[1032]=1;patch.kvps[260]=1;patch.kvps[278]=2;patch.kvps[522]=1;patch.kvps[524]=0;patch.kvps[4098]=0;patch.kvps[270]=3;patch.kvps[276]=142;patch.kvps[1026]=219;patch.kvps[1024]=157;patch.kvps[272]=0;patch.kvps[4352]=0;patch.kvps[4360]=2;patch.kvps[514]=68;patch.kvps[262]=52;patch.kvps[4100]=14;patch.kvps[258]=0;patch.kvps[1028]=209;patch.kvps[518]=1;patch.kvps[516]=161;patch.kvps[0]=100;patch.kvps[266]=0;patch.kvps[526]=110;patch.kvps[512]=0;patch.kvps[4354]=128;patch.kvps[4096]=1;patch.kvps[520]=189;patch.kvps[1280]=66;patch.kvps[256]=2;patch.kvps[2]=128;patch.kvps[1030]=128;
+Synths(\jp08).setWorkingPatch(patch);
+)

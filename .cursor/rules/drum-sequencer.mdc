@@ -11,8 +11,8 @@ Planned behaviour only. Do not implement it unless the user asks for a specific 
 
 ## Grid
 
-- Rows are drum sounds. The user can add and remove rows. Names and MIDI note numbers will come from an extension of `Config` for drum synthesizers, not from free note entry. Until that exists, `DrumProgrammer` keeps the interim map in the class dictionary `prDrumSounds`. Add drum sound and Remove drum sound stay hidden while that map is fixed.
-- Columns are steps in a loop, working assumption 16th notes. The user can add and remove columns to lengthen or shorten the loop. The step length may change later.
+- Rows are drum sounds. Names and MIDI note numbers come from the drum machine class's `drumMappings` (`UnoDrum` holds the kit). `Synthesizer.isDrumMachine` is false; a drum machine overrides it to true. Add drum sound and Remove drum sound stay hidden.
+- Columns are steps in a loop. A step is a 16th note. Add step and Remove step change the loop by four steps, one quarter note. A pattern loaded from code has to last a positive whole number of quarter notes.
 - A cell is one drum hit. The default display is a cross, or something similar, when a hit is present for that step and drum sound.
 - Velocity matters. A keypress switches the grid to a view where crosses are replaced by knobs so amplitude can be set in the interface. The key is not chosen yet. `AmpCommand` through the `CommandPrompt` is the other way to set amplitude.
 - Dragging selects a section of one row so commands can apply to it. Selection does not cross rows.

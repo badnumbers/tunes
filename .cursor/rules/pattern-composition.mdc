@@ -27,6 +27,6 @@ Only `\composition` sequences are walked. A MIDI sequence stays a single label c
 
 Do not treat `Seq().pat` as the value of a `Pbind` key. That asks a whole sequence for one event key. This work does not walk inside `Pbind`.
 
-A viewable atomic pattern can be loaded into the piano roll. Ctrl+click its chip. `ViewablePattern` decides which sequences open, and `PianoRollPattern` expands the notes. A composition cannot. The drum grid still cannot load a pattern.
+A viewable atomic pattern can be loaded into the piano roll. Ctrl+click its chip. `ViewablePattern` decides which sequences open, and `PianoRollPattern` expands the notes. A composition cannot. A sequence whose synthesizer class returns true from `isDrumMachine` opens in the drum programmer instead. `DrumPattern` accepts that pattern only when it is a finite `Pbind`, or a `Ppar` of finite `Pbind`s, of constants and `Pseq`s, each voice sounding one kit note for the same whole number of quarter notes, with every onset on a 16th. Anything else stays on the arranger.
 
-Drum-grid patterns are ordinary named leaves once `WriteCommand` has stored them. This work does not extend `DrumProgrammer`. `PatternText` and `SequencerGui_Old` stay retired.
+Drum-grid patterns are ordinary named leaves once `WriteCommand` has stored them. `PatternText` and `SequencerGui_Old` stay retired.

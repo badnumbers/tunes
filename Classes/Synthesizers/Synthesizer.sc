@@ -154,7 +154,18 @@ Synthesizer {
 		});
 	}
 
+	*drumMappings {
+		if (this.isDrumMachine, {
+			Error(format("% is a drum machine and has no drumMappings.", this.name)).throw;
+		});
+		^nil;
+	}
+
 	*hasGui {
+		^false;
+	}
+
+	*isDrumMachine {
 		^false;
 	}
 
