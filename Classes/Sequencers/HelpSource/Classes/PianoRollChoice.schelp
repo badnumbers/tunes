@@ -1,0 +1,82 @@
+TITLE:: PianoRollChoice
+SUMMARY:: A beat span that holds two or more alternative options.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/PianoRollOption, Classes/PianoRollChoiceTree, Classes/PianoRoll
+
+DESCRIPTION::
+TELETYPE::PianoRollChoice:: is a half-open beat span from LINK::#-start:: up to, but not including, LINK::#-end::. It holds two or more LINK::Classes/PianoRollOption::s. LINK::#-showingIndex:: selects the option the roll plays and edits. Menus number the options from 1, so index 0 is option 1.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a choice with no options yet. LINK::#-end:: must be greater than LINK::#-start::.
+
+ARGUMENT:: start
+The first beat of the span.
+
+ARGUMENT:: end
+The beat where the span stops. A note that starts on this beat belongs outside the choice.
+
+RETURNS::
+A new TELETYPE::PianoRollChoice::.
+
+INSTANCEMETHODS::
+
+METHOD:: addOption
+Appends CODE::option:: and shows it.
+
+ARGUMENT:: option
+A LINK::Classes/PianoRollOption::.
+
+METHOD:: containsBeat
+True when CODE::beat:: is inside the half-open span.
+
+ARGUMENT:: beat
+A beat number.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: end
+The beat where the span stops.
+
+RETURNS::
+A LINK::Classes/Number::.
+
+METHOD:: options
+The options, in menu order.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/PianoRollOption::s.
+
+METHOD:: parentOption
+The LINK::Classes/PianoRollOption:: this choice is attached to, or CODE::nil:: when it is detached.
+
+RETURNS::
+A LINK::Classes/PianoRollOption:: or CODE::nil::.
+
+METHOD:: showingIndex
+The index of the option that is showing. The first option is 0.
+
+RETURNS::
+An LINK::Classes/Integer::.
+
+METHOD:: showingIndex_
+Shows the option at CODE::index::. The index must name an option this choice already has.
+
+ARGUMENT:: index
+An LINK::Classes/Integer:: from 0 through one less than the number of options.
+
+METHOD:: showingOption
+The option named by LINK::#-showingIndex::.
+
+RETURNS::
+A LINK::Classes/PianoRollOption::.
+
+METHOD:: start
+The first beat of the span.
+
+RETURNS::
+A LINK::Classes/Number::.
+
+PRIVATE:: prRestore, prSetParent

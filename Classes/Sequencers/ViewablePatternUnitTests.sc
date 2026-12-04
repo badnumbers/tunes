@@ -81,8 +81,37 @@ ViewablePatternUnitTests : BNUnitTest {
 		this.assertEquals(ViewablePattern.isViewablePattern(Prand([60, 62], 1)), false, "Prand is not a Pbind or Ppar");
 		this.assertEquals(
 			this.prRefusal(\pseqOfPbinds, Pseq([Pbind(\dur, Pseq([1], 1))], 1)),
+			nil,
+			"a finite Pseq of Pbinds is viewable"
+		);
+		this.assertEquals(
+			this.prRefusal(\prand, Prand([
+				Pbind(\midinote, Pseq([60], 1), \dur, 1),
+				Pbind(\midinote, Pseq([62], 1), \dur, 1)
+			], 1)),
+			nil,
+			"a Prand of equal Pbinds is viewable"
+		);
+		this.assertEquals(
+			this.prRefusal(\prandDur, Prand([
+				Pbind(\midinote, Pseq([60], 1), \dur, 1),
+				Pbind(\midinote, Pseq([62, 64], 1), \dur, 1)
+			], 1)),
 			\shape,
-			"a Pseq of Pbinds is not viewable"
+			"Prand options of different lengths are refused"
+		);
+		this.assertEquals(
+			this.prRefusal(\prandInf, Prand([
+				Pbind(\midinote, Pseq([60], 1), \dur, 1),
+				Pbind(\midinote, Pseq([62], 1), \dur, 1)
+			], inf)),
+			\infinite,
+			"an endless Prand does not end"
+		);
+		this.assertEquals(
+			this.prRefusal(\prandOne, Prand([Pbind(\midinote, Pseq([60], 1), \dur, 1)], 1)),
+			\shape,
+			"a Prand of one item is not a choice"
 		);
 		this.assertEquals(
 			this.prRefusal(\ptpar, Ptpar([0, Pbind(\midinote, Pseq([60], 1), \dur, 1)])),

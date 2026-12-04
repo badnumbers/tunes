@@ -4,7 +4,7 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/PianoRoll
 
 DESCRIPTION::
-TELETYPE::PianoRollTimeline:: is a LINK::Classes/SCViewHolder:: whose LINK::Classes/View:: sits above the note area inside the same LINK::Classes/ScrollView:: as LINK::Classes/PianoRoll::. Vertical scrolling of the roll updates the strip so it stays aligned with the visible top edge. Horizontal beat lines use the same spacing as the piano roll. If LINK::#-new:: is given a LINK::Classes/Function::, a single left click sets the loop start, a single right click sets the loop end, and a single left click while holding Shift sets the playback head, each via LINK::Classes/PianoRollLoopMarkers:: (see that class for snap and validation rules).
+TELETYPE::PianoRollTimeline:: is a LINK::Classes/SCViewHolder:: whose LINK::Classes/View:: sits above the note area inside the same LINK::Classes/ScrollView:: as LINK::Classes/PianoRoll::. Vertical scrolling of the roll updates the strip so it stays aligned with the visible top edge. Horizontal beat lines use the same spacing as the piano roll. A left drag that moves more than 3 pixels sets a selection, drawn in LINK::Classes/GuiPalette#-colour4::. Each edge snaps to the nearest beat. A point halfway between two beats snaps to the later beat. The last beat on the strip is the greatest whole beat that still fits. A drag whose edges snap to the same beat leaves the previous selection in place. The selection does not move the loop markers. A left click that does not move calls the loop-start function with the beat under the pointer. A single right click calls the loop-end function with the beat under the pointer. A left double-click calls the playhead function with the beat under the pointer. A left press that does not move leaves the selection where it was. LINK::Classes/PianoRoll:: uses the playhead function to move LINK::Classes/PianoRollLoopMarkers#-playheadTime_::. Each visible nesting depth of choices gets one row of numbered menus above the beat strip, parents above children. The strip grows to fit those rows and the 20-pixel beat strip, and shrinks when the showing option has no children. Menus are shown only while every ancestor option is the one showing.
 
 NOTE::
 Pass a width in pixels that matches the scrollable piano-roll document (for example the roll LINK::Classes/UserView:: width), not the LINK::Classes/ScrollView:: viewport width alone.
@@ -13,7 +13,7 @@ Pass a width in pixels that matches the scrollable piano-roll document (for exam
 CLASSMETHODS::
 
 METHOD:: new
-Creates a TELETYPE::PianoRollTimeline:: and installs a scroll LINK::Classes/View#-action:: handler on the given roll that keeps the strip vertically aligned with the scroll view's visible origin. Any previous scroll action is invoked first. Strip height is fixed at 20 pixels.
+Creates a TELETYPE::PianoRollTimeline:: and installs a scroll LINK::Classes/View#-action:: handler on the given roll that keeps the strip vertically aligned with the scroll view's visible origin. Any previous scroll action is invoked first. The beat strip is 20 pixels along the bottom. Choice menus, when present, sit above it and the view grows to fit them.
 
 ARGUMENT:: parent
 The LINK::Classes/ScrollView:: that contains the piano roll; the timeline is parented here.
@@ -27,13 +27,19 @@ A LINK::Classes/GuiPalette:: for background and grid line colours.
 ARGUMENT:: horizontalScale
 Pixels per beat, matching the piano roll's horizontal scale.
 
-ARGUMENT:: loopClickFunc
-Optional LINK::Classes/Function:: evaluated as CODE::func.value(beat, buttonNumber, modifiers):: on a single left (0) or right (1) click. Beat is the click x-coordinate divided by the stored horizontal scale. The LINK::Classes/Integer:: modifiers value is the same style as other LINK::Classes/View:: mouse actions (e.g. LINK::Classes/Integer#-isShift:: for Shift). Pass nil to disable click handling.
+ARGUMENT:: playheadFunc
+Optional LINK::Classes/Function:: evaluated as CODE::func.value(beat):: on a left double-click. Beat is the click x-coordinate divided by the stored horizontal scale, clamped to the strip. Pass nil to disable.
+
+ARGUMENT:: loopEndFunc
+Optional LINK::Classes/Function:: evaluated as CODE::func.value(beat):: on a single right click. Beat is the click x-coordinate divided by the stored horizontal scale, clamped to the strip. LINK::Classes/PianoRoll:: passes a function that calls LINK::Classes/PianoRollLoopMarkers#-loopEnd_::, which snaps to a sixteenth note. Pass nil to disable. A right click does not change the selection.
+
+ARGUMENT:: loopStartFunc
+Optional LINK::Classes/Function:: evaluated as CODE::func.value(beat):: on a left click that does not move more than 3 pixels. Beat is the press x-coordinate divided by the stored horizontal scale, clamped to the strip. LINK::Classes/PianoRoll:: passes a function that calls LINK::Classes/PianoRollLoopMarkers#-loopStart_::, which snaps to a sixteenth note. Pass nil to disable. A drag still sets the selection and does not call this function.
 
 INSTANCEMETHODS::
 
 METHOD:: horizontalScale_
-Sets the pixels-per-beat scale, resizes the strip, and rebuilds the beat ticks. Later clicks divide x by this scale.
+Sets the pixels-per-beat scale, resizes the strip, and rebuilds the beat ticks. Later drags and double-clicks divide x by this scale. A stored selection band is moved onto the new scale.
 
 ARGUMENT:: horizontalScale
 Pixels per beat.
@@ -41,4 +47,31 @@ Pixels per beat.
 ARGUMENT:: width
 New strip width in pixels.
 
-PRIVATE:: init, prRebuildTicks
+METHOD:: selectionBeats_
+Stores the selection drawn in LINK::Classes/GuiPalette#-colour4::. These beats are not snapped; the drag stores edges that are already on whole beats. Hides the band when either beat is nil. Beat ticks stay in front of the band.
+
+ARGUMENT:: startBeat
+Start of the range in beats, or nil to hide the band.
+
+ARGUMENT:: endBeat
+End of the range in beats, or nil to hide the band.
+
+METHOD:: choiceRows_
+Rebuilds the numbered menus and the height of the strip. Each item of CODE::rows:: is one nesting depth. Each menu spec has CODE::\startBeat::, CODE::\endBeat::, CODE::\count::, CODE::\index::, and CODE::\action::. CODE::\action:: is called with the zero-based menu index. CODE::nil:: clears the menus. The beat ticks stay in the bottom 20 pixels, in front of the selection band.
+
+ARGUMENT:: rows
+An LINK::Classes/Array:: of rows, or CODE::nil::.
+
+METHOD:: selectionEnd
+The stored selection's end beat, or CODE::nil:: when there is no selection.
+
+RETURNS::
+A LINK::Classes/Number::, or CODE::nil::.
+
+METHOD:: selectionStart
+The stored selection's start beat, or CODE::nil:: when there is no selection.
+
+RETURNS::
+A LINK::Classes/Number::, or CODE::nil::.
+
+PRIVATE:: init, prApplySelectionBeats, prBeatRange, prClampedX, prLayoutChoices, prPlaceSelectionBand, prRebuildTicks, prSnapToBeat, prStripTop

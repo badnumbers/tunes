@@ -1,0 +1,143 @@
+TITLE:: PianoRollChoiceTree
+SUMMARY:: Note ownership and nested choices for one piano roll.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/PianoRollChoice, Classes/PianoRollOption, Classes/ChoiceCommand, Classes/PianoRoll
+
+DESCRIPTION::
+TELETYPE::PianoRollChoiceTree:: is the root LINK::Classes/PianoRollOption:: plus the rules for adding a choice. A note belongs to the option that owns its start beat. A note that sounds across an edge stays where it starts. It is not split.
+
+Copying an option is shallow. The new option receives the notes you can see and no child choices. LINK::#-applySpan:: uses that copy when the span matches an existing choice, and again for option 2 of a new choice. Option 1 of a new choice is what was already there. Existing choices wholly inside the new span move onto option 1. They are not copied. Option 2 does not receive them.
+
+A span that snaps to a single beat, or that cuts through an existing choice, posts a warning and changes nothing. Spans that only meet at a beat, such as 0 to 4 and 4 to 8, are neighbors. A new choice is attached to the showing option of the innermost choice that wholly contains it, or to the root when none does.
+
+LINK::#-capture:: and LINK::#-restore:: store the note ownership, the tree, and which option was showing. LINK::Classes/ChoiceCommand:: uses them for undo.
+
+NOTE::
+You can run the unit tests for TELETYPE::PianoRollChoiceTree:: by running:
+CODE::
+(
+UnitTest.reportPasses_(false);
+PianoRollChoiceTreeUnitTests.run;
+)
+::
+::
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a tree whose root option is empty.
+
+ARGUMENT:: copyNote
+Optional LINK::Classes/Function:: called as CODE::func.value(note):: to copy one visible note. CODE::nil:: copies the start, stop, note number, velocity, and part number onto a new event.
+
+RETURNS::
+A new TELETYPE::PianoRollChoiceTree::.
+
+INSTANCEMETHODS::
+
+METHOD:: acceptsSpan
+True when LINK::#-applySpan:: would change the tree. CODE::start:: and CODE::end:: are snapped to whole beats first. A nil bound, a collapsed span, or a span that cuts an existing choice returns false.
+
+ARGUMENT:: start
+The first beat.
+
+ARGUMENT:: end
+The beat where the span stops.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: allChoices
+Every choice in the tree.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/PianoRollChoice::s.
+
+METHOD:: allNotes
+Every note in every option.
+
+RETURNS::
+An LINK::Classes/Array::.
+
+METHOD:: applySpan
+Snaps CODE::start:: and CODE::end:: to whole beats and applies the span rules. The new option is the one showing.
+
+ARGUMENT:: start
+The first beat.
+
+ARGUMENT:: end
+The beat where the span stops.
+
+RETURNS::
+True when the tree changed. False when the span was refused.
+
+METHOD:: capture
+A snapshot of the root notes, the choices, each option's notes and children, and each choice's showing index. The note objects are the same objects the tree holds.
+
+RETURNS::
+An LINK::Classes/Event::.
+
+METHOD:: isShowingNote
+True when CODE::note:: is on the option that is showing, or on a showing option nested inside it.
+
+ARGUMENT:: note
+A note.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: owns
+True when some option holds this same note object.
+
+ARGUMENT:: note
+A note.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: placeNew
+Adds CODE::note:: to the showing option that owns its start beat, unless some option already owns it.
+
+ARGUMENT:: note
+A note with a start time.
+
+METHOD:: rehome
+Moves CODE::note:: to the showing option that owns its current start beat. A note on an option that is not showing stays where it is.
+
+ARGUMENT:: note
+A note the tree already owns.
+
+METHOD:: rehomeVisible
+Calls LINK::#-rehome:: for every note on a showing option.
+
+METHOD:: removeNote
+Removes CODE::note:: from whichever option owns it.
+
+ARGUMENT:: note
+A note.
+
+METHOD:: restore
+Puts back a snapshot from LINK::#-capture::. Options that the snapshot does not mention are detached.
+
+ARGUMENT:: image
+An LINK::Classes/Event:: previously returned by LINK::#-capture::.
+
+METHOD:: root
+The root option. This is the piano roll, not a choice.
+
+RETURNS::
+A LINK::Classes/PianoRollOption::.
+
+METHOD:: visibleNotes
+The notes on the showing options, including nested choices whose ancestor options are showing.
+
+RETURNS::
+An LINK::Classes/Array::.
+
+METHOD:: visibleRows
+One array per visible nesting depth. Parents are the earlier arrays. A choice is included only while every ancestor option is the one showing. Each row is ordered by start beat.
+
+RETURNS::
+An LINK::Classes/Array:: of arrays of LINK::Classes/PianoRollChoice::s.
+
+PRIVATE:: prAddShallowOption, prAttachmentOption, prClearLinks, prCollectChoices, prCollectNotes, prCollectRows, prCollectShowing, prCollectVisible, prCopy, prCreateChoice, prCuts, prFindOwner, prIsShowing, prOwner, prRemoveFrom, prShowingOptions, prVisibleNotesInSpan

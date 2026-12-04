@@ -1,6 +1,7 @@
 PianoRollPattern {
 	var prDuration;
 	var prNotes;
+	var prStructure;
 
 	duration {
 		^prDuration;
@@ -11,46 +12,45 @@ PianoRollPattern {
 		var built;
 		if (ViewablePattern.isViewablePattern(pattern).not, { ^nil });
 		built = this.prBuild(pattern);
-		^this.new(built[\duration], built[\notes]);
+		^this.new(built[\duration], built[\notes], built[\structure]);
 	}
 
 	init {
-		|duration, notes|
+		|duration, notes, structure|
 		prDuration = duration;
 		prNotes = notes;
+		prStructure = structure;
 	}
 
 	*new {
-		|duration, notes|
+		|duration, notes, structure|
 		Validator.validateMethodParameterType(duration, SimpleNumber, "duration", "PianoRollPattern", "new");
 		Validator.validateMethodParameterType(notes, Array, "notes", "PianoRollPattern", "new");
+		Validator.validateMethodParameterType(structure, Event, "structure", "PianoRollPattern", "new", allowNil: true);
 		notes.do({
 			|note|
 			Validator.validateMethodParameterType(note, Event, "notes", "PianoRollPattern", "new");
 		});
-		^super.new.init(duration, notes);
+		^super.new.init(duration, notes, structure);
 	}
 
 	notes {
 		^prNotes;
 	}
 
+	structure {
+		^prStructure;
+	}
+
 	*prBuild {
 		|pattern|
-		var duration, notes;
-		if (pattern.class == Pbind, {
-			^(this.prNotesForPbind(pattern, 1));
-		});
-		notes = List.new;
-		duration = 0;
-		pattern.list.do({
-			|child, index|
-			var result;
-			result = this.prNotesForPbind(child, index + 1);
-			result[\notes].do({ |note| notes.add(note) });
-			duration = max(duration, result[\duration]);
-		});
-		^(duration: duration, notes: notes.asArray);
+		var node;
+		node = this.prBuildNode(pattern, 1);
+		^(
+			duration: node[\duration],
+			notes: this.prFlattenShowing(node, 0),
+			structure: node
+		);
 	}
 
 	*prChordValue {
@@ -209,5 +209,107 @@ PianoRollPattern {
 			^(value.list.wrapAt(index + value.offset));
 		});
 		^value;
+	}
+
+	*prBuildNode {
+		|pattern, partNumber|
+		if (pattern.class == Pbind, {
+			^this.prSpanFromPbind(pattern, partNumber);
+		});
+		if (pattern.class == Ppar, {
+			^this.prSpanFromPpar(pattern);
+		});
+		if (pattern.class == Pseq, {
+			^this.prSpanFromPseq(pattern, partNumber);
+		});
+		^this.prChoiceFromPrand(pattern, partNumber);
+	}
+
+	*prChoiceFromPrand {
+		|pattern, partNumber|
+		var children, choice, duration, options;
+		options = pattern.list.collect({ |child| this.prBuildNode(child, partNumber) });
+		duration = options[0][\duration];
+		choice = (kind: \choice, duration: duration, options: options);
+		if (pattern.repeats == 1, { ^choice });
+		children = List.new;
+		pattern.repeats.do({
+			|index|
+			children.add((at: duration * index, choice: choice));
+		});
+		^(kind: \span, duration: duration * pattern.repeats, notes: [], children: children.asArray);
+	}
+
+	*prFlattenShowing {
+		|node, offset|
+		var notes;
+		notes = List.new;
+		if (node[\kind] == \choice, {
+			^this.prFlattenShowing(node[\options][0], offset);
+		});
+		node[\notes].do({ |note| notes.add(this.prShiftNote(note, offset)) });
+		node[\children].do({
+			|child|
+			this.prFlattenShowing(child[\choice], offset + child[\at]).do({ |note| notes.add(note) });
+		});
+		^notes.asArray;
+	}
+
+	*prShiftNote {
+		|note, delta|
+		var shifted;
+		if (delta == 0, { ^note });
+		shifted = note.copy;
+		shifted[\startTime] = note[\startTime] + delta;
+		shifted[\stopTime] = note[\stopTime] + delta;
+		^shifted;
+	}
+
+	*prSpanFromPbind {
+		|pattern, partNumber|
+		var built;
+		built = this.prNotesForPbind(pattern, partNumber);
+		^(kind: \span, duration: built[\duration], notes: built[\notes], children: []);
+	}
+
+	*prSpanFromPpar {
+		|pattern|
+		var duration, notes;
+		notes = List.new;
+		duration = 0;
+		pattern.list.do({
+			|child, index|
+			var result;
+			result = this.prNotesForPbind(child, index + 1);
+			result[\notes].do({ |note| notes.add(note) });
+			duration = max(duration, result[\duration]);
+		});
+		^(kind: \span, duration: duration, notes: notes.asArray, children: []);
+	}
+
+	*prSpanFromPseq {
+		|pattern, partNumber|
+		var children, cursor, notes;
+		children = List.new;
+		notes = List.new;
+		cursor = 0;
+		pattern.repeats.do({
+			pattern.list.do({
+				|child|
+				var built;
+				built = this.prBuildNode(child, partNumber);
+				if (built[\kind] == \choice, {
+					children.add((at: cursor, choice: built));
+				}, {
+					built[\notes].do({ |note| notes.add(this.prShiftNote(note, cursor)) });
+					built[\children].do({
+						|item|
+						children.add((at: cursor + item[\at], choice: item[\choice]));
+					});
+				});
+				cursor = cursor + built[\duration];
+			});
+		});
+		^(kind: \span, duration: cursor, notes: notes.asArray, children: children.asArray);
 	}
 }

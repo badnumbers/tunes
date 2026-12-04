@@ -17,6 +17,7 @@ PianoRollNote {
 	var prSelected = false;
 	var prView;
 	var prViewFunc;
+	var prShown = true;
 
 	amp_ {
 		|value|
@@ -81,6 +82,30 @@ PianoRollNote {
 		prDeselectFunc.value(prView, this);
 	}
 
+	duplicate {
+		var copy;
+		copy = PianoRollNote(
+			this.startTime,
+			this.noteNumber,
+			this.velocity,
+			prViewFunc,
+			prSelectFunc,
+			prDeselectFunc,
+			prPaintFunc,
+			prMoveFunc,
+			prDeleteFunc,
+			prInsertFunc
+		);
+		if (this.partNumber.notNil, { copy.assignPart(this.partNumber) });
+		prEvent.keysValuesDo({
+			|key, value|
+			if (key != \amp, { copy.event[key] = value });
+		});
+		if (prEvent[\amp].notNil, { copy.amp_(prEvent[\amp]) });
+		if (this.stopTime.notNil, { copy.stop(this.stopTime.asFloat) });
+		^copy;
+	}
+
 	ensureView {
 		if (prDeleted, { ^this });
 		if (prView.notNil, { ^this });
@@ -88,6 +113,7 @@ PianoRollNote {
 		prView = prViewFunc.value(this);
 		if (prView.notNil, {
 			prOriginalBounds = prView.bounds;
+			prView.visible = prShown;
 		});
 	}
 
@@ -396,6 +422,19 @@ PianoRollNote {
 
 	stopTime {
 		^prPlayableNote.stopTime;
+	}
+
+	shown_ {
+		|bool|
+		Validator.validateMethodParameterType(bool, Boolean, "bool", "PianoRollNote", "shown_");
+		prShown = bool;
+		if (bool, {
+			this.ensureView;
+			if (prView.notNil, { prView.visible = true });
+		}, {
+			if (prSelected, { this.deselect });
+			if (prView.notNil, { prView.visible = false });
+		});
 	}
 
 	timeImage {

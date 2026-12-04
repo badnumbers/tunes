@@ -48,6 +48,12 @@ ViewablePattern {
 		if (pattern.class == Ppar, {
 			^(this.prPparRefusal(pattern));
 		});
+		if (pattern.class == Pseq, {
+			^(this.prPseqRefusal(pattern));
+		});
+		if (pattern.class == Prand, {
+			^(this.prPrandRefusal(pattern));
+		});
 		^\shape;
 	}
 
@@ -183,5 +189,118 @@ ViewablePattern {
 		if (sequence.type == \composition, { ^\composition });
 		if (sequence.type != \midi, { ^\shape });
 		^(this.prPatternRefusal(sequence.pattern));
+	}
+
+	*prBeatDuration {
+		|pattern|
+		var duration;
+		if (pattern.class == Pbind, { ^this.prPbindDuration(pattern) });
+		if (pattern.class == Ppar, {
+			duration = 0;
+			pattern.list.do({
+				|child|
+				duration = max(duration, this.prBeatDuration(child) ? 0);
+			});
+			^duration;
+		});
+		if (pattern.class == Pseq, {
+			duration = 0;
+			pattern.list.do({
+				|child|
+				duration = duration + (this.prBeatDuration(child) ? 0);
+			});
+			^duration * pattern.repeats;
+		});
+		if (pattern.class == Prand, {
+			^(this.prBeatDuration(pattern.list[0]) ? 0) * pattern.repeats;
+		});
+		^nil;
+	}
+
+	*prCompositeClass {
+		|pattern|
+		^([Pbind, Ppar, Pseq, Prand].includes(pattern.class));
+	}
+
+	*prPbindDuration {
+		|pattern|
+		var finite, i, pairs, streams, time;
+		pairs = pattern.patternpairs;
+		if (pairs.size.odd, { ^nil });
+		streams = Dictionary.new;
+		finite = nil;
+		i = 0;
+		while { i < pairs.size } {
+			var key, length, value;
+			key = pairs[i];
+			value = pairs[i + 1];
+			streams[key] = value;
+			if (value.class == Pseq and: { value.repeats != inf }, {
+				length = value.list.size * value.repeats;
+				if (finite.isNil or: { length < finite }, { finite = length });
+			});
+			i = i + 2;
+		};
+		if (finite.isNil, { ^nil });
+		time = 0;
+		finite.do({
+			|index|
+			var stepDur, stepStretch;
+			stepDur = if (streams[\dur].isNil, { 1 }, { this.prValueAt(streams[\dur], index) });
+			stepStretch = if (streams[\stretch].isNil, { 1 }, { this.prValueAt(streams[\stretch], index) });
+			if (stepDur.isKindOf(SimpleNumber).not or: { stepStretch.isKindOf(SimpleNumber).not }, { ^nil });
+			time = time + (stepDur * stepStretch);
+		});
+		^time;
+	}
+
+	*prPrandRefusal {
+		|pattern|
+		var duration, repeats, sawInfinite;
+		repeats = pattern.repeats;
+		if (repeats == inf, { ^\infinite });
+		if (repeats.isKindOf(Integer).not or: { repeats < 1 }, { ^\shape });
+		if (pattern.list.size < 2, { ^\shape });
+		sawInfinite = false;
+		duration = nil;
+		pattern.list.do({
+			|child|
+			var childDuration, refusal;
+			if (this.prCompositeClass(child).not, { ^\shape });
+			refusal = this.prPatternRefusal(child);
+			if (refusal == \shape, { ^\shape });
+			if (refusal == \infinite, { sawInfinite = true });
+			if (refusal.isNil, {
+				childDuration = this.prBeatDuration(child);
+				if (childDuration.isNil or: { childDuration <= 0 }, { ^\shape });
+				if (duration.isNil, {
+					duration = childDuration;
+				}, {
+					if ((duration - childDuration).abs > 0.001, { ^\shape });
+				});
+			});
+		});
+		if (sawInfinite, { ^\infinite });
+		^nil;
+	}
+
+	*prPseqRefusal {
+		|pattern|
+		var repeats, sawInfinite;
+		repeats = pattern.repeats;
+		if (repeats == inf, { ^\infinite });
+		if (repeats.isKindOf(Integer).not or: { repeats < 1 }, { ^\shape });
+		if (pattern.list.size == 0, { ^\shape });
+		sawInfinite = false;
+		pattern.list.do({
+			|child|
+			var refusal;
+			if (this.prCompositeClass(child).not, { ^\shape });
+			refusal = this.prPatternRefusal(child);
+			if (refusal == \shape, { ^\shape });
+			if (refusal == \infinite, { sawInfinite = true });
+		});
+		if (sawInfinite, { ^\infinite });
+		^nil;
 	}
 }

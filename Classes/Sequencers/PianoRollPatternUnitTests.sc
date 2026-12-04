@@ -186,6 +186,26 @@ PianoRollPatternUnitTests : BNUnitTest {
 		);
 	}
 
+	test_from_prandShowsTheFirstOption {
+		var placed;
+		placed = PianoRollPattern.from(Prand([
+			Pbind(\midinote, Pseq([74, 74], 1), \dur, 1),
+			Pbind(\midinote, Pseq([75, 75], 1), \dur, 1)
+		], 1));
+		this.assertEquals(placed.duration, 2, "both options last two beats");
+		this.assertEquals(placed.structure[\kind], \choice, "a Prand is a choice");
+		this.assertEquals(
+			placed.notes.collect({ |note| note[\noteNumber] }),
+			[74, 74],
+			"the showing notes are option 1"
+		);
+		this.assertEquals(
+			placed.structure[\options][1][\notes].collect({ |note| note[\noteNumber] }),
+			[75, 75],
+			"option 2 is kept in the structure"
+		);
+	}
+
 	test_roundTrip_restMatchesWriteCommandText {
 		var config, pattern, written;
 		config = this.prSynth;

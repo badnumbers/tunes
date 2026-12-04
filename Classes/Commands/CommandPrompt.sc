@@ -332,7 +332,7 @@ CommandPrompt : SCViewHolder {
 
 	prIsParameterAssigned {
 		|param|
-		var key, supplier;
+		var key, supplier, value;
 		key = param.name.asSymbol;
 		if (prCommittedArgs[key].notNil, { ^true });
 		if (prAmbientParameters.isNil, { ^false });
@@ -340,7 +340,11 @@ CommandPrompt : SCViewHolder {
 		if (supplier.isNil, {
 			supplier = prAmbientParameters[param.name.asString];
 		});
-		^supplier.notNil;
+		if (supplier.isNil, { ^false });
+		value = if (supplier.isKindOf(Function), { supplier.value }, { supplier });
+		if (value.isNil, { ^false });
+		prCommittedArgs[key] = value;
+		^true;
 	}
 
 	prMoveSelection {

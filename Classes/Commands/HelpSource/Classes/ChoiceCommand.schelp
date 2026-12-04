@@ -1,0 +1,81 @@
+TITLE:: ChoiceCommand
+SUMMARY:: Command that adds a choice to the piano roll.
+CATEGORIES:: Commands
+RELATED:: Classes/Command, Classes/CommandPrompt, Classes/PianoRoll, Classes/PianoRollChoiceTree
+
+DESCRIPTION::
+TELETYPE::ChoiceCommand:: is a LINK::Classes/Command:: named CODE::choice::. It snaps CODE::start:: and CODE::end:: to whole beats and asks the roll's LINK::Classes/PianoRollChoiceTree:: to add a choice or a new option. LINK::Classes/PianoRoll:: registers it on the command prompt. When the timeline selection exists, the prompt supplies those beats and does not ask for them. When it does not, the prompt asks. A nil ambient value does not count as supplied.
+
+Undo stores the note ownership, the choice tree, and which option was showing, then restores that picture. Redo returns to the option the command had shown. If that undo removes the option on screen, the view returns to the option that was showing before the command. A series of such undos keeps climbing. The root option is never removed. Undoing a different command does not by itself change which option is showing.
+
+There is no separate command to delete a choice. Undo of this command is the way back.
+
+NOTE::
+You can run the unit tests for TELETYPE::ChoiceCommand:: by running:
+CODE::
+(
+UnitTest.reportPasses_(false);
+ChoiceCommandUnitTests.run;
+)
+::
+::
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a command bound to one choice tree.
+
+ARGUMENT:: tree
+The roll's LINK::Classes/PianoRollChoiceTree::.
+
+ARGUMENT:: onChange
+Optional LINK::Classes/Function:: called after a change and after LINK::#-restore::. The roll uses it to show the current option. CODE::nil:: is allowed.
+
+RETURNS::
+A new TELETYPE::ChoiceCommand::.
+
+INSTANCEMETHODS::
+
+METHOD:: afterImage
+The tree snapshot after LINK::#-execute::. CODE::nil:: when CODE::before:: is CODE::nil::.
+
+ARGUMENT:: args
+The arguments passed to LINK::#-execute::.
+
+ARGUMENT:: before
+The snapshot from LINK::#-beforeImage::, or CODE::nil::.
+
+RETURNS::
+An LINK::Classes/Event::, or CODE::nil::.
+
+METHOD:: beforeImage
+The tree snapshot before the change. CODE::nil:: when the span is missing or the tree would refuse it, so nothing is pushed onto the undo history.
+
+ARGUMENT:: args
+An LINK::Classes/Event:: or LINK::Classes/Dictionary:: with CODE::\start:: and CODE::\end::.
+
+RETURNS::
+An LINK::Classes/Event::, or CODE::nil::.
+
+METHOD:: execute
+Applies the snapped span. A span the tree refuses posts the tree's warning and does not call CODE::onChange::.
+
+ARGUMENT:: args
+An LINK::Classes/Event:: or LINK::Classes/Dictionary:: with CODE::\start:: and CODE::\end::.
+
+METHOD:: isValid
+True when both bounds are numbers and the snapped end is later than the snapped start.
+
+ARGUMENT:: argsDict
+An LINK::Classes/Event:: or LINK::Classes/Dictionary::, or CODE::nil::.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: restore
+Puts back a snapshot from LINK::#-beforeImage:: or LINK::#-afterImage:: and calls CODE::onChange::.
+
+ARGUMENT:: image
+An LINK::Classes/Event::, or CODE::nil::.
+
+PRIVATE:: prInit, prSpan

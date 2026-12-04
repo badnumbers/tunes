@@ -377,4 +377,190 @@ WriteCommandUnitTests : BNUnitTest {
 		var cmd = WriteCommand.new;
 		this.assertEquals(cmd.name, "write");
 	}
+
+	prChoiceNote {
+		|start, noteNumber, partNumber = 1|
+		^this.prNote(start, start + 0.5, noteNumber, 127, partNumber);
+	}
+
+	prSetNoteNumber {
+		|note, noteNumber|
+		note[\noteNumber] = noteNumber;
+	}
+
+	test_execute_onePartSplitByAChoice {
+		var channel, choice, cmd, config, document, placed, tree;
+		config = this.prSynth;
+		channel = config.midiChannels[0];
+		tree = PianoRollChoiceTree();
+		tree.root.addNote(this.prChoiceNote(0, 75));
+		tree.root.addNote(this.prChoiceNote(1, 75));
+		tree.root.addNote(this.prChoiceNote(2, 75));
+		tree.root.addNote(this.prChoiceNote(3, 74));
+		tree.applySpan(3, 4);
+		choice = tree.root.choices[0];
+		this.prSetNoteNumber(choice.options[1].notes[0], 76);
+		document = WriteCommandTestDocument.new;
+		cmd = this.prCommand(document);
+		cmd.execute((name: "plank", allNotes: tree.allNotes, midiChannel: channel, loopStart: 0, loopEnd: 4, root: tree.root));
+		this.assertEquals(prSequencer.sequenceIds.includes(\plank), true, "the choice pattern is stored");
+		this.assertEquals(
+			document.lastInserted.find(this.prOnePartChoiceText).notNil,
+			true,
+			"one part split by a choice is a Pseq of a Pbind and a Prand"
+		);
+		placed = PianoRollPattern.from(prSequencer.prSequenceAt(\plank).pattern);
+		this.assertEquals(placed.duration, 4, "the phrase lasts four beats");
+		this.assertEquals(
+			placed.notes.collect({ |note| note[\noteNumber] }),
+			[75, 75, 75, 74],
+			"loading shows option 1"
+		);
+		this.assertEquals(placed.structure[\children][0][\at], 3, "the choice starts at beat 3");
+		this.assertEquals(placed.structure[\children][0][\choice][\options].size, 2, "the choice has two options");
+		this.assertEquals(
+			placed.structure[\children][0][\choice][\options][1][\notes][0][\noteNumber],
+			76,
+			"option 2 keeps its pitch"
+		);
+	}
+
+	test_execute_twoPartsSplitByAChoice {
+		var channel, choice, cmd, config, document, tree;
+		config = this.prSynth;
+		channel = config.midiChannels[0];
+		tree = PianoRollChoiceTree();
+		[0, 1, 2].do({
+			|beat|
+			tree.root.addNote(this.prChoiceNote(beat, 75, 1));
+			tree.root.addNote(this.prChoiceNote(beat, 78, 2));
+		});
+		tree.root.addNote(this.prChoiceNote(3, 74, 1));
+		tree.root.addNote(this.prChoiceNote(3, 77, 2));
+		tree.applySpan(3, 4);
+		choice = tree.root.choices[0];
+		choice.options[1].notes.do({
+			|note|
+			if (note[\partNumber] == 1, {
+				this.prSetNoteNumber(note, 76);
+			}, {
+				this.prSetNoteNumber(note, 79);
+			});
+		});
+		document = WriteCommandTestDocument.new;
+		cmd = this.prCommand(document);
+		cmd.execute((name: "pads", allNotes: tree.allNotes, midiChannel: channel, loopStart: 0, loopEnd: 4, root: tree.root));
+		this.assertEquals(
+			document.lastInserted.find(this.prTwoPartChoiceText).notNil,
+			true,
+			"two parts split by a choice are a Pseq of a Ppar and a Prand of Ppars"
+		);
+	}
+
+	test_execute_wholePatternIsAChoice {
+		var channel, choice, cmd, config, document, placed, tree;
+		config = this.prSynth;
+		channel = config.midiChannels[0];
+		tree = PianoRollChoiceTree();
+		4.do({ |beat| tree.root.addNote(this.prChoiceNote(beat, 74)) });
+		tree.applySpan(0, 4);
+		choice = tree.root.choices[0];
+		choice.options[1].notes.do({ |note| this.prSetNoteNumber(note, 75) });
+		document = WriteCommandTestDocument.new;
+		cmd = this.prCommand(document);
+		cmd.execute((name: "plank", allNotes: tree.allNotes, midiChannel: channel, loopStart: 0, loopEnd: 4, root: tree.root));
+		this.assertEquals(
+			document.lastInserted.find(this.prWholeChoiceText).notNil,
+			true,
+			"a pattern that is one choice is a bare Prand"
+		);
+		this.assertEquals(document.lastInserted.find(",Prand([\n").notNil, true, "the pattern argument is a Prand");
+		this.assertEquals(document.lastInserted.find(",Pseq([\n").isNil, true, "the bare Prand is not wrapped in a Pseq");
+		placed = PianoRollPattern.from(prSequencer.prSequenceAt(\plank).pattern);
+		this.assertEquals(placed.structure[\kind], \choice, "loading rebuilds the choice");
+		this.assertEquals(
+			placed.notes.collect({ |note| note[\noteNumber] }),
+			[74, 74, 74, 74],
+			"option 1 is showing after load"
+		);
+		this.assertEquals(
+			placed.structure[\options][1][\notes].collect({ |note| note[\noteNumber] }),
+			[75, 75, 75, 75],
+			"option 2 is kept"
+		);
+	}
+
+	prOnePartChoiceText {
+		^(
+			"Pseq([\n"
+			++ "\tPbind(\n"
+			++ "\t\t\\midinote, Pseq([75,75,75]),\n"
+			++ "\t\t\\amp, 1,\n"
+			++ "\t\t\\dur, 1,\n"
+			++ "\t\t\\legato, 0.5\n"
+			++ "\t),\n"
+			++ "\tPrand([\n"
+			++ "\t\tPbind(\n"
+			++ "\t\t\t\\midinote, Pseq([74]),\n"
+			++ "\t\t\t\\amp, 1,\n"
+			++ "\t\t\t\\dur, 1,\n"
+			++ "\t\t\t\\legato, 0.5\n"
+			++ "\t\t),\n"
+			++ "\t\tPbind(\n"
+			++ "\t\t\t\\midinote, Pseq([76]),\n"
+			++ "\t\t\t\\amp, 1,\n"
+			++ "\t\t\t\\dur, 1,\n"
+			++ "\t\t\t\\legato, 0.5\n"
+			++ "\t\t)\n"
+			++ "\t])\n"
+			++ "])"
+		);
+	}
+
+	prPbindBlock {
+		|indent, midinote|
+		var key;
+		key = indent ++ "\t";
+		^(
+			indent ++ "Pbind(\n"
+			++ key ++ "\\midinote, " ++ midinote ++ ",\n"
+			++ key ++ "\\amp, 1,\n"
+			++ key ++ "\\dur, 1,\n"
+			++ key ++ "\\legato, 0.5\n"
+			++ indent ++ ")"
+		);
+	}
+
+	prTwoPartChoiceText {
+		var deep, mid;
+		mid = "\t\t";
+		deep = "\t\t\t";
+		^(
+			"Pseq([\n"
+			++ "\tPpar([\n"
+			++ this.prPbindBlock(mid, "Pseq([75,75,75])") ++ ",\n"
+			++ this.prPbindBlock(mid, "Pseq([78,78,78])") ++ "\n"
+			++ "\t]),\n"
+			++ "\tPrand([\n"
+			++ "\t\tPpar([\n"
+			++ this.prPbindBlock(deep, "Pseq([74])") ++ ",\n"
+			++ this.prPbindBlock(deep, "Pseq([77])") ++ "\n"
+			++ "\t\t]),\n"
+			++ "\t\tPpar([\n"
+			++ this.prPbindBlock(deep, "Pseq([76])") ++ ",\n"
+			++ this.prPbindBlock(deep, "Pseq([79])") ++ "\n"
+			++ "\t\t])\n"
+			++ "\t])\n"
+			++ "])"
+		);
+	}
+
+	prWholeChoiceText {
+		^(
+			"Prand([\n"
+			++ this.prPbindBlock("\t", "Pseq([74,74,74,74])") ++ ",\n"
+			++ this.prPbindBlock("\t", "Pseq([75,75,75,75])") ++ "\n"
+			++ "])"
+		);
+	}
 }

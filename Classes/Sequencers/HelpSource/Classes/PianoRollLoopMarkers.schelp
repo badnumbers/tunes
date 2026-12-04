@@ -4,9 +4,9 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/PianoRoll, Classes/PianoRollTimeline
 
 DESCRIPTION::
-TELETYPE::PianoRollLoopMarkers:: holds three one-pixel-wide LINK::Classes/View:: lines on the roll: loop start and loop end (LINK::Classes/GuiPalette#-colour5::) and a playback head (LINK::Classes/GuiPalette#-colour3::). The playback head defaults to beat zero and is moved with LINK::#-playheadTime_::. LINK::Classes/PianoRoll#-stopRecording:: applies the recorded note range by calling LINK::#-loopStart_::, then LINK::#-playheadTime_:: with the same unsnapped beat argument as LINK::#-loopStart_::, then LINK::#-loopEnd_:: (snapping and ordering rules as for timeline clicks). LINK::#-setExactLoop:: places both bounds and the playhead without that snap.
+TELETYPE::PianoRollLoopMarkers:: holds three one-pixel-wide LINK::Classes/View:: lines on the roll: loop start and loop end (LINK::Classes/GuiPalette#-colour5::) and a playback head (LINK::Classes/GuiPalette#-colour3::). The playback head defaults to beat zero and is moved with LINK::#-playheadTime_::. LINK::Classes/PianoRoll#-stopRecording:: applies the recorded note range by calling LINK::#-loopStart_::, then LINK::#-playheadTime_:: with the same unsnapped beat argument as LINK::#-loopStart_::, then LINK::#-loopEnd_:: (snapping and ordering rules of those setters). LINK::#-setExactLoop:: places both bounds and the playhead without that snap. A left click on the timeline sets the loop start through LINK::#-loopStart_::. A right click sets the loop end through LINK::#-loopEnd_::. The timeline selection is separate and does not move these lines.
 
-Snap resolution for timeline clicks and for LINK::#-playheadTime_:: is stored in the instance variable CODE::prSnapResolutionBeats:: (beats between snap grid points; default one sixteenth note). Clicks are snapped with rounding before the start/end ordering rules are applied.
+Snap resolution for LINK::#-loopStart_::, LINK::#-loopEnd_::, and LINK::#-playheadTime_:: is stored in the instance variable CODE::prSnapResolutionBeats:: (beats between snap grid points; default one sixteenth note). The single-bound setters snap with rounding before the start/end ordering rules are applied.
 
 CLASSMETHODS::
 
@@ -46,7 +46,7 @@ METHOD:: loopEnd
 The loop end beat. Reading returns the current end marker. Setting snaps the given beat using CODE::prSnapResolutionBeats::, then sets the end marker if the snapped beat is strictly after the current start marker. Otherwise posts a warning and does nothing. Also used when LINK::Classes/PianoRoll:: applies the recorded range after LINK::#-stopRecording::. On success, invokes the function registered with LINK::#-onLoopEndMove_::, if any, passing the snapped beat.
 
 ARGUMENT:: rawBeat
-Unsnapped beat position when setting (e.g. from a timeline click or from recorded note timing).
+Unsnapped beat position when setting (e.g. from recorded note timing).
 
 RETURNS::
 The current loop end beat.
@@ -61,7 +61,7 @@ METHOD:: loopStart
 The loop start beat. Reading returns the current start marker. Setting snaps the given beat using CODE::prSnapResolutionBeats::, then sets the start marker if the snapped beat is strictly before the current end marker. Otherwise posts a warning and does nothing. Also used when LINK::Classes/PianoRoll:: applies the recorded range after LINK::#-stopRecording::. On success, invokes the function registered with LINK::#-onLoopStartMove_::, if any, passing the snapped beat.
 
 ARGUMENT:: rawBeat
-Unsnapped beat position when setting (e.g. from a timeline click or from recorded note timing).
+Unsnapped beat position when setting (e.g. from recorded note timing).
 
 RETURNS::
 The current loop start beat.
@@ -94,7 +94,7 @@ ARGUMENT:: snap
 When true (default), snap CODE::rawBeat:: to the grid defined by CODE::prSnapResolutionBeats::; when false, store CODE::rawBeat:: verbatim.
 
 METHOD:: setExactLoop
-Sets the loop start, the loop end, and the playhead to the given beats without the quarter-beat snap used by clicks. Both move callbacks run. A warning is posted and nothing is stored when CODE::end:: is not after CODE::start::.
+Sets the loop start, the loop end, and the playhead to the given beats without the sixteenth-note snap used by LINK::#-loopStart_:: and LINK::#-loopEnd_::. Both move callbacks run. A warning is posted and nothing is stored when CODE::end:: is not after CODE::start::.
 
 ARGUMENT:: start
 The loop start and playhead, in beats.

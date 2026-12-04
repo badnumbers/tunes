@@ -1,0 +1,75 @@
+TITLE:: PianoRollOption
+SUMMARY:: One alternative's notes and child choices in a piano roll.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/PianoRollChoice, Classes/PianoRollChoiceTree, Classes/PianoRoll
+
+DESCRIPTION::
+TELETYPE::PianoRollOption:: owns the notes whose start beat belongs to it, and the child LINK::Classes/PianoRollChoice::s nested inside it. The piano roll itself is the root option. It is not a choice. Playback and editing use the option that is showing.
+
+NOTE::
+You can run the unit tests for TELETYPE::PianoRollChoiceTree::, which builds these options, by running:
+CODE::
+(
+UnitTest.reportPasses_(false);
+PianoRollChoiceTreeUnitTests.run;
+)
+::
+::
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates an empty option.
+
+RETURNS::
+A new TELETYPE::PianoRollOption::.
+
+INSTANCEMETHODS::
+
+METHOD:: addChoice
+Moves CODE::choice:: onto this option. If it already has a parent, it is removed from that parent first.
+
+ARGUMENT:: choice
+A LINK::Classes/PianoRollChoice::.
+
+METHOD:: addNote
+Adds CODE::note:: unless this option already owns that same object.
+
+ARGUMENT:: note
+A note. The tree stores LINK::Classes/PianoRollNote::s in the roll and events in tests.
+
+METHOD:: choices
+The child choices, in the order they were added.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/PianoRollChoice::s.
+
+METHOD:: choices_
+Replaces the child choices.
+
+ARGUMENT:: choices
+An LINK::Classes/Array:: of LINK::Classes/PianoRollChoice::s.
+
+METHOD:: notes
+The notes owned directly by this option. Notes that belong to a child choice are not included.
+
+RETURNS::
+An LINK::Classes/Array::.
+
+METHOD:: notes_
+Replaces the notes owned directly by this option.
+
+ARGUMENT:: notes
+An LINK::Classes/Array::.
+
+METHOD:: removeChoice
+Removes CODE::choice:: from this option and clears its parent when this option was the parent.
+
+ARGUMENT:: choice
+A LINK::Classes/PianoRollChoice::.
+
+METHOD:: removeNote
+Removes CODE::note:: when it is owned by this option. The comparison is by object identity.
+
+ARGUMENT:: note
+The note to remove.

@@ -86,6 +86,12 @@ Removes the note view, marks the note as not inserted, clears selection without 
 METHOD:: deselect
 Clears selection and invokes the deselect callback.
 
+METHOD:: duplicate
+Returns a new note with the same timing, pitch, velocity, part, and event keys, and the same view callbacks. The copy is not inserted. LINK::Classes/PianoRollChoiceTree:: uses this for a shallow option copy.
+
+RETURNS::
+A new TELETYPE::PianoRollNote::.
+
 METHOD:: ensureView
 Creates the note view when this note is not deleted, has no view yet, and either has a stop time or already had view bounds. Does nothing otherwise. LINK::#-stop:: schedules this. LINK::Classes/AddCommand#-restore:: calls it when putting the note back.
 
@@ -220,6 +226,12 @@ Note-off time in beats.
 
 METHOD:: stopTime
 Returns the note-off time in beats.
+
+METHOD:: shown_
+Shows or hides the note view. A true value creates the view when the note can have one. A false value deselects the note when it is selected and hides the view. A view created later follows this flag, so a hidden copy stays hidden.
+
+ARGUMENT:: bool
+A LINK::Classes/Boolean::.
 
 METHOD:: timeImage
 The start and stop time currently stored on this note.

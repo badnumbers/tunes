@@ -10,7 +10,9 @@ Per LINK::Classes/Pbind::, every key is expanded to that event count, then the s
 
 Pitch is a numeric CODE::\midinote:: when present, including chord arrays. Otherwise a default LINK::Classes/Event:: resolves CODE::\note:: or CODE::\degree:: (default midinote 60). The note number is rounded and clipped to 0–127. Amplitude defaults to CODE::0.5:: when CODE::\amp:: is absent. Velocity is that amplitude mapped with CODE::linlin(0, 1, 0, 127):: and rounded. Other keys are copied onto the note, split across a chord when the value is an array of the same size. CODE::\dur::, CODE::\stretch::, CODE::\legato::, CODE::\amp::, CODE::\midinote::, and CODE::\part:: are applied as timing, pitch, and part rather than copied as extra keys.
 
-A lone CODE::Pbind:: is part 1. Each CODE::Ppar:: child is part 1, 2, and so on in list order. An integer CODE::\part:: overrides that. For a CODE::Ppar::, the duration is the longer child, each child including its own final CODE::\dur::. The CODE::Ppar:: repeats value is not written. Finite CODE::Pseq:: repeats are that stream's length. A longer stream is cut to the shorter one.
+A lone CODE::Pbind:: is part 1. Each CODE::Ppar:: child is part 1, 2, and so on in list order. An integer CODE::\part:: overrides that. For a CODE::Ppar::, the duration is the longer child, each child including its own final CODE::\dur::. The CODE::Ppar:: repeats value is not written. Finite CODE::Pseq:: repeats inside a CODE::Pbind:: are that stream's length. A longer stream is cut to the shorter one.
+
+A finite CODE::Pseq:: of patterns concatenates those patterns. A finite CODE::Prand:: is a choice: each list item is one option, and the options last the same number of beats. LINK::#-notes:: are the first option, which is the option shown after the roll loads the pattern. LINK::#-structure:: keeps the other options. A pattern that does not fit is refused by LINK::Classes/ViewablePattern::, and LINK::#*from:: returns CODE::nil::.
 
 CLASSMETHODS::
 
@@ -32,6 +34,9 @@ A LINK::Classes/SimpleNumber::. The sum of the step lengths, including the final
 ARGUMENT:: notes
 An LINK::Classes/Array:: of LINK::Classes/Event::s. Each event has CODE::startTime::, CODE::stopTime::, CODE::noteNumber::, CODE::velocity::, CODE::partNumber::, CODE::amp::, CODE::legato::, and CODE::eventKeys::.
 
+ARGUMENT:: structure
+The choice tree, or CODE::nil::. LINK::#*from:: passes the tree it built. A choice has CODE::\kind:: CODE::\choice::, CODE::\duration::, and CODE::\options::. A plain span has CODE::\kind:: CODE::\span::, CODE::\duration::, CODE::\notes::, and CODE::\children::. A child choice is stored as CODE::\at:: and CODE::\choice::.
+
 INSTANCEMETHODS::
 
 METHOD:: duration
@@ -41,9 +46,15 @@ RETURNS::
 A LINK::Classes/SimpleNumber::.
 
 METHOD:: notes
-One event per note. Times are relative to 0.
+One event per note on the showing option. For a choice, that is option 1. Times are relative to 0.
 
 RETURNS::
 An LINK::Classes/Array:: of LINK::Classes/Event::s.
 
-PRIVATE:: init, prBuild, prChordValue, prEmit, prFiniteLength, prNotesForPbind, prPitches, prStepIsRest, prStreams, prValueAt
+METHOD:: structure
+The tree LINK::#*from:: built, or CODE::nil:: when the pattern was constructed from notes alone.
+
+RETURNS::
+An LINK::Classes/Event::, or CODE::nil::.
+
+PRIVATE:: init, prBuild, prBuildNode, prChoiceFromPrand, prChordValue, prEmit, prFiniteLength, prFlattenShowing, prNotesForPbind, prPitches, prShiftNote, prSpanFromPbind, prSpanFromPpar, prSpanFromPseq, prStepIsRest, prStreams, prValueAt

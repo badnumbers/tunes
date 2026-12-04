@@ -1,7 +1,7 @@
 TITLE:: WriteCommand
 SUMMARY:: Command that writes the piano-roll pattern to the sequencer document.
 CATEGORIES:: Commands
-RELATED:: Classes/Command, Classes/CommandPrompt, Classes/DrumProgrammer, Classes/PianoRoll, Classes/Sequencer, Classes/SequencerDocument, Classes/HardwareSynthesizerConfig
+RELATED:: Classes/Command, Classes/CommandPrompt, Classes/DrumProgrammer, Classes/PianoRoll, Classes/PianoRollOption, Classes/Sequencer, Classes/SequencerDocument, Classes/HardwareSynthesizerConfig
 
 DESCRIPTION::
 TELETYPE::WriteCommand:: is a LINK::Classes/Command:: that inserts a CODE::Seq().addMidiSequence:: call through LINK::Classes/SequencerDocument#-insertPattern::. It is constructed with an optional LINK::Classes/SequencerDocument:: and an optional LINK::Classes/Sequencer:: (CODE::nil:: is allowed for scratchpad use). The user types a non-empty CODE::name::. LINK::Classes/PianoRoll:: and LINK::Classes/DrumProgrammer:: supply CODE::allNotes::, CODE::midiChannel::, CODE::loopStart::, and CODE::loopEnd:: through LINK::Classes/CommandPrompt#-ambientParameters::. On a piano roll, CODE::midiChannel:: is the roll's LINK::Classes/RealTimePlayer#-midiChannel::, and CODE::loopStart:: and CODE::loopEnd:: are nil until both loop markers have been set. On the drum programmer, the channel is that player's channel and the loop is the whole grid, from beat 0 through the last step, or nil when the grid has no steps. Each note's CODE::partNumber:: comes from its LINK::Classes/PlayableNote::. Piano-roll notes stay in parts 1 to 9. A drum hit's part is its MIDI note number, so each drum sound is written as its own part. A nil part is treated as part 1. After the CODE::write:: chip is committed, the prompt asks for CODE::name::. Press Return to execute.
@@ -9,6 +9,8 @@ TELETYPE::WriteCommand:: is a LINK::Classes/Command:: that inserts a CODE::Seq()
 The inserted text names the sequence and the synthesizer as leading-slash symbols when those names contain no spaces, and as quoted symbols when they contain a space. The synthesizer is the first LINK::Classes/HardwareSynthesizerConfig:: in LINK::Classes/Config#*hardwareSynthesizers:: whose first MIDI channel equals CODE::midiChannel::.
 
 When every written note shares one part number, the pattern is a CODE::Pbind:: whose CODE::\midinote::, CODE::\amp::, CODE::\dur::, and CODE::\legato:: values are CODE::Pseq::s. A key whose onset values are all the same is written as that single value instead of a CODE::Pseq::. Notes are ordered by start time. Notes with the same start time are a chord, highest MIDI note first, and that order is the same in every key. When every note in a chord has the same value for a key, that onset is the single value. When the values differ, the chord is a nested array with no spaces, for example CODE::[67,64,60]::. A repeated chord is that value, not a CODE::Pseq:: of copies of it: CODE::\midinote, [67,64,60]::, or CODE::\dur, 1:: when every note shares that duration. CODE::\amp:: is velocity mapped from 0–127 to 0–1. CODE::\dur:: is the gap until the next onset, or until CODE::loopEnd:: for the last onset. If a part's first note starts after CODE::loopStart::, that CODE::Pbind:: begins with a rest: a backslash for every key except CODE::\dur::, whose rest value is the first note's start minus CODE::loopStart::. CODE::\legato:: is the note length divided by that CODE::\dur::. Numbers use at most two decimal places, without trailing zeros. Only notes that start at or after CODE::loopStart:: and end at or before CODE::loopEnd:: are written. An empty note list is CODE::Pbind()::. More than one part number is a CODE::Ppar:: of one CODE::Pbind:: per part, in part-number order. Each part uses the same onset, chord, and duration rules, measured only against the other notes in that part.
+
+When CODE::root:: is a LINK::Classes/PianoRollOption:: that owns choices, the pattern walks that tree inside the loop instead of one flat note list. A plain span stays a CODE::Pbind::, or a CODE::Ppar:: of CODE::Pbind::s when it has several parts. A choice is a CODE::Prand:: of its options, in menu order. An option with no child choices is a CODE::Pbind:: or CODE::Ppar::. An option with no notes is a rest lasting the whole span, so later music stays in time. An option that contains choices is a CODE::Pseq:: of its plain spans and child CODE::Prand::s. CODE::Pseq:: is used only when a span has more than one segment, so a pattern that is entirely one choice is a bare CODE::Prand::. A pattern with no choices is unchanged. Within a segment, CODE::\dur:: is the gap to the next onset in that segment, or to the segment end. CODE::\legato:: stays the note length divided by that duration, so a note that sounds across the edge can be written with legato greater than 1. A choice the loop cuts is written only for the part inside the loop. The prompt does not ask for CODE::root::.
 
 If the document is CODE::nil::, LINK::#-execute:: returns without writing. If either loop bound is nil, it posts a warning and does not insert. If no synthesizer matches the channel, it throws and does not insert. After a successful insert, the pattern text is interpreted and LINK::Classes/Sequencer#-addMidiSequence:: is called on the LINK::Classes/Sequencer:: given at construction. A nil sequencer inserts the text and does not apply it. The inserted line is not interpreted as a whole, so the call uses that sequencer rather than whichever document is in front.
 
@@ -32,10 +34,10 @@ METHOD:: execute
 Inserts the CODE::Seq().addMidiSequence:: text and applies the pattern to the LINK::Classes/Sequencer:: given at construction. Returns without writing if no document was provided at construction, or if the loop bounds are nil.
 
 ARGUMENT:: args
-A LINK::Classes/Dictionary:: or LINK::Classes/Event:: with CODE::\name:: as a non-empty LINK::Classes/String::, CODE::\allNotes:: as an LINK::Classes/Array::, CODE::\midiChannel:: as a LINK::Classes/SimpleNumber::, and CODE::\loopStart:: and CODE::\loopEnd:: as LINK::Classes/Number::s or nil.
+A LINK::Classes/Dictionary:: or LINK::Classes/Event:: with CODE::\name:: as a non-empty LINK::Classes/String::, CODE::\allNotes:: as an LINK::Classes/Array::, CODE::\midiChannel:: as a LINK::Classes/SimpleNumber::, CODE::\loopStart:: and CODE::\loopEnd:: as LINK::Classes/Number::s or nil, and CODE::\root:: as a LINK::Classes/PianoRollOption:: or nil.
 
 METHOD:: isValid
-True when CODE::name::, CODE::allNotes::, and CODE::midiChannel:: are present and valid. CODE::loopStart:: and CODE::loopEnd:: may be nil.
+True when CODE::name::, CODE::allNotes::, and CODE::midiChannel:: are present and valid. CODE::loopStart::, CODE::loopEnd::, and CODE::root:: may be nil.
 
 ARGUMENT:: argsDict
 The same dictionary LINK::#-execute:: receives.
@@ -43,4 +45,16 @@ The same dictionary LINK::#-execute:: receives.
 RETURNS::
 A LINK::Classes/Boolean::.
 
-PRIVATE:: prDurs, prFormatNumber, prKeyLine, prMatchingSynthesizer, prOnsets, prPartNumber, prPatternText, prPbindText, prPparText, prSetSequencer, prSetSequencerDocument, prSymbolText
+METHOD:: parameterIsOffered
+False for CODE::loopStart::, CODE::loopEnd::, and CODE::root::, so a nil ambient value does not make the prompt ask for them. Other parameters are offered.
+
+ARGUMENT:: param
+The LINK::Classes/Parameter:: being considered.
+
+ARGUMENT:: argsDict
+A LINK::Classes/Dictionary:: or LINK::Classes/Event:: of arguments committed so far, or CODE::nil::.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+PRIVATE:: prChoiceText, prDurs, prFormatNumber, prIndentedPpar, prKeyLine, prMatchingSynthesizer, prNotesPattern, prOnsets, prOptionText, prPartNumber, prPatternText, prPbindText, prPparText, prRestText, prRootHasChoice, prSegmentNotes, prSegmentText, prSegments, prSequenceText, prSetSequencer, prSetSequencerDocument, prSymbolText
