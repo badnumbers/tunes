@@ -1,28 +1,46 @@
 FxBankSynth {
+	var prChainOn = false;
 	var prEffectTypes;
 	var prEffectTypeDictionary;
-	var prGainKnob;
-	var prNdefId;
+	var prInputNdefId;
+	var prInputSource;
+	var prOutputNdefId;
 	var prSetupHardwareSynth;
 	var prSynthConfig;
-	var prToggle;
 
-	arrange {
-		var previousNdefId = prNdefId;
-		var currentNdefId = prNdefId;
-		postln("arrange has been called");
-		prEffectTypes.do({
-			|effectType|
-			Ndef(currentNdefId).stop();
-			if (prEffectTypeDictionary[effectType].enabled,{
-				currentNdefId = prEffectTypeDictionary[effectType].ndefId;
-				postln(format("Feeding % into %.", previousNdefId, currentNdefId));
-				Ndef(currentNdefId).set(\in, Ndef(previousNdefId));
-				previousNdefId = currentNdefId;
+	applyChain {
+		var chain, idle;
+		chain = if (prChainOn, {
+			[prInputNdefId] ++ this.prSelectedEffects.collect({ |effect| effect.ndefId }) ++ [prOutputNdefId]
+		}, {
+			[]
+		});
+		idle = this.prAllNdefIds.reject({ |ndefId| chain.includes(ndefId) });
+		if (chain.includes(prOutputNdefId).not && { Ndef(prOutputNdefId).isMonitoring }, {
+			Ndef(prOutputNdefId).stop(0.02);
+		});
+		// A stopped proxy must not keep a proxy in \in: defining a source wakes every proxy its node map points at.
+		idle.do({
+			|ndefId|
+			if (Ndef(ndefId).isPlaying, {
+				Ndef(ndefId).free(0.02);
+			});
+			if (ndefId != prInputNdefId, {
+				Ndef(ndefId).unset(\in);
 			});
 		});
-		postln(format("% is being played.", currentNdefId));
-		Ndef(currentNdefId).play;
+		chain.do({
+			|ndefId, index|
+			if (index > 0, {
+				Ndef(ndefId).set(\in, Ndef(chain[index - 1]));
+			});
+			if (Ndef(ndefId).isPlaying.not, {
+				this.prStartNdef(ndefId);
+			});
+		});
+		if (prChainOn && { Ndef(prOutputNdefId).isMonitoring.not }, {
+			Ndef(prOutputNdefId).play(fadeTime: 0.02);
+		});
 	}
 
 	init {
@@ -30,7 +48,19 @@ FxBankSynth {
 		prEffectTypes = [FxBankGain,FxBankChorus,FxBankPowerChorus,FxBankDelay,FxBankNHHall,FxBankLPF,FxBankHPF];
 		prEffectTypeDictionary = Dictionary();
 		prSynthConfig = synthConfig;
-		prNdefId = format("%_in",prSynthConfig.id).asSymbol;
+		prInputNdefId = format("%_in",prSynthConfig.id).asSymbol;
+		prOutputNdefId = format("%_out",prSynthConfig.id).asSymbol;
+		Ndef(prInputNdefId).fadeTime = 0.02;
+		Ndef(prOutputNdefId).fadeTime = 0.02;
+		if (prSynthConfig.inputBusChannels.size == 1, {
+			prInputSource = {
+				SoundIn.ar(prSynthConfig.inputBusChannels[0]) ! 2;
+			};
+		},{
+			prInputSource = {
+				SoundIn.ar(prSynthConfig.inputBusChannels);
+			};
+		});
 
 		prSetupHardwareSynth = {
 			|uiContainer|
@@ -49,11 +79,12 @@ FxBankSynth {
 				logoView = UserView().minSize_(170@120).maxSize_(170@120).background_(Color.rand),
 				CheckBox().action_({
 					|checkBox|
-					prToggle.value(checkBox.value);
+					prChainOn = checkBox.value;
 					prEffectTypes.do({
 						|effectType|
-						prEffectTypeDictionary[effectType].toggle(checkBox.value);
+						prEffectTypeDictionary[effectType].shown_(prChainOn);
 					});
+					this.applyChain;
 				}),
 				channelLabelFunc.value("MIDI", prSynthConfig.midiChannels.collect({ |channel| channel + 1 }).join(", ")),
 				channelLabelFunc.value("Audio", prSynthConfig.inputBusChannels.join(", "))
@@ -94,24 +125,6 @@ FxBankSynth {
 			effectsLayout.add(nil,1);
 		};
 
-		prToggle = {
-			|enabled|
-			if (enabled,{
-				if (prSynthConfig.inputBusChannels.size == 1, {
-					Ndef(prNdefId,{
-						SoundIn.ar(prSynthConfig.inputBusChannels[0]) ! 2;
-					});
-				},{
-					Ndef(prNdefId,{
-						SoundIn.ar(prSynthConfig.inputBusChannels);
-					});
-				});
-				Ndef(prNdefId).play;
-			},{
-				Ndef(prNdefId).end;
-			});
-		};
-
 		prSetupHardwareSynth.value(uiContainer);
 	}
 
@@ -120,6 +133,31 @@ FxBankSynth {
 		Validator.validateMethodParameterType(synthConfig,HardwareSynthesizerConfig,"synthConfig","FxBankSynth","new");
 		Validator.validateMethodParameterType(uiContainer,StackLayout,"uiContainer","FxBankSynth","new");
 		^super.new.init(synthConfig,uiContainer);
+	}
+
+	prAllNdefIds {
+		^([prInputNdefId] ++ prEffectTypes.collect({ |effectType| prEffectTypeDictionary[effectType].ndefId }) ++ [prOutputNdefId]);
+	}
+
+	prSelectedEffects {
+		^(prEffectTypes.collect({ |effectType| prEffectTypeDictionary[effectType] }).select({ |effect| effect.isSelected }));
+	}
+
+	prStartNdef {
+		|ndefId|
+		var effect;
+		if (ndefId == prInputNdefId, {
+			Ndef(ndefId, prInputSource);
+			^this;
+		});
+		if (ndefId == prOutputNdefId, {
+			Ndef(ndefId, {
+				NamedControl.ar(\in, 0!2);
+			});
+			^this;
+		});
+		effect = prEffectTypeDictionary.values.detect({ |candidate| candidate.ndefId == ndefId });
+		effect.startNdef;
 	}
 
 	synthConfig {

@@ -1,7 +1,6 @@
 FxBankEffect {
 	var <ndefId;
 	var prControlMappings;
-	var prEffectEnabled = false;
 	var prControlsContainer;
 	var prEnabledCheckBox;
 	var prEverythingContainer;
@@ -9,43 +8,13 @@ FxBankEffect {
 	var prNdefFunction;
 	var prRenderControls;
 	var prTempo;
-	var prToggle;
-	var prToggleEffect;
-
-	enabled {
-		^prEnabledCheckBox.value;
-	}
 
 	init {
 		|fxBankSynth,uiContainer|
 		var controlMappings;
 		prFxBankSynth = fxBankSynth;
 		ndefId = format("%_%",prFxBankSynth.synthConfig.id, this.class.name).asSymbol;
-
-		prToggle = {
-			|enabled|
-			prToggleEffect.value(enabled);
-			prControlsContainer.visible_(enabled);
-		};
-
-		prToggleEffect = {
-			|enabled|
-			if (enabled, {
-				Ndef(ndefId, this.prNdefFunction);
-				controlMappings.keys.do({
-					|key|
-					Ndef(ndefId).set(key, controlMappings[key][\mappingFunction].value(controlMappings[key][\control].value));
-				});
-				if (prTempo.notNil, {
-					Ndef(ndefId).set(\tempo, prTempo);
-				});
-				prEffectEnabled = true;
-			},{
-				Ndef(ndefId).end;
-				prEffectEnabled = false;
-			});
-			fxBankSynth.arrange();
-		};
+		Ndef(ndefId).fadeTime = 0.02;
 
 		prRenderControls = {
 			|fxBankSynth, uiContainer|
@@ -56,7 +25,11 @@ FxBankEffect {
 					// Title of effect and check box
 					View().minHeight_(50).maxHeight_(50).background_(palette.colour4).layout_(
 						HLayout(
-							prEnabledCheckBox = CheckBox().action_({|checkBox|prToggle.value(checkBox.value);}),
+							prEnabledCheckBox = CheckBox().action_({
+								|checkBox|
+								prControlsContainer.visible_(checkBox.value);
+								prFxBankSynth.applyChain;
+							}),
 							StaticText().background_(palette.colour5).stringColor_(palette.extreme1).string_(this.prGetTitle())
 						)
 					),
@@ -76,13 +49,17 @@ FxBankEffect {
 		// Map all defined controls to their synth parameters
 		controlMappings.keys.do({
 			|key|
+			Ndef(ndefId).set(key, controlMappings[key][\mappingFunction].value(controlMappings[key][\control].value));
 			if (controlMappings[key][\control].action.isNil,{
 				controlMappings[key][\control].action_({
-					postln(format("Ndef: %, control: %, value %.", ndefId, key, controlMappings[key][\control].value));
 					Ndef(ndefId).set(key,controlMappings[key][\mappingFunction].value(controlMappings[key][\control].value));
 				});
 			});
 		});
+	}
+
+	isSelected {
+		^prEnabledCheckBox.value;
 	}
 
 	*new {
@@ -92,6 +69,16 @@ FxBankEffect {
 		^super.new.init(fxBankSynth,uiContainer);
 	}
 
+	shown_ {
+		|bool|
+		Validator.validateMethodParameterType(bool, Boolean, "bool", "FxBankEffect", "shown_");
+		prEverythingContainer.visible_(bool);
+	}
+
+	startNdef {
+		Ndef(ndefId, this.prNdefFunction);
+	}
+
 	tempo_ {
 		|newTempo|
 		Validator.validateMethodParameterType(newTempo, SimpleNumber, "newTempo", "FxBankEffect", "tempo_");
@@ -99,15 +86,7 @@ FxBankEffect {
 			Error(format("The newTempo parameter provided to FxBankEffect.tempo_ must be greater than 0. The value % was provided.", newTempo)).throw;
 		});
 		prTempo = newTempo;
-		if (prEffectEnabled, {
-			Ndef(ndefId).set(\tempo, prTempo);
-		});
-	}
-
-	toggle {
-		|enabled|
-		prToggleEffect.value(enabled && prEnabledCheckBox.value);
-		prEverythingContainer.visible_(enabled);
+		Ndef(ndefId).set(\tempo, prTempo);
 	}
 }
 
