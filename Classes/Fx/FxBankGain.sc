@@ -10,7 +10,7 @@ FxBankGain : FxBankEffect {
 		]);
 	}
 
-	prGetTitle {
+	*title {
 		^"Gain";
 	}
 

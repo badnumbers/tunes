@@ -30,7 +30,7 @@ FxBankDelay : FxBankEffect {
 		]);
 	}
 
-	prGetTitle {
+	*title {
 		^"Delay";
 	}
 

@@ -65,7 +65,7 @@ FxBankNHHall : FxBankEffect {
 		]);
 	}
 
-	prGetTitle {
+	*title {
 		^"Lush reverb";
 	}
 

@@ -10,7 +10,7 @@ FxBankLPF : FxBankEffect {
 		]);
 	}
 
-	prGetTitle {
+	*title {
 		^"Low-pass filter";
 	}
 

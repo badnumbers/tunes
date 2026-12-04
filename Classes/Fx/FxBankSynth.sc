@@ -1,12 +1,16 @@
 FxBankSynth {
+	var prChainLayout;
 	var prChainOn = false;
+	var prEffects;
 	var prEffectTypes;
-	var prEffectTypeDictionary;
 	var prInputNdefId;
 	var prInputSource;
+	var prNextEffectNumber = 0;
 	var prOutputNdefId;
 	var prSetupHardwareSynth;
+	var prSlots;
 	var prSynthConfig;
+	var prTempo;
 
 	applyChain {
 		var chain, idle;
@@ -46,7 +50,8 @@ FxBankSynth {
 	init {
 		|synthConfig,uiContainer|
 		prEffectTypes = [FxBankGain,FxBankChorus,FxBankPowerChorus,FxBankDelay,FxBankNHHall,FxBankLPF,FxBankHPF];
-		prEffectTypeDictionary = Dictionary();
+		prEffects = [];
+		prSlots = IdentityDictionary.new;
 		prSynthConfig = synthConfig;
 		prInputNdefId = format("%_in",prSynthConfig.id).asSymbol;
 		prOutputNdefId = format("%_out",prSynthConfig.id).asSymbol;
@@ -64,7 +69,7 @@ FxBankSynth {
 
 		prSetupHardwareSynth = {
 			|uiContainer|
-			var logoView, headerLayout, effectsLayout, channelLabelFunc, showGuiButton;
+			var logoView, headerLayout, channelLabelFunc, showGuiButton;
 			var palette = GuiPalette.default;
 
 			channelLabelFunc = {
@@ -80,10 +85,6 @@ FxBankSynth {
 				CheckBox().action_({
 					|checkBox|
 					prChainOn = checkBox.value;
-					prEffectTypes.do({
-						|effectType|
-						prEffectTypeDictionary[effectType].shown_(prChainOn);
-					});
 					this.applyChain;
 				}),
 				channelLabelFunc.value("MIDI", prSynthConfig.midiChannels.collect({ |channel| channel + 1 }).join(", ")),
@@ -105,7 +106,7 @@ FxBankSynth {
 					//Effects section
 					ScrollView().background_(palette.colour1).canvas_(
 						View().background_(palette.colour2).layout_(
-							effectsLayout = VLayout()
+							prChainLayout = VLayout().spacing_(5)
 						)
 					)
 				).margins_(0).spacing_(0)));
@@ -118,14 +119,54 @@ FxBankSynth {
 				StaticText(logoView, Rect(0,60,210,20)).string_(prSynthConfig.id).stringColor_(palette.extreme1).align_(\center);
 			});
 
-			prEffectTypes.do({
-				|effectType|
-				prEffectTypeDictionary.put(effectType, effectType.new(this, effectsLayout));
-			});
-			effectsLayout.add(nil,1);
+			prChainLayout.add(this.prMakeInsertStrip({ prEffects.size }));
+			prChainLayout.add(nil,1);
 		};
 
 		prSetupHardwareSynth.value(uiContainer);
+	}
+
+	insertEffect {
+		|effectType, index|
+		var effect, slot;
+		if (prEffectTypes.includes(effectType).not, {
+			Error(format("The effectType parameter provided to FxBankSynth.insertEffect must be one of %. The value % was provided.", prEffectTypes, effectType)).throw;
+		});
+		Validator.validateMethodParameterType(index, Integer, "index", "FxBankSynth", "insertEffect");
+		if ((index < 0) || (index > prEffects.size), {
+			Error(format("The index parameter provided to FxBankSynth.insertEffect must be between 0 and %. The value % was provided.", prEffects.size, index)).throw;
+		});
+		effect = effectType.new(this, format("%_%_%", prSynthConfig.id, effectType.name, prNextEffectNumber).asSymbol);
+		prNextEffectNumber = prNextEffectNumber + 1;
+		if (prTempo.notNil, {
+			effect.tempo_(prTempo);
+		});
+		prEffects = prEffects.insert(index, effect);
+		slot = this.prMakeSlot(effect);
+		prSlots.put(effect, slot);
+		prChainLayout.insert(slot, index);
+		this.applyChain;
+	}
+
+	moveEffect {
+		|effect, gap|
+		var from, to;
+		from = prEffects.indexOf(effect);
+		if (from.isNil, {
+			Error(format("The effect parameter provided to FxBankSynth.moveEffect must be an effect in this chain. The value % was provided.", effect)).throw;
+		});
+		Validator.validateMethodParameterType(gap, Integer, "gap", "FxBankSynth", "moveEffect");
+		if ((gap < 0) || (gap > prEffects.size), {
+			Error(format("The gap parameter provided to FxBankSynth.moveEffect must be between 0 and %. The value % was provided.", prEffects.size, gap)).throw;
+		});
+		if ((gap == from) || (gap == (from + 1)), {
+			^this;
+		});
+		to = if (gap > from, { gap - 1 }, { gap });
+		prEffects.removeAt(from);
+		prEffects = prEffects.insert(to, effect);
+		prChainLayout.insert(prSlots[effect], to);
+		this.applyChain;
 	}
 
 	*new {
@@ -136,16 +177,73 @@ FxBankSynth {
 	}
 
 	prAllNdefIds {
-		^([prInputNdefId] ++ prEffectTypes.collect({ |effectType| prEffectTypeDictionary[effectType].ndefId }) ++ [prOutputNdefId]);
+		^([prInputNdefId] ++ prEffects.collect({ |effect| effect.ndefId }) ++ [prOutputNdefId]);
+	}
+
+	prEffectWithNdefId {
+		|ndefId|
+		^prEffects.detect({ |effect| effect.ndefId === ndefId });
+	}
+
+	prMakeInsertStrip {
+		|gapFunc|
+		var label, palette, strip;
+		palette = GuiPalette.default;
+		strip = View().background_(palette.colour1).minHeight_(20).maxHeight_(20).layout_(
+			HLayout(
+				label = StaticText().string_("+").align_(\center).stringColor_(palette.extreme2).acceptsMouse_(false)
+			).margins_(0)
+		);
+		strip.mouseEnterAction_({
+			strip.background_(palette.extreme2);
+			label.stringColor_(palette.colour1);
+		});
+		strip.mouseLeaveAction_({
+			strip.background_(palette.colour1);
+			label.stringColor_(palette.extreme2);
+		});
+		strip.mouseUpAction_({
+			|view, x, y, modifiers, buttonNumber|
+			if (buttonNumber == 0, {
+				this.prPopUpEffectMenu(gapFunc.value);
+			});
+		});
+		strip.canReceiveDragHandler_({
+			this.prEffectWithNdefId(View.currentDrag).notNil;
+		});
+		strip.receiveDragHandler_({
+			var effect, gap;
+			effect = this.prEffectWithNdefId(View.currentDrag);
+			gap = gapFunc.value;
+			{ this.moveEffect(effect, gap) }.defer;
+		});
+		^strip;
+	}
+
+	prMakeSlot {
+		|effect|
+		^View().layout_(
+			VLayout(
+				this.prMakeInsertStrip({ prEffects.indexOf(effect) }),
+				effect.view
+			).margins_(0).spacing_(5)
+		);
+	}
+
+	prPopUpEffectMenu {
+		|gap|
+		Menu(*prEffectTypes.collect({
+			|effectType|
+			MenuAction(effectType.title, { this.insertEffect(effectType, gap) });
+		})).front;
 	}
 
 	prSelectedEffects {
-		^(prEffectTypes.collect({ |effectType| prEffectTypeDictionary[effectType] }).select({ |effect| effect.isSelected }));
+		^prEffects.select({ |effect| effect.isSelected });
 	}
 
 	prStartNdef {
 		|ndefId|
-		var effect;
 		if (ndefId == prInputNdefId, {
 			Ndef(ndefId, prInputSource);
 			^this;
@@ -156,8 +254,18 @@ FxBankSynth {
 			});
 			^this;
 		});
-		effect = prEffectTypeDictionary.values.detect({ |candidate| candidate.ndefId == ndefId });
-		effect.startNdef;
+		this.prEffectWithNdefId(ndefId).startNdef;
+	}
+
+	removeEffect {
+		|effect|
+		if (prEffects.includes(effect).not, {
+			Error(format("The effect parameter provided to FxBankSynth.removeEffect must be an effect in this chain. The value % was provided.", effect)).throw;
+		});
+		prEffects.remove(effect);
+		this.applyChain;
+		effect.free;
+		prSlots.removeAt(effect).remove;
 	}
 
 	synthConfig {
@@ -170,17 +278,10 @@ FxBankSynth {
 		if (newTempo <= 0, {
 			Error(format("The newTempo parameter provided to FxBankSynth.tempo_ must be greater than 0. The value % was provided.", newTempo)).throw;
 		});
-		prEffectTypeDictionary.do({
+		prTempo = newTempo;
+		prEffects.do({
 			|effect|
 			effect.tempo_(newTempo);
 		});
 	}
 }
-
-
-
-
-
-
-
-

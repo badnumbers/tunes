@@ -15,7 +15,7 @@ FxBankChorus : FxBankEffect {
 		]);
 	}
 
-	prGetTitle {
+	*title {
 		^"Chorus";
 	}
 

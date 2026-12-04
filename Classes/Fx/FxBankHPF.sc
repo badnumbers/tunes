@@ -10,7 +10,7 @@ FxBankHPF : FxBankEffect {
 		]);
 	}
 
-	prGetTitle {
+	*title {
 		^"High-pass filter";
 	}
 

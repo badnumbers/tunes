@@ -20,7 +20,7 @@ FxBankPowerChorus : FxBankEffect {
 		]);
 	}
 
-	prGetTitle {
+	*title {
 		^"Power chorus";
 	}
 
