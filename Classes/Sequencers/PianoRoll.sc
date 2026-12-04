@@ -108,8 +108,17 @@ PianoRoll : SCViewHolder {
 
 	init {
 		|parent,bounds,palette,sequencer,devMode,keyRouter,sequencerDocument|
+		var beatAtX;
 		var contentLayoutView;
 		var dragOrigin;
+		var drawBorder;
+		var drawFill;
+		var drawNoteNumber;
+		var drawOnset;
+		var drawPointerBeat;
+		var drawPreview;
+		var noteNumberAtY;
+		var placeDrawPreview;
 		var scrollWheel;
 		var selectionMoved = false;
 		var selectionView;
@@ -223,6 +232,9 @@ PianoRoll : SCViewHolder {
 							selectionView.bounds.height
 						);
 					});
+					if (drawOnset.notNil, {
+						placeDrawPreview.value(drawPointerBeat);
+					});
 					prLoopMarkers.horizontalScale_(newScale);
 					prTimeline.horizontalScale_(newScale, prPianoRollWidth - 4);
 					prScrollView.visibleOrigin = ((canvasX / oldScale * newScale) - viewportOffset) @ origin.y;
@@ -271,6 +283,35 @@ PianoRoll : SCViewHolder {
 
 		prBackgroundView = UserView(prScrollView, Rect(0, 0, prPianoRollWidth, prPianoRollHeight)).background_(prPalette.extreme1).mouseWheelAction_(scrollWheel);
 		selectionView = BorderView(prBackgroundView, Rect(10, 10, 10, 10)).background_(Color.clear).borderColour_(prPalette.colour1).borderWidth_(2).acceptsMouse_(false).visible_(false);
+		drawFill = prPalette.colour1.copy;
+		drawFill.alpha = 100.linlin(0, 127, 0, 1);
+		drawBorder = prPalette.colour1.copy;
+		drawBorder.alpha = 1;
+		drawPreview = BorderView(prBackgroundView, Rect(0, 0, 0, prNoteViewScale[\vertical])).background_(drawFill).borderColour_(drawBorder).borderWidth_(2).acceptsMouse_(false).visible_(false);
+		beatAtX = { |pixelX|
+			(pixelX / prNoteViewScale[\horizontal]).clip(0, prBeatCount);
+		};
+		noteNumberAtY = { |pixelY|
+			var raw, vertical;
+			vertical = prNoteViewScale[\vertical];
+			raw = 127 - ((pixelY - (5 * vertical)) / vertical).floor;
+			raw.clip(0, 127).asInteger;
+		};
+		placeDrawPreview = { |endBeat|
+			var horizontal, left, top, vertical, width;
+			if (endBeat > drawOnset, {
+				horizontal = prNoteViewScale[\horizontal];
+				vertical = prNoteViewScale[\vertical];
+				left = drawOnset * horizontal;
+				width = (endBeat - drawOnset) * horizontal;
+				top = ((127 - drawNoteNumber) * vertical) + (5 * vertical);
+				drawPreview.bounds = Rect(left, top, width, vertical);
+				drawPreview.visible_(true);
+				drawPreview.front;
+			}, {
+				drawPreview.visible_(false);
+			});
+		};
 		prBackgroundView
 		.keyDownAction_({
 			|view, char, modifiers, unicode, keycode, key|
@@ -285,11 +326,18 @@ PianoRoll : SCViewHolder {
 		.mouseDownAction_({
 			|view, x, y, modifiers, buttonNumber, clickCount|
 			if ((buttonNumber == 0) && { clickCount == 1 }, {
-				dragOrigin = x @ y;
-				selectionMoved = false;
-				if (modifiers.isCtrl.not, {
-					prRecordedNotes.do({ |recordedNote| recordedNote.deselect });
-					this.prRefreshSidebar;
+				if (modifiers.isShift, {
+					drawOnset = beatAtX.value(x);
+					drawNoteNumber = noteNumberAtY.value(y);
+					drawPointerBeat = drawOnset;
+					drawPreview.visible_(false);
+				}, {
+					dragOrigin = x @ y;
+					selectionMoved = false;
+					if (modifiers.isCtrl.not, {
+						prRecordedNotes.do({ |recordedNote| recordedNote.deselect });
+						this.prRefreshSidebar;
+					});
 				});
 			});
 			nil;
@@ -297,41 +345,71 @@ PianoRoll : SCViewHolder {
 		.mouseMoveAction_({
 			|view, x, y, modifiers|
 			var height, left, top, width;
-			if (dragOrigin.notNil && { (x != dragOrigin.x) || { y != dragOrigin.y } }, {
-				selectionMoved = true;
-				if (dragOrigin.x < x, {
-					left = dragOrigin.x;
-					width = x - dragOrigin.x;
-				}, {
-					left = x;
-					width = dragOrigin.x - x;
+			if (drawOnset.notNil, {
+				drawPointerBeat = beatAtX.value(x);
+				placeDrawPreview.value(drawPointerBeat);
+			}, {
+				if (dragOrigin.notNil && { (x != dragOrigin.x) || { y != dragOrigin.y } }, {
+					selectionMoved = true;
+					if (dragOrigin.x < x, {
+						left = dragOrigin.x;
+						width = x - dragOrigin.x;
+					}, {
+						left = x;
+						width = dragOrigin.x - x;
+					});
+					if (dragOrigin.y < y, {
+						top = dragOrigin.y;
+						height = y - dragOrigin.y;
+					}, {
+						top = y;
+						height = dragOrigin.y - y;
+					});
+					selectionView.bounds = Rect(left, top, width, height);
+					selectionView.visible_(true);
 				});
-				if (dragOrigin.y < y, {
-					top = dragOrigin.y;
-					height = y - dragOrigin.y;
-				}, {
-					top = y;
-					height = dragOrigin.y - y;
-				});
-				selectionView.bounds = Rect(left, top, width, height);
-				selectionView.visible_(true);
 			});
 			nil;
 		})
 		.mouseUpAction_({
 			|view, x, y, modifiers, buttonNumber|
-			if (dragOrigin.notNil && { buttonNumber == 0 }, {
-				if (selectionMoved, {
-					selectionView.visible_(false);
-					prRecordedNotes.do({ |recordedNote|
-						if (prChoiceTree.isShowingNote(recordedNote), {
-							recordedNote.selectIfEnclosed(selectionView, modifiers.isCtrl);
-						});
-					});
-					this.prRefreshSidebar;
+			var endBeat, pianoRollNote;
+			if (drawOnset.notNil && { buttonNumber == 0 }, {
+				endBeat = beatAtX.value(x);
+				drawPreview.visible_(false);
+				if (endBeat > drawOnset, {
+					pianoRollNote = PianoRollNote(
+						drawOnset,
+						drawNoteNumber,
+						100,
+						viewFunc: prDrawNote,
+						selectFunc: prNoteSelectFunc,
+						deselectFunc: prNoteDeselectFunc,
+						paintFunc: { |view| this.prPaintNote(pianoRollNote, view) },
+						moveFunc: { |view, startTime, stopTime| view.bounds_(Rect(startTime * prNoteViewScale[\horizontal], view.bounds.top, (stopTime - startTime) * prNoteViewScale[\horizontal], view.bounds.height)) },
+						deleteFunc: prNoteDeleteFunc,
+						insertFunc: { |note| this.prInsertNote(note) }
+					);
+					pianoRollNote.stop(endBeat.asFloat);
+					this.prExecuteCommand(AddCommand.new, (note: pianoRollNote));
 				});
-				dragOrigin = nil;
-				selectionMoved = false;
+				drawOnset = nil;
+				drawNoteNumber = nil;
+				drawPointerBeat = nil;
+			}, {
+				if (dragOrigin.notNil && { buttonNumber == 0 }, {
+					if (selectionMoved, {
+						selectionView.visible_(false);
+						prRecordedNotes.do({ |recordedNote|
+							if (prChoiceTree.isShowingNote(recordedNote), {
+								recordedNote.selectIfEnclosed(selectionView, modifiers.isCtrl);
+							});
+						});
+						this.prRefreshSidebar;
+					});
+					dragOrigin = nil;
+					selectionMoved = false;
+				});
 			});
 			nil;
 		});
