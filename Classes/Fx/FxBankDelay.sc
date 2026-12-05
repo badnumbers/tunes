@@ -1,67 +1,36 @@
 FxBankDelay : FxBankEffect {
-	var prDecayKnob;
-	var prDryWetKnob;
-	var prLeftDelayDropDown;
-	var prRightDelayDropDown;
-	var prWanderKnob;
-
-	prGetControlMappings {
-		^Dictionary.with(*[
-			\drywet -> Dictionary.with(*[
-				\control -> prDryWetKnob,
-				\mappingFunction -> {|val|val.linexp(0,1,1,3)-2}
-			]),
-			\decay -> Dictionary.with(*[
-				\control -> prDecayKnob,
-				\mappingFunction -> {|val|val.linexp(0,1,1,21)-1}
-			]),
-			\leftdelay -> Dictionary.with(*[
-				\control -> prLeftDelayDropDown,
-				\mappingFunction -> {|val| [0.25,1/3,0.5,0.75,1,1.25,4/3,1.5,2,3,4,5,6,7,8][val]/4}
-			]),
-			\rightdelay -> Dictionary.with(*[
-				\control -> prRightDelayDropDown,
-				\mappingFunction -> {|val| [0.25,1/3,0.5,0.75,1,1.25,4/3,1.5,2,3,4,5,6,7,8][val]/4}
-			]),
-			\wander -> Dictionary.with(*[
-				\control -> prWanderKnob,
-				\mappingFunction -> {|val|val.linexp(0,1,1,1.2)-1}
-			])
-		]);
-	}
-
 	*title {
 		^"Delay";
 	}
 
 	prRenderControlsView {
-		var p = GuiPalette.default;
-		^View().maxHeight_(300).background_(p.colour1).visible_(false).layout_(
-			HLayout(
-				VLayout(
-					prDryWetKnob = Knob().mode_(\vert).value_(0.2).minSize_(80@80).maxSize_(80@80),
-					StaticText().string_("DRY / WET").align_(\center).stringColor_(p.extreme2).minSize_(80@20).maxSize_(80@20).background_(p.colour2)
+		var delayItems, delaySpec, leftDelay, palette, rightDelay, strip;
+		palette = GuiPalette.default;
+		delayItems = ["1/4", "1/3", "1/2", "3/4", "1", "5/4", "4/3", "1.5", "2", "3", "4", "5", "6", "7", "8"];
+		delaySpec = FxBankChoiceSpec([0.25, 1/3, 0.5, 0.75, 1, 1.25, 4/3, 1.5, 2, 3, 4, 5, 6, 7, 8] / 4);
+		leftDelay = PopUpMenu().items_(delayItems).value_(10).background_(palette.colour5);
+		rightDelay = PopUpMenu().items_(delayItems).value_(10).background_(palette.colour2);
+		this.prBind(\leftdelay, leftDelay, delaySpec);
+		this.prBind(\rightdelay, rightDelay, delaySpec);
+		strip = this.prControlsStrip([
+			// Curve warp of linexp(0, 1, 1, 3) - 2. The midpoint sits dry of centre.
+			this.prKnob(\drywet, "DRY / WET", ControlSpec(-1, 1, 3.log), 0.2),
+			// Curve warp of linexp(0, 1, 1, 21) - 1. The range is 0 to 20.
+			this.prKnob(\decay, "DECAY", ControlSpec(0, 20, 21.log), 0.5),
+			VLayout(
+				HLayout(
+					StaticText().string_("LEFT DELAY").align_(\left).stringColor_(palette.extreme2).minSize_(80@20).maxSize_(80@20).background_(palette.colour4),
+					leftDelay
 				),
-				VLayout(
-					prDecayKnob = Knob().mode_(\vert).value_(0.5).minSize_(80@80).maxSize_(80@80),
-					StaticText().string_("DECAY").align_(\center).stringColor_(p.extreme2).minSize_(80@20).maxSize_(80@20).background_(p.colour3)
-				),
-				VLayout(
-					HLayout(
-						StaticText().string_("LEFT DELAY").align_(\left).stringColor_(p.extreme2).minSize_(80@20).maxSize_(80@20).background_(p.colour4),
-						prLeftDelayDropDown = PopUpMenu().items_(["1/4", "1/3" , "1/2", "3/4" , "1", "5/4", "4/3", "1.5","2", "3","4","5","6","7","8"]).value_(10).background_(p.colour5)
-					),
-					HLayout(
-						StaticText().string_("RIGHT DELAY").align_(\left).stringColor_(p.extreme2).minSize_(80@20).maxSize_(80@20).background_(p.colour1),
-						prRightDelayDropDown = PopUpMenu().items_(["1/4", "1/3" , "1/2", "3/4" , "1", "5/4", "4/3", "1.5","2", "3","4","5","6","7","8"]).value_(10).background_(p.colour2)
-					)
-				),
-				VLayout(
-					prWanderKnob = Knob().mode_(\vert).value_(0).minSize_(80@80).maxSize_(80@80),
-					StaticText().string_("WANDER").align_(\center).stringColor_(p.extreme2).minSize_(80@20).maxSize_(80@20).background_(p.colour3)
-				),
-				[nil,s:1]
-		));
+				HLayout(
+					StaticText().string_("RIGHT DELAY").align_(\left).stringColor_(palette.extreme2).minSize_(80@20).maxSize_(80@20).background_(palette.colour1),
+					rightDelay
+				)
+			),
+			// Curve warp of linexp(0, 1, 1, 1.2) - 1. The range is 0 to 0.2.
+			this.prKnob(\wander, "WANDER", ControlSpec(0, 0.2, 1.2.log), 0)
+		]);
+		^strip;
 	}
 
 	prNdefFunction {

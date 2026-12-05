@@ -1,0 +1,40 @@
+TITLE:: FxBankChoiceSpec
+SUMMARY:: Maps a popup index to one of a fixed list of values.
+CATEGORIES:: Control
+RELATED:: Classes/ControlSpec, Classes/PopUpMenu
+
+DESCRIPTION::
+TELETYPE::FxBankChoiceSpec:: maps a LINK::Classes/PopUpMenu:: index to a value in a fixed list, and maps a value back to the nearest index. LINK::Classes/ControlSpec:: cannot do this. LINK::Classes/ControlSpec#-map:: treats its input as a position from CODE::0:: to CODE::1::, so a menu index of CODE::2:: or more would be clipped to the top of the spec.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a spec for the given choices. The first choice is index CODE::0::.
+
+ARGUMENT:: choices
+An LINK::Classes/Array:: of LINK::Classes/SimpleNumber::. Must contain at least one item. The spec keeps its own copy.
+
+RETURNS::
+A new TELETYPE::FxBankChoiceSpec::.
+
+INSTANCEMETHODS::
+
+METHOD:: map
+Returns the choice at an index. Indexes outside the list clip to the first or last choice.
+
+ARGUMENT:: value
+A LINK::Classes/SimpleNumber:: menu index. A fractional index is truncated toward zero.
+
+RETURNS::
+The LINK::Classes/SimpleNumber:: at that index.
+
+METHOD:: unmap
+Returns the index of the choice nearest to a value. When two choices are equally near, the earlier index is returned.
+
+ARGUMENT:: value
+A LINK::Classes/SimpleNumber:: in the same units as the choices.
+
+RETURNS::
+An LINK::Classes/Integer:: index.
+
+PRIVATE:: init

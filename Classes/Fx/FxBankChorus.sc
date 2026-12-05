@@ -1,38 +1,13 @@
 FxBankChorus : FxBankEffect {
-	var prDryWetKnob;
-	var prWanderKnob;
-
-	prGetControlMappings {
-		^Dictionary.with(*[
-			\drywet -> Dictionary.with(*[
-				\control -> prDryWetKnob,
-				\mappingFunction -> {|val|val.linlin(0,1,-1,1)}
-			]),
-			\wander -> Dictionary.with(*[
-				\control -> prWanderKnob,
-				\mappingFunction -> {|val|val.linexp(0,1,0.001,0.01)}
-			])
-		]);
+	prKnobProperties {
+		^[
+			[\drywet, "DRY / WET", ControlSpec(-1, 1, \lin), 1],
+			[\wander, "WANDER", ControlSpec(0.001, 0.01, \exp), 0.5]
+		];
 	}
 
 	*title {
 		^"Chorus";
-	}
-
-	prRenderControlsView {
-		var p = GuiPalette.default;
-		^View().maxHeight_(300).background_(p.colour1).visible_(false).layout_(
-			HLayout(
-				VLayout(
-					prDryWetKnob = Knob().mode_(\vert).value_(1).minSize_(80@80).maxSize_(80@80),
-					StaticText().string_("DRY / WET").align_(\center).stringColor_(p.extreme2).minSize_(80@20).maxSize_(80@20).background_(p.colour2)
-				),
-				VLayout(
-					prWanderKnob = Knob().mode_(\vert).value_(0.5).minSize_(80@80).maxSize_(80@80),
-					StaticText().string_("WANDER").align_(\center).stringColor_(p.extreme2).minSize_(80@20).maxSize_(80@20).background_(p.colour3)
-				),
-				[nil,s:1]
-		));
 	}
 
 	prNdefFunction {

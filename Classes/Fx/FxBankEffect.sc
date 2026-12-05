@@ -6,6 +6,7 @@ FxBankEffect {
 	var prEverythingContainer;
 	var prFxBankSynth;
 	var prNdefFunction;
+	var prNextKnobColour;
 	var prTempo;
 
 	free {
@@ -17,11 +18,13 @@ FxBankEffect {
 
 	init {
 		|fxBankSynth, effectNdefId|
-		var controlMappings, palette, removeButton;
+		var palette, removeButton;
 		prFxBankSynth = fxBankSynth;
 		ndefId = effectNdefId;
 		Ndef(ndefId).fadeTime = 0.02;
 		palette = GuiPalette.default;
+		prControlMappings = Dictionary.new;
+		prNextKnobColour = 0;
 
 		removeButton = EnhancedButton().background_(palette.colour3).borderRadius_(3).borderWidth_(2).minSize_(30@30).maxSize_(30@30).font_(Font(size:16)).string_("X").stringColor_(palette.colour5).align_(\center).mouseEnterBorderColour_(palette.extreme2).mouseEnterStringColour_(palette.extreme2).mouseDownBackgroundColour_(palette.colour2);
 		removeButton.mouseUpAction_({
@@ -45,22 +48,19 @@ FxBankEffect {
 						removeButton
 					)
 				),
-				// Controls
+				// Controls. Knobs register themselves while this view is built.
 				prControlsContainer = this.prRenderControlsView().visible_(true)
 			)
 		);
 
-		// You must do this AFTER calling prRenderControlsView
-		// Otherwise the controls dictionary will get keys will nil values put into it, and it won't actually add them
-		controlMappings = this.prGetControlMappings();
-
-		// Map all defined controls to their synth parameters
-		controlMappings.keys.do({
+		prControlMappings.keys.do({
 			|key|
-			Ndef(ndefId).set(key, controlMappings[key][\mappingFunction].value(controlMappings[key][\control].value));
-			if (controlMappings[key][\control].action.isNil,{
-				controlMappings[key][\control].action_({
-					Ndef(ndefId).set(key,controlMappings[key][\mappingFunction].value(controlMappings[key][\control].value));
+			var mapping;
+			mapping = prControlMappings[key];
+			Ndef(ndefId).set(key, mapping[\spec].map(mapping[\control].value));
+			if (mapping[\control].action.isNil, {
+				mapping[\control].action_({
+					Ndef(ndefId).set(key, mapping[\spec].map(mapping[\control].value));
 				});
 			});
 		});
@@ -75,6 +75,79 @@ FxBankEffect {
 		Validator.validateMethodParameterType(fxBankSynth,FxBankSynth,"fxBankSynth","FxBankEffect","new");
 		Validator.validateMethodParameterType(effectNdefId,Symbol,"effectNdefId","FxBankEffect","new");
 		^super.new.init(fxBankSynth, effectNdefId);
+	}
+
+	prBind {
+		|name, control, spec|
+		Validator.validateMethodParameterType(name, Symbol, "name", "FxBankEffect", "prBind");
+		Validator.validateMethodParameterType(control, View, "control", "FxBankEffect", "prBind");
+		Validator.validateMethodParameterType(spec, [ControlSpec, FxBankChoiceSpec], "spec", "FxBankEffect", "prBind");
+		prControlMappings.put(name, Dictionary.with(*[\control -> control, \spec -> spec]));
+	}
+
+	prControlsStrip {
+		|columns|
+		var items, palette, strip;
+		Validator.validateMethodParameterType(columns, Array, "columns", "FxBankEffect", "prControlsStrip");
+		palette = GuiPalette.default;
+		items = columns.copy.add([nil, s: 1]);
+		strip = View().maxHeight_(300).background_(palette.colour1).layout_(HLayout(*items));
+		^strip;
+	}
+
+	prKnob {
+		|name, label, spec, position|
+		var colours, column, knob;
+		Validator.validateMethodParameterType(name, Symbol, "name", "FxBankEffect", "prKnob");
+		Validator.validateMethodParameterType(label, String, "label", "FxBankEffect", "prKnob");
+		Validator.validateMethodParameterType(spec, ControlSpec, "spec", "FxBankEffect", "prKnob");
+		Validator.validateMethodParameterType(position, SimpleNumber, "position", "FxBankEffect", "prKnob");
+		if ((position < 0) || (position > 1), {
+			Error(format("The position parameter provided to FxBankEffect.prKnob must be between 0 and 1. The value % was provided.", position)).throw;
+		});
+		colours = this.prKnobLabelColours(prNextKnobColour);
+		prNextKnobColour = prNextKnobColour + 1;
+		knob = Knob().mode_(\vert).value_(position).minSize_(80@80).maxSize_(80@80);
+		this.prBind(name, knob, spec);
+		column = VLayout(
+			knob,
+			StaticText().string_(label).align_(\center).stringColor_(colours[1]).minSize_(80@20).maxSize_(80@20).background_(colours[0])
+		);
+		^column;
+	}
+
+	prKnobLabelColours {
+		|index|
+		var background, colours, foreground, palette;
+		palette = GuiPalette.default;
+		background = [palette.colour2, palette.colour3, palette.colour4, palette.colour5, palette.colour1].wrapAt(index);
+		foreground = palette.extreme2;
+		if ((background == palette.colour4) || (background == palette.colour5), {
+			foreground = palette.extreme1;
+		});
+		colours = [background, foreground];
+		^colours;
+	}
+
+	// Each entry is [name, label, spec, position]. Position is the knob value from 0 to 1.
+	prKnobProperties {
+		^[];
+	}
+
+	prRenderControlsView {
+		var columns, properties, strip;
+		properties = this.prKnobProperties;
+		Validator.validateMethodParameterType(properties, Array, "properties", "FxBankEffect", "prRenderControlsView");
+		columns = properties.collect({
+			|knobProperties|
+			Validator.validateMethodParameterType(knobProperties, Array, "knobProperties", "FxBankEffect", "prRenderControlsView");
+			if (knobProperties.size != 4, {
+				Error(format("Each entry from FxBankEffect.prKnobProperties must be an array of name, label, spec, and position. The value % was provided.", knobProperties)).throw;
+			});
+			this.prKnob(knobProperties[0], knobProperties[1], knobProperties[2], knobProperties[3]);
+		});
+		strip = this.prControlsStrip(columns);
+		^strip;
 	}
 
 	startNdef {
