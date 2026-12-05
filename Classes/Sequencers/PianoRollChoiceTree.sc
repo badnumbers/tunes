@@ -1,13 +1,16 @@
 PianoRollChoiceTree {
 	var prCopyNote;
 	var prRoot;
+	var prGrid = 1;
+	var prLoopEnd;
 
 	acceptsSpan {
 		|start, end|
-		if (start.isNil or: { end.isNil }, { ^false });
-		if (start.isKindOf(Number).not or: { end.isKindOf(Number).not }, { ^false });
-		start = start.round;
-		end = end.round;
+		var span;
+		span = this.prSnappedSpan(start, end);
+		if (span.isNil, { ^false });
+		start = span[0];
+		end = span[1];
 		if (end <= start, { ^false });
 		^this.allChoices.every({
 			|choice|
@@ -31,23 +34,20 @@ PianoRollChoiceTree {
 
 	applySpan {
 		|start, end|
-		var exact, parent;
-		if (start.isNil or: { end.isNil }, { ^false });
-		if (start.isKindOf(Number).not or: { end.isKindOf(Number).not }, { ^false });
-		start = start.round;
-		end = end.round;
+		var exact, parent, span;
+		span = this.prSnappedSpan(start, end);
+		if (span.isNil, { ^false });
+		start = span[0];
+		end = span[1];
 		if (this.acceptsSpan(start, end).not, {
 			if (end <= start, {
-				"PianoRollChoiceTree: the span snaps to a single beat, so no choice was made.".warn;
+				"PianoRollChoiceTree: the span snaps to a single grid line, so no choice was made.".warn;
 			}, {
 				"PianoRollChoiceTree: the span cuts through an existing choice, so no choice was made.".warn;
 			});
 			^false;
 		});
-		exact = this.allChoices.detect({
-			|choice|
-			(choice.start == start) && (choice.end == end);
-		});
+		exact = this.prExactChoice(start, end);
 		if (exact.notNil, {
 			this.prAddShallowOption(exact);
 			^true;
@@ -81,9 +81,27 @@ PianoRollChoiceTree {
 	}
 
 	init {
-		|copyNote|
+		|copyNote, grid|
 		prCopyNote = copyNote;
+		prGrid = grid;
 		prRoot = PianoRollOption();
+	}
+
+	loopEnd {
+		^prLoopEnd;
+	}
+
+	loopEnd_ {
+		|loopEnd|
+		Validator.validateMethodParameterType(loopEnd, SimpleNumber, "loopEnd", "PianoRollChoiceTree", "loopEnd_", allowNil: true);
+		if (loopEnd.isNil, {
+			prLoopEnd = nil;
+			^this;
+		});
+		if (loopEnd < 0, {
+			Error(format("The loopEnd parameter provided to PianoRollChoiceTree.loopEnd_ must be at least 0. The value % was provided.", loopEnd)).throw;
+		});
+		prLoopEnd = this.snap(loopEnd);
 	}
 
 	isShowingNote {
@@ -98,9 +116,13 @@ PianoRollChoiceTree {
 	}
 
 	*new {
-		|copyNote|
+		|copyNote, grid = 1|
 		Validator.validateMethodParameterType(copyNote, Function, "copyNote", "PianoRollChoiceTree", "new", allowNil: true);
-		^super.new.init(copyNote);
+		Validator.validateMethodParameterType(grid, SimpleNumber, "grid", "PianoRollChoiceTree", "new");
+		if (grid <= 0, {
+			Error(format("The grid parameter provided to PianoRollChoiceTree.new must be greater than 0. The value % was provided.", grid)).throw;
+		});
+		^super.new.init(copyNote, grid);
 	}
 
 	owns {
@@ -239,6 +261,47 @@ PianoRollChoiceTree {
 		);
 	}
 
+	prDepth {
+		|choice|
+		var depth, option;
+		depth = 0;
+		option = choice.parentOption;
+		while { option.notNil and: { option !== prRoot } } {
+			var parent;
+			parent = this.prParentChoice(option);
+			if (parent.isNil, { ^depth });
+			depth = depth + 1;
+			option = parent.parentOption;
+		};
+		^depth;
+	}
+
+	prExactChoice {
+		|start, end|
+		var best, bestDepth, stored;
+		stored = this.allChoices.detect({
+			|choice|
+			(choice.start == start) && (choice.end == end);
+		});
+		if (prLoopEnd.isNil or: { stored.notNil }, { ^stored });
+		best = nil;
+		bestDepth = -1;
+		this.prShowingChoices.do({
+			|choice|
+			var visibleEnd;
+			visibleEnd = this.prVisibleEnd(choice);
+			if (visibleEnd.notNil and: { (choice.start == start) and: { visibleEnd == end } }, {
+				var depth;
+				depth = this.prDepth(choice);
+				if (depth > bestDepth, {
+					best = choice;
+					bestDepth = depth;
+				});
+			});
+		});
+		^best;
+	}
+
 	prCreateChoice {
 		|parent, start, end|
 		var choice, contained, movedNotes, option1, option2, visible;
@@ -319,6 +382,20 @@ PianoRollChoiceTree {
 		^found;
 	}
 
+	prParentChoice {
+		|option|
+		var found;
+		found = nil;
+		this.allChoices.do({
+			|choice|
+			choice.options.do({
+				|item|
+				if (item === option, { found = choice });
+			});
+		});
+		^found;
+	}
+
 	prOwner {
 		|option, start|
 		var child;
@@ -343,11 +420,35 @@ PianoRollChoiceTree {
 		});
 	}
 
+	prShowingChoices {
+		var choices;
+		choices = List.new;
+		this.visibleRows.do({
+			|row|
+			row.do({ |choice| choices.add(choice) });
+		});
+		^choices.asArray;
+	}
+
 	prShowingOptions {
 		var options;
 		options = List.new;
 		this.prCollectShowing(prRoot, options);
 		^options.asArray;
+	}
+
+	prSnappedSpan {
+		|start, end|
+		if (start.isNil or: { end.isNil }, { ^nil });
+		if (start.isKindOf(Number).not or: { end.isKindOf(Number).not }, { ^nil });
+		^[this.snap(start), this.snap(end)];
+	}
+
+	prVisibleEnd {
+		|choice|
+		if (prLoopEnd.isNil, { ^choice.end });
+		if (choice.start >= prLoopEnd, { ^nil });
+		^(choice.end.min(prLoopEnd));
 	}
 
 	prVisibleNotesInSpan {
@@ -407,6 +508,12 @@ PianoRollChoiceTree {
 
 	root {
 		^prRoot;
+	}
+
+	snap {
+		|beat|
+		Validator.validateMethodParameterType(beat, Number, "beat", "PianoRollChoiceTree", "snap");
+		^((beat / prGrid).round * prGrid);
 	}
 
 	visibleNotes {

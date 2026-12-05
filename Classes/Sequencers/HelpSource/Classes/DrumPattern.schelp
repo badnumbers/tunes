@@ -1,12 +1,14 @@
 TITLE:: DrumPattern
 SUMMARY:: Expands a drum-grid pattern into hits.
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/DrumProgrammer, Classes/Pbind, Classes/PianoRollPattern, Classes/Ppar, Classes/UnoDrum, Classes/ViewablePattern
+RELATED:: Classes/DrumProgrammer, Classes/Pbind, Classes/PianoRollPattern, Classes/Ppar, Classes/Prand, Classes/Pseq, Classes/UnoDrum, Classes/ViewablePattern
 
 DESCRIPTION::
 TELETYPE::DrumPattern:: turns a pattern into drum hits when that pattern is one the drum grid could have written. LINK::#*from:: returns CODE::nil:: otherwise. It does not pad a short voice, drop an unknown note, or move an onset onto the grid.
 
-The pattern must already be a finite LINK::Classes/Pbind::, or a LINK::Classes/Ppar:: of finite LINK::Classes/Pbind::s, made of constants and LINK::Classes/Pseq::s, under the same shape rules as LINK::Classes/ViewablePattern::. Each LINK::Classes/Pbind:: sounds one kit note, plus rests. The note number has to be a key of CODE::drumMappings::. Parallel voices have the same summed duration. That duration is a positive whole number of quarter notes. Every onset is a multiple of a 16th note (CODE::0.25::) and falls inside the phrase. A drum sounds at most once on a step.
+The pattern must already be a finite LINK::Classes/Pbind::, a LINK::Classes/Ppar:: of finite LINK::Classes/Pbind::s, or a LINK::Classes/Pseq:: or LINK::Classes/Prand:: of those shapes, made of constants and LINK::Classes/Pseq::s, under the same shape rules as LINK::Classes/ViewablePattern::. Each LINK::Classes/Pbind:: sounds one kit note, plus rests. The note number has to be a key of CODE::drumMappings::. A rest voice, with no hits, is allowed inside a LINK::Classes/Pseq:: or LINK::Classes/Prand::. Parallel voices have the same summed duration. The whole phrase is a positive whole number of quarter notes. Every onset is a multiple of a 16th note (CODE::0.25::) and falls inside its span. A drum sounds at most once on a step inside one span. Options of one choice last the same duration.
+
+LINK::#-notes:: are the hits of the option that is showing, which is option 1. LINK::#-structure:: keeps the other options. A LINK::Classes/Pbind:: or LINK::Classes/Ppar:: with no choice has no structure.
 
 LINK::Classes/PianoRollPattern:: expands each voice, so amplitude follows that class: a missing CODE::\amp:: is CODE::0.5::, and velocity is CODE::linlin(0, 1, 0, 127)::. The hit's gate is not kept. The drum grid uses its own hit length when it places these notes.
 
@@ -33,6 +35,9 @@ A LINK::Classes/SimpleNumber::. The shared voice length in beats.
 ARGUMENT:: notes
 An LINK::Classes/Array:: of LINK::Classes/Event::s produced by LINK::Classes/PianoRollPattern::.
 
+ARGUMENT:: structure
+The LINK::Classes/Event:: returned by LINK::Classes/PianoRollPattern#-structure::, or CODE::nil:: when the phrase has no choices.
+
 INSTANCEMETHODS::
 
 METHOD:: duration
@@ -42,9 +47,15 @@ RETURNS::
 A LINK::Classes/SimpleNumber::.
 
 METHOD:: notes
-One event per hit. Times are relative to 0.
+One event per hit of the showing option. Times are relative to 0.
 
 RETURNS::
 An LINK::Classes/Array:: of LINK::Classes/Event::s.
 
-PRIVATE:: init, prHitsFit, prWholeQuarters
+METHOD:: structure
+The choice tree as a LINK::Classes/PianoRollPattern:: structure, or CODE::nil:: when the phrase has no choices. The showing option is option 1.
+
+RETURNS::
+An LINK::Classes/Event::, or CODE::nil::.
+
+PRIVATE:: init, prFromStructured, prHitsFit, prOneDrumVoice, prStructureFits, prVoicesFit, prWholeQuarters

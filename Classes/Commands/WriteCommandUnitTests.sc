@@ -490,6 +490,44 @@ WriteCommandUnitTests : BNUnitTest {
 		);
 	}
 
+	test_execute_drumChoiceClippedByTheLoop {
+		var channel, cmd, config, document, placed, tree;
+		config = this.prSynth;
+		channel = config.midiChannels[0];
+		tree = PianoRollChoiceTree(nil, 0.25);
+		tree.root.addNote(this.prChoiceNote(0, 36, 36));
+		tree.root.addNote(this.prChoiceNote(1, 36, 36));
+		tree.root.addNote(this.prChoiceNote(2, 36, 36));
+		tree.root.addNote(this.prChoiceNote(3.5, 36, 36));
+		tree.applySpan(2, 4);
+		document = WriteCommandTestDocument.new;
+		cmd = this.prCommand(document);
+		cmd.execute((name: "drums", allNotes: tree.allNotes, midiChannel: channel, loopStart: 0, loopEnd: 3, root: tree.root));
+		this.assertEquals(document.lastInserted.find("Prand(").notNil, true, "the in-loop part of the choice is written");
+		placed = DrumPattern.from(prSequencer.prSequenceAt(\drums).pattern, UnoDrum.drumMappings);
+		this.assert(placed.notNil, "the clipped choice reloads as a drum pattern", true);
+		this.assertEquals(placed.duration, 3, "the written phrase stops at the loop");
+		this.assertEquals(placed.structure[\children][0][\choice][\duration], 1, "the choice is written only up to the loop");
+		this.assertEquals(
+			placed.structure[\children][0][\choice][\options][0][\notes].collect({ |note| note[\startTime] }),
+			[0],
+			"the hit past the loop is left out of the written option"
+		);
+	}
+
+	test_execute_drumChoiceThatStartsAtTheLoopEndIsOmitted {
+		var channel, cmd, config, document, tree;
+		config = this.prSynth;
+		channel = config.midiChannels[0];
+		tree = PianoRollChoiceTree(nil, 0.25);
+		tree.root.addNote(this.prChoiceNote(0, 36, 36));
+		tree.applySpan(4, 6);
+		document = WriteCommandTestDocument.new;
+		cmd = this.prCommand(document);
+		cmd.execute((name: "drums", allNotes: tree.allNotes, midiChannel: channel, loopStart: 0, loopEnd: 4, root: tree.root));
+		this.assertEquals(document.lastInserted.find("Prand(").isNil, true, "a choice that starts at the loop end is not written");
+	}
+
 	prOnePartChoiceText {
 		^(
 			"Pseq([\n"

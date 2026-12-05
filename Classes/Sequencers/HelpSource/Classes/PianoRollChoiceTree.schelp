@@ -8,7 +8,9 @@ TELETYPE::PianoRollChoiceTree:: is the root LINK::Classes/PianoRollOption:: plus
 
 Copying an option is shallow. The new option receives the notes you can see and no child choices. LINK::#-applySpan:: uses that copy when the span matches an existing choice, and again for option 2 of a new choice. Option 1 of a new choice is what was already there. Existing choices wholly inside the new span move onto option 1. They are not copied. Option 2 does not receive them.
 
-A span that snaps to a single beat, or that cuts through an existing choice, posts a warning and changes nothing. Spans that only meet at a beat, such as 0 to 4 and 4 to 8, are neighbors. A new choice is attached to the showing option of the innermost choice that wholly contains it, or to the root when none does.
+Spans snap to the tree's grid. The grid defaults to one beat. A span that snaps to a single grid line, or that cuts through an existing choice, posts a warning and changes nothing. Spans that only meet at a grid line, such as 0 to 4 and 4 to 8, are neighbors. A new choice is attached to the showing option of the innermost choice that wholly contains it, or to the root when none does.
+
+LINK::#-loopEnd:: is nil unless a view sets it. An exact span is still the choice's stored start and end. With a loop end, a selection equal to the part of a showing choice that falls inside the loop is an exact span too, and the innermost such choice wins. A choice that starts at or after the loop end is not that match. Overlap still uses the stored span, so a selection that would leave the stored end outside the new span is a cut.
 
 LINK::#-capture:: and LINK::#-restore:: store the note ownership, the tree, and which option was showing. LINK::Classes/ChoiceCommand:: uses them for undo.
 
@@ -30,13 +32,16 @@ Creates a tree whose root option is empty.
 ARGUMENT:: copyNote
 Optional LINK::Classes/Function:: called as CODE::func.value(note):: to copy one visible note. CODE::nil:: copies the start, stop, note number, velocity, and part number onto a new event.
 
+ARGUMENT:: grid
+The snap size in beats. The default is CODE::1::. A drum grid passes CODE::0.25::. The value must be greater than 0.
+
 RETURNS::
 A new TELETYPE::PianoRollChoiceTree::.
 
 INSTANCEMETHODS::
 
 METHOD:: acceptsSpan
-True when LINK::#-applySpan:: would change the tree. CODE::start:: and CODE::end:: are snapped to whole beats first. A nil bound, a collapsed span, or a span that cuts an existing choice returns false.
+True when LINK::#-applySpan:: would change the tree. CODE::start:: and CODE::end:: are snapped to the grid first. A nil bound, a collapsed span, or a span that cuts an existing choice returns false.
 
 ARGUMENT:: start
 The first beat.
@@ -60,7 +65,7 @@ RETURNS::
 An LINK::Classes/Array::.
 
 METHOD:: applySpan
-Snaps CODE::start:: and CODE::end:: to whole beats and applies the span rules. The new option is the one showing.
+Snaps CODE::start:: and CODE::end:: to the grid and applies the span rules. The new option is the one showing. When LINK::#-loopEnd:: is set, a selection of a showing choice's in-loop span adds an option to the innermost such choice.
 
 ARGUMENT:: start
 The first beat.
@@ -85,6 +90,12 @@ A note.
 
 RETURNS::
 A LINK::Classes/Boolean::.
+
+METHOD:: loopEnd
+The loop end in beats, or CODE::nil:: when the tree has no loop window. LINK::#-loopEnd_:: stores a new end and snaps it to the grid. CODE::nil:: clears the window. A negative end is an error. A choice that starts at or after the stored beat is outside the window.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::, or CODE::nil::.
 
 METHOD:: owns
 True when some option holds this same note object.
@@ -128,6 +139,15 @@ The root option. This is the piano roll, not a choice.
 RETURNS::
 A LINK::Classes/PianoRollOption::.
 
+METHOD:: snap
+The beat snapped to the nearest grid line.
+
+ARGUMENT:: beat
+A LINK::Classes/Number::.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
 METHOD:: visibleNotes
 The notes on the showing options, including nested choices whose ancestor options are showing.
 
@@ -140,4 +160,4 @@ One array per visible nesting depth. Parents are the earlier arrays. A choice is
 RETURNS::
 An LINK::Classes/Array:: of arrays of LINK::Classes/PianoRollChoice::s.
 
-PRIVATE:: prAddShallowOption, prAttachmentOption, prClearLinks, prCollectChoices, prCollectNotes, prCollectRows, prCollectShowing, prCollectVisible, prCopy, prCreateChoice, prCuts, prFindOwner, prIsShowing, prOwner, prRemoveFrom, prShowingOptions, prVisibleNotesInSpan
+PRIVATE:: prAddShallowOption, prAttachmentOption, prClearLinks, prCollectChoices, prCollectNotes, prCollectRows, prCollectShowing, prCollectVisible, prCopy, prCreateChoice, prCuts, prDepth, prExactChoice, prFindOwner, prIsShowing, prOwner, prParentChoice, prRemoveFrom, prShowingChoices, prShowingOptions, prSnappedSpan, prVisibleEnd, prVisibleNotesInSpan

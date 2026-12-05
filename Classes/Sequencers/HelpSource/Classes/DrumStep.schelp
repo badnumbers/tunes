@@ -79,6 +79,12 @@ Writes an amplitude snapshot from LINK::#-amplitudeImage:: back onto this step. 
 ARGUMENT:: image
 An LINK::Classes/Event:: with CODE::\hit:: and CODE::\velocity::, or CODE::nil::.
 
+METHOD:: showNote
+Shows CODE::note:: in this square, or clears the square when CODE::note:: is CODE::nil::. Does not add or remove the note from the choice tree.
+
+ARGUMENT:: note
+A LINK::Classes/PlayableNote::, or CODE::nil::.
+
 METHOD:: square
 The square for this column.
 

@@ -196,6 +196,13 @@ DrumStep {
 		this.prSyncSlider;
 	}
 
+	showNote {
+		|note|
+		Validator.validateMethodParameterType(note, PlayableNote, "note", "DrumStep", "showNote", allowNil: true);
+		prNote = note;
+		this.prSyncSlider;
+	}
+
 	square {
 		^prSquare;
 	}

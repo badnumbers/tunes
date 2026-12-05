@@ -1,0 +1,72 @@
+TITLE:: DrumProgrammerStrip
+SUMMARY:: Step ruler and choice menus for a drum grid.
+CATEGORIES:: GUI>Views
+RELATED:: Classes/DrumProgrammer, Classes/GuiPalette, Classes/PopUpMenu, Classes/ScrollView
+
+DESCRIPTION::
+TELETYPE::DrumProgrammerStrip:: is a LINK::Classes/SCViewHolder:: pinned to the visible top of a drum grid's LINK::Classes/ScrollView::. Horizontal scrolling keeps it over the columns. The bottom 20 pixels are the step ruler. A left drag that moves more than 3 pixels sets a selection, drawn in LINK::Classes/GuiPalette#-colour4::. Each edge snaps to a step boundary. A drag whose edges snap to the same boundary leaves the previous selection in place. A press that does not move leaves the selection where it was.
+
+Each visible nesting depth of choices gets one row of numbered menus above the ruler, parents above children. The strip grows to fit those rows and the 20-pixel ruler, and shrinks when the showing option has no children. Menus use the beat span they are given. LINK::Classes/DrumProgrammer:: clips that span to the loop before passing it.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a strip parented to the drum grid's canvas and installs a scroll action that keeps the strip at the visible top. Any previous scroll action is invoked first.
+
+ARGUMENT:: parent
+The canvas LINK::Classes/View::. The strip is a child of this view, so its coordinates match the columns.
+
+ARGUMENT:: scroll
+The LINK::Classes/ScrollView:: whose LINK::Classes/ScrollView#-visibleOrigin:: pins the strip.
+
+ARGUMENT:: palette
+A LINK::Classes/GuiPalette::.
+
+ARGUMENT:: stepBeats
+The length of one step in beats. The drum grid uses CODE::0.25::.
+
+ARGUMENT:: squareSize
+The width of one step square in pixels.
+
+ARGUMENT:: gap
+The gap between squares in pixels. A step slot is CODE::squareSize + gap::.
+
+ARGUMENT:: onHeight
+Optional LINK::Classes/Function:: called when the strip's height changes. CODE::nil:: is allowed.
+
+RETURNS::
+A new TELETYPE::DrumProgrammerStrip::.
+
+INSTANCEMETHODS::
+
+METHOD:: choiceRows_
+Rebuilds the menus and the height of the strip. Each item of CODE::rows:: is one nesting depth. Each menu spec has CODE::\startBeat::, CODE::\endBeat::, CODE::\count::, CODE::\index::, and CODE::\action::. CODE::\action:: is called with the zero-based menu index. CODE::nil:: clears the menus. The ruler stays in the bottom 20 pixels.
+
+ARGUMENT:: rows
+An LINK::Classes/Array:: of menu rows, or CODE::nil::.
+
+METHOD:: geometry_
+Sets the strip width, the x origin of the first step, and the number of steps, then rebuilds the ruler, the selection, and the menus. The strip's top stays at the scroll view's visible origin.
+
+ARGUMENT:: width
+The width of the strip in pixels.
+
+ARGUMENT:: origin
+The x position of the first step, matching the first square in the grid.
+
+ARGUMENT:: stepCount
+The number of steps. The last snap boundary is this count.
+
+METHOD:: selectionEnd
+The stored selection's end beat, or CODE::nil:: when there is no selection.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::, or CODE::nil::.
+
+METHOD:: selectionStart
+The stored selection's start beat, or CODE::nil:: when there is no selection.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::, or CODE::nil::.
+
+PRIVATE:: init, prApplySelection, prBeatRange, prPlaceContents, prPlaceSelection, prSpanBounds, prStepIndex, prStripTop

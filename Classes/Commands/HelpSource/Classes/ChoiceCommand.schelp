@@ -4,7 +4,7 @@ CATEGORIES:: Commands
 RELATED:: Classes/Command, Classes/CommandPrompt, Classes/PianoRoll, Classes/PianoRollChoiceTree
 
 DESCRIPTION::
-TELETYPE::ChoiceCommand:: is a LINK::Classes/Command:: named CODE::choice::. It snaps CODE::start:: and CODE::end:: to whole beats and asks the roll's LINK::Classes/PianoRollChoiceTree:: to add a choice or a new option. LINK::Classes/PianoRoll:: registers it on the command prompt. When the timeline selection exists, the prompt supplies those beats and does not ask for them. When it does not, the prompt asks. A nil ambient value does not count as supplied.
+TELETYPE::ChoiceCommand:: is a LINK::Classes/Command:: named CODE::choice::. It snaps CODE::start:: and CODE::end:: to the LINK::Classes/PianoRollChoiceTree:: grid and asks that tree to add a choice or a new option. The piano roll's grid is one beat. LINK::Classes/PianoRoll:: and LINK::Classes/DrumProgrammer:: register it on their command prompts. When a selection exists, the prompt supplies those beats and does not ask for them. When it does not, the prompt asks. A nil ambient value does not count as supplied.
 
 Undo stores the note ownership, the choice tree, and which option was showing, then restores that picture. Redo returns to the option the command had shown. If that undo removes the option on screen, the view returns to the option that was showing before the command. A series of such undos keeps climbing. The root option is never removed. Undoing a different command does not by itself change which option is showing.
 

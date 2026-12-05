@@ -34,6 +34,18 @@ ChoiceCommandUnitTests : BNUnitTest {
 		this.assertEquals(tree.root.choices[0].options[0].choices.size, 1, "redo puts the child back");
 	}
 
+	test_isValid_usesTheTreeGrid {
+		var command, tree;
+		tree = PianoRollChoiceTree(nil, 0.25);
+		command = ChoiceCommand(tree);
+		this.assertEquals(command.isValid((start: 0, end: 0.25)), true, "one step is valid");
+		this.assertEquals(command.isValid((start: 0.1, end: 0.12)), false, "a span that snaps to one grid line is not valid");
+		command.execute((start: 0.1, end: 0.3));
+		this.assertEquals(tree.root.choices.size, 1, "execute snaps onto the grid");
+		this.assertEquals(tree.root.choices[0].start, 0, "the start snaps to the earlier grid line");
+		this.assertEquals(tree.root.choices[0].end, 0.25, "the end snaps to the next grid line");
+	}
+
 	test_partialSpan_hasNoUndoImage {
 		var command, tree;
 		tree = PianoRollChoiceTree();

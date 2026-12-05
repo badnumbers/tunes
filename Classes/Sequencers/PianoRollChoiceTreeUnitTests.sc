@@ -170,6 +170,93 @@ PianoRollChoiceTreeUnitTests : BNUnitTest {
 		this.assertEquals(tree.root.choices[0].showingIndex, 1, "redo shows the option the command had shown");
 	}
 
+	test_grid_oneStepIsAChoice {
+		var tree;
+		tree = PianoRollChoiceTree(nil, 0.25);
+		this.assertEquals(tree.applySpan(0, 0.25), true, "one 16th is a choice");
+		this.assertEquals(tree.root.choices[0].end, 0.25, "the choice ends on the next grid line");
+		this.assertEquals(tree.applySpan(0.1, 0.12), false, "a span that snaps to one grid line is refused");
+		this.assertEquals(tree.root.choices.size, 1, "the collapsed span adds nothing");
+	}
+
+	test_loopWindow_visibleSpanAddsAnOptionAndCopiesTheHiddenTail {
+		var choice, tail, tree;
+		tree = PianoRollChoiceTree(nil, 0.25);
+		tree.loopEnd_(4);
+		tree.root.addNote(this.prNote(3, 60));
+		tail = this.prNote(4.5, 62);
+		tree.root.addNote(tail);
+		this.assertEquals(tree.applySpan(3, 6), true, "the full span creates the choice");
+		choice = tree.root.choices[0];
+		this.assertEquals(tree.applySpan(3, 4), true, "the visible part adds an option");
+		this.assertEquals(choice.end, 6, "the stored end stays past the loop");
+		this.assertEquals(choice.options.size, 3, "the visible span does not create a child choice");
+		this.assertEquals(tree.root.choices.size, 1, "the root still has one choice");
+		this.assertEquals(choice.options[2].choices.size, 0, "the added option has no children");
+		this.assertEquals(
+			choice.options[2].notes.collect({ |note| note[\noteNumber] }).sort,
+			[60, 62],
+			"the copy includes the hit past the loop end"
+		);
+	}
+
+	test_loopWindow_innermostChoiceWinsTheVisibleSpan {
+		var child, parent, tree;
+		tree = PianoRollChoiceTree(nil, 0.25);
+		tree.loopEnd_(4);
+		this.assertEquals(tree.applySpan(3, 8), true, "the outer span creates a choice");
+		parent = tree.root.choices[0];
+		parent.showingIndex_(0);
+		this.assertEquals(tree.applySpan(3, 6), true, "the inner span becomes a child");
+		child = parent.options[0].choices[0];
+		this.assertEquals(tree.applySpan(3, 4), true, "the shared visible span adds an option");
+		this.assertEquals(child.options.size, 3, "the option is added to the inner choice");
+		this.assertEquals(parent.options.size, 2, "the outer choice does not gain an option");
+	}
+
+	test_loopWindow_fullStoredSpanStillAddsAnOption {
+		var choice, tree;
+		tree = PianoRollChoiceTree(nil, 0.25);
+		tree.applySpan(3, 6);
+		tree.loopEnd_(4);
+		choice = tree.root.choices[0];
+		this.assertEquals(tree.applySpan(3, 6), true, "the stored span is still an exact match");
+		this.assertEquals(choice.options.size, 3, "the stored span adds an option");
+		this.assertEquals(tree.root.choices.size, 1, "the stored span does not create a parent");
+	}
+
+	test_loopWindow_shorterVisibleSpanBecomesAChild {
+		var choice, tree;
+		tree = PianoRollChoiceTree(nil, 0.25);
+		tree.applySpan(3, 6);
+		tree.loopEnd_(4);
+		choice = tree.root.choices[0];
+		this.assertEquals(tree.applySpan(3.5, 4), true, "a shorter visible span is accepted");
+		this.assertEquals(choice.showingOption.choices.size, 1, "the shorter span is a child of the showing option");
+		this.assertEquals(choice.options.size, 2, "the outer choice does not gain an option");
+	}
+
+	test_loopWindow_spanThatLeavesTheRealEndOutsideIsRefused {
+		var tree;
+		tree = PianoRollChoiceTree(nil, 0.25);
+		tree.applySpan(3, 6);
+		tree.loopEnd_(4);
+		this.assertEquals(tree.applySpan(2, 4), false, "a span that leaves the stored end outside is refused");
+		this.assertEquals(tree.root.choices.size, 1, "the choice stays where it was");
+		this.assertEquals(tree.root.choices[0].end, 6, "the stored end is unchanged");
+	}
+
+	test_loopWindow_choiceThatStartsAtTheLoopEndIsNotAnExactMatch {
+		var tree;
+		tree = PianoRollChoiceTree(nil, 0.25);
+		tree.applySpan(4, 6);
+		tree.loopEnd_(4);
+		this.assertEquals(tree.applySpan(0, 4), true, "a neighbor before the loop end is created");
+		this.assertEquals(tree.root.choices.size, 2, "the choice that starts at the loop end stays");
+		this.assertEquals(tree.root.choices[0].start, 4, "the earlier choice still starts at the loop end");
+		this.assertEquals(tree.root.choices[1].end, 4, "the new choice stops where the hidden one starts");
+	}
+
 	test_rehome_movesAVisibleNoteByItsStart {
 		var note, tree;
 		note = this.prNote(0, 60);

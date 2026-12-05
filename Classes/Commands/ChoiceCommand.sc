@@ -35,7 +35,7 @@ ChoiceCommand : Command {
 		end = argsDict[\end];
 		if (start.isNil or: { end.isNil }, { ^false });
 		if (start.isKindOf(Number).not or: { end.isKindOf(Number).not }, { ^false });
-		^(end.round > start.round);
+		^(prTree.snap(end) > prTree.snap(start));
 	}
 
 	*new {
@@ -65,7 +65,7 @@ ChoiceCommand : Command {
 		end = args[\end];
 		if (start.isNil or: { end.isNil }, { ^nil });
 		if (start.isKindOf(Number).not or: { end.isKindOf(Number).not }, { ^nil });
-		^[start.round, end.round];
+		^[prTree.snap(start), prTree.snap(end)];
 	}
 
 	restore {
