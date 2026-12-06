@@ -1,0 +1,75 @@
+TITLE:: FxBankEffect
+SUMMARY:: One effect in an effects chain, with its controls and its synth function.
+CATEGORIES:: External Control
+RELATED:: Classes/FxBankChorus, Classes/FxBankDelay, Classes/FxBankGain, Classes/FxBankHPF, Classes/FxBankLPF, Classes/FxBankNHHall, Classes/FxBankPowerChorus, Classes/FxBankSynth
+
+DESCRIPTION::
+TELETYPE::FxBankEffect:: is one insert in a LINK::Classes/FxBankSynth:: chain. A subclass supplies the synth function and, for a row of knobs, a list of knob properties. LINK::Classes/FxBankDelay:: overrides the control view because its layout is not only knobs.
+
+The insert menu lists LINK::#*menuEffects::. That is every subclass whose LINK::#*showsInMenu:: is CODE::true::, sorted by LINK::#*title::. A subclass that does not override LINK::#*title:: appears as "Unnamed effect".
+
+CLASSMETHODS::
+
+METHOD:: menuEffects
+The effect classes offered by the insert menu, sorted by LINK::#*title::.
+
+RETURNS::
+An LINK::Classes/Array:: of subclasses of TELETYPE::FxBankEffect::.
+
+METHOD:: new
+Creates an effect and its view. The view's knobs are connected to the LINK::Classes/Ndef:: named CODE::effectNdefId::.
+
+ARGUMENT:: fxBankSynth
+The LINK::Classes/FxBankSynth:: that owns the chain. The remove button calls LINK::Classes/FxBankSynth#-removeEffect:: on it.
+
+ARGUMENT:: effectNdefId
+The LINK::Classes/Symbol:: name of this effect's LINK::Classes/Ndef::.
+
+RETURNS::
+A new TELETYPE::FxBankEffect::.
+
+METHOD:: showsInMenu
+CODE::true:: when this class is offered by the insert menu and accepted by LINK::Classes/FxBankSynth#-insertEffect::. The default is CODE::true::. Override this to return CODE::false:: to leave a subclass out of both.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: title
+The name shown in the insert menu and on the effect's header. The default is "Unnamed effect".
+
+RETURNS::
+A LINK::Classes/String::.
+
+INSTANCEMETHODS::
+
+METHOD:: free
+Clears this effect's LINK::Classes/Ndef:: and removes it from its proxy space.
+
+METHOD:: isSelected
+CODE::true:: when the effect's checkbox is on. A chain plays only selected effects.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: ndefId
+The LINK::Classes/Ndef:: name passed to LINK::#*new::.
+
+RETURNS::
+A LINK::Classes/Symbol::.
+
+METHOD:: startNdef
+Installs this effect's synth function as the source of its LINK::Classes/Ndef::.
+
+METHOD:: tempo_
+Stores a tempo, in beats per second, and sets the LINK::Classes/Ndef:: control CODE::\tempo::.
+
+ARGUMENT:: newTempo
+A LINK::Classes/SimpleNumber:: greater than 0.
+
+METHOD:: view
+The view LINK::Classes/FxBankSynth:: places in the chain. The header holds the drag handle, the enable checkbox, the title, and the remove button. The controls sit underneath.
+
+RETURNS::
+A LINK::Classes/View::.
+
+PRIVATE:: init, prBind, prControlsStrip, prKnob, prKnobLabelColours, prKnobProperties, prRenderControlsView

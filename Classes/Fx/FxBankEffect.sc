@@ -70,6 +70,12 @@ FxBankEffect {
 		^prEnabledCheckBox.value;
 	}
 
+	*menuEffects {
+		var effects;
+		effects = this.allSubclasses.select(_.showsInMenu).sort({ |a, b| a.title < b.title });
+		^effects;
+	}
+
 	*new {
 		|fxBankSynth, effectNdefId|
 		Validator.validateMethodParameterType(fxBankSynth,FxBankSynth,"fxBankSynth","FxBankEffect","new");
@@ -150,6 +156,10 @@ FxBankEffect {
 		^strip;
 	}
 
+	*showsInMenu {
+		^true;
+	}
+
 	startNdef {
 		Ndef(ndefId, this.prNdefFunction);
 	}
@@ -162,6 +172,10 @@ FxBankEffect {
 		});
 		prTempo = newTempo;
 		Ndef(ndefId).set(\tempo, prTempo);
+	}
+
+	*title {
+		^"Unnamed effect";
 	}
 
 	view {

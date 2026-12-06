@@ -2,7 +2,6 @@ FxBankSynth {
 	var prChainLayout;
 	var prChainOn = false;
 	var prEffects;
-	var prEffectTypes;
 	var prInputNdefId;
 	var prInputSource;
 	var prNextEffectNumber = 0;
@@ -49,7 +48,6 @@ FxBankSynth {
 
 	init {
 		|synthConfig,uiContainer|
-		prEffectTypes = [FxBankGain,FxBankChorus,FxBankPowerChorus,FxBankDelay,FxBankNHHall,FxBankLPF,FxBankHPF];
 		prEffects = [];
 		prSlots = IdentityDictionary.new;
 		prSynthConfig = synthConfig;
@@ -128,9 +126,10 @@ FxBankSynth {
 
 	insertEffect {
 		|effectType, index|
-		var effect, slot;
-		if (prEffectTypes.includes(effectType).not, {
-			Error(format("The effectType parameter provided to FxBankSynth.insertEffect must be one of %. The value % was provided.", prEffectTypes, effectType)).throw;
+		var effect, menuEffects, slot;
+		menuEffects = FxBankEffect.menuEffects;
+		if (menuEffects.includes(effectType).not, {
+			Error(format("The effectType parameter provided to FxBankSynth.insertEffect must be one of %. The value % was provided.", menuEffects, effectType)).throw;
 		});
 		Validator.validateMethodParameterType(index, Integer, "index", "FxBankSynth", "insertEffect");
 		if ((index < 0) || (index > prEffects.size), {
@@ -232,7 +231,7 @@ FxBankSynth {
 
 	prPopUpEffectMenu {
 		|gap|
-		Menu(*prEffectTypes.collect({
+		Menu(*FxBankEffect.menuEffects.collect({
 			|effectType|
 			MenuAction(effectType.title, { this.insertEffect(effectType, gap) });
 		})).front;
