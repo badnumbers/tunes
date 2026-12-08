@@ -21,4 +21,14 @@ Synths {
 		});
 		^synth;
 	}
+
+	*prCached {
+		|synthId|
+		^prSynths[synthId];
+	}
+
+	*prForget {
+		|synthId|
+		prSynths.removeAt(synthId);
+	}
 }

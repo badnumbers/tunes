@@ -309,6 +309,40 @@ SequencerUnitTests : BNUnitTest {
 		this.assertEquals(songEvent[\midinote], 60, "a composed leaf plays the stored pattern");
 	}
 
+	test_pat_notifyingMidiOutSkipsDrumMachines {
+		var drumConfig, event, melodicConfig, port, sequencer, wrapper;
+		drumConfig = Config.hardwareSynthesizers.detect({ |item|
+			item.synthesizerClass.isDrumMachine;
+		});
+		melodicConfig = Config.hardwareSynthesizers.detect({ |item|
+			item.synthesizerClass.isDrumMachine.not;
+		});
+		this.assert(drumConfig.notNil, "the configuration includes a drum machine");
+		this.assert(melodicConfig.notNil, "the configuration includes a melodic synth");
+		port = NotifyingMidiOutProbe();
+		wrapper = NotifyingMidiOut(port, { });
+		sequencer = Sequencer();
+		sequencer.notifyingMidiOut_(wrapper);
+		sequencer.addMidiSequence(\lead, melodicConfig.id, Pbind(\midinote, 60, \dur, 1));
+		sequencer.addMidiSequence(\kit, drumConfig.id, Pbind(\midinote, 36, \dur, 1));
+		protect {
+			event = sequencer.pat(\lead).asStream.next(Event.new);
+			this.assert(event[\midiout] === wrapper, "a melodic sequence uses the notifier");
+			event = sequencer.pat(\kit).asStream.next(Event.new);
+			this.assert(event[\midiout] === port, "a drum sequence uses the inner port");
+		} {
+			[drumConfig, melodicConfig].do({ |config|
+				var synth;
+				if (config.notNil, {
+					synth = Synths.prCached(config.id);
+					if (synth.notNil and: { synth.midiout.isKindOf(SetupTestMidiOut) }, {
+						Synths.prForget(config.id);
+					});
+				});
+			});
+		};
+	}
+
 	test_pat_missingIdThrows {
 		var sequencer;
 		sequencer = Sequencer();

@@ -11,6 +11,8 @@ SequencerGui {
 	var prSettingsView;
 	var prSynthDesk;
 	var prWindow;
+	var prNotifier;
+	var prVisualise;
 
 	close {
 		if (prWindow.notNil, {
@@ -26,7 +28,7 @@ SequencerGui {
 
 	init {
 		|sequencer,devMode|
-		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumProgrammer;
+		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumProgrammer, visualiseButton, notifier;
 		var tempoKnob, metronomeKnob;
 		var totalMidiNoteCount = 0;
 		var renderButtonFunc;
@@ -55,13 +57,11 @@ SequencerGui {
 			|id, placed, midiChannel|
 			if (placed.isKindOf(DrumPattern), {
 				if (drumProgrammer.loadPattern(placed, midiChannel, prSequencer.synthesizerClassFor(id).drumMappings), {
-					prStackLayout.index_(4);
-					prKeyRouter.activeContext_(\drums);
+					this.prShowPage(4, \drums);
 				});
 			}, {
 				if (prRecordPage.openPattern(id.asString, placed, midiChannel), {
-					prStackLayout.index_(1);
-					prKeyRouter.activeContext_(\record);
+					this.prShowPage(1, \record);
 				});
 			});
 		});
@@ -71,8 +71,20 @@ SequencerGui {
 			prArranger.addSequence(id);
 		});
 
+		prVisualise = Visualise(devMode);
+		if (devMode.not, {
+			notifier = NotifyingMidiOut(Setup.midi, { |cmd, note|
+				if (cmd == \noteOn, {
+					prVisualise.noteOn(note);
+				}, {
+					prVisualise.noteOff(note);
+				});
+			});
+			prNotifier = notifier;
+			prSequencer.notifyingMidiOut_(notifier);
+		});
 		prWindow = Window("Sequencer").background_(prPalette.colour1).front;
-		prRecordPage = PianoRollContainer(palette: prPalette, sequencer: prSequencer, devMode: devMode, keyRouter: prKeyRouter, sequencerDocument: prDocument);
+		prRecordPage = PianoRollContainer(palette: prPalette, sequencer: prSequencer, devMode: devMode, keyRouter: prKeyRouter, sequencerDocument: prDocument, midiOut: notifier);
 		recordPage = prRecordPage;
 		prWindow.layout = VLayout(
 			prMainHeader = BorderView().background_(prPalette.colour2).minHeight_(100).maxHeight_(100).borderWidth_(0).layout_(HLayout(
@@ -83,6 +95,7 @@ SequencerGui {
 				recordButton = renderButtonFunc.value("Record"),
 				synthsButton = renderButtonFunc.value("Synths"),
 				drumsButton = renderButtonFunc.value("Drums"),
+				visualiseButton = renderButtonFunc.value("Visualise", 120),
 				midiIndicator = BorderView().background_(prPalette.colour2).borderColour_(prPalette.colour3).borderRadius_(3).borderWidth_(2).minSize_(50@50).maxSize_(50@50);
 			).margins_(25).spacing_(25)),
 			prStackLayout = StackLayout(
@@ -123,16 +136,19 @@ SequencerGui {
 					).margins_(25).spacing_(25)
 				),
 				prSynthDesk = SynthDesk(),
-				drumProgrammer = DrumProgrammer(prSequencer, prDocument, prKeyRouter)
+				drumProgrammer = DrumProgrammer(prSequencer, prDocument, prKeyRouter),
+				prVisualise
 		)).margins_(20).spacing_(20);
 
 		// Draw buttons in main header
 		synthsButton.mouseUpAction_({
-			prStackLayout.index_(3);
+			this.prShowPage(3, prKeyRouter.activeContext);
 		});
 		drumsButton.mouseUpAction_({
-			prStackLayout.index_(4);
-			prKeyRouter.activeContext_(\drums);
+			this.prShowPage(4, \drums);
+		});
+		visualiseButton.mouseUpAction_({
+			this.prShowPage(5, \visualise);
 		});
 		{
 			var initialTempo = prSequencer.tempo.clip(1, 4);
@@ -147,16 +163,13 @@ SequencerGui {
 			Metronome.volume_(knob.value);
 		});
 		settingsButton.mouseUpAction_({
-			prStackLayout.index_(2);
-			prKeyRouter.activeContext_(\settings);
+			this.prShowPage(2, \settings);
 		});
 		arrangeButton.mouseUpAction_({
-			prStackLayout.index_(0);
-			prKeyRouter.activeContext_(\arrange);
+			this.prShowPage(0, \arrange);
 		});
 		recordButton.mouseUpAction_({
-			prStackLayout.index_(1);
-			prKeyRouter.activeContext_(\record);
+			this.prShowPage(1, \record);
 		});
 
 		// Set up MIDI indicator
@@ -181,7 +194,7 @@ SequencerGui {
 
 
 		////////////////////////////
-		prStackLayout.index_(1);
+		this.prShowPage(1, \record);
 		////////////////////////////
 
 
@@ -196,6 +209,11 @@ SequencerGui {
 				|msgType|
 				MIDIdef(format("%_%", \monitorMidi, msgType).asSymbol).free;
 			});
+			prVisualise.freeMidi;
+			if (prNotifier.notNil, {
+				prNotifier.listener_(nil);
+			});
+			prSequencer.notifyingMidiOut_(nil);
 		});
 		^this;
 	}
@@ -221,5 +239,12 @@ SequencerGui {
 		if (what == \playing, {
 			prArranger.applyPlaying(id);
 		});
+	}
+
+	prShowPage {
+		|index, context|
+		prStackLayout.index_(index);
+		prKeyRouter.activeContext_(context);
+		prVisualise.showing_(index == 5);
 	}
 }

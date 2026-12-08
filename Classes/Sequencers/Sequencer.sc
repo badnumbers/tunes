@@ -19,6 +19,7 @@ Sequencer {
 	var prSoundingNotes;
 	var prTempo = 2;
 	var prPlayingId;
+	var prNotifyingMidiOut;
 
 	acquirePlaybackClock {
 		|holder|
@@ -400,6 +401,12 @@ Sequencer {
 		^config.synthesizerClass;
 	}
 
+	notifyingMidiOut_ {
+		|midiOut|
+		Validator.validateMethodParameterType(midiOut, NotifyingMidiOut, "midiOut", "Sequencer", "notifyingMidiOut_", allowNil: true);
+		prNotifyingMidiOut = midiOut;
+	}
+
 	prEmbedNamed {
 		|id, inval|
 		var sequence, stack;
@@ -441,7 +448,7 @@ Sequencer {
 
 	prWrapSequence {
 		|sequence|
-		var postKeys, preKeys;
+		var midiout, postKeys, preKeys, synthClass;
 		preKeys = List.newUsing([
 			\amp, 0.5,
 			\timingOffset, 0
@@ -449,9 +456,21 @@ Sequencer {
 		postKeys = List();
 
 		if (sequence.type == \midi, {
+			// A synth created while test mode is on keeps the silent test port.
+			// Drum notes must use the live port the notifier already holds, and must not notify.
+			if (prNotifyingMidiOut.isNil, {
+				midiout = Synths(sequence.synthId).midiout;
+			}, {
+				synthClass = this.synthesizerClassFor(sequence.id);
+				if (synthClass.isNil or: { synthClass.isDrumMachine.not }, {
+					midiout = prNotifyingMidiOut;
+				}, {
+					midiout = prNotifyingMidiOut.midiOut;
+				});
+			});
 			[
 				\type, \midi,
-				\midiout, Synths(sequence.synthId).midiout,
+				\midiout, midiout,
 				\chan, this.midiChannelFor(sequence.id),
 			].do({
 				|element|

@@ -1,0 +1,51 @@
+TITLE:: Visualise
+SUMMARY:: Spiral keyboard page for incoming MIDI, sequencer playback, and the piano roll.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/MIDIdef, Classes/NotifyingMidiOut, Classes/Sequencer, Classes/SequencerGui
+
+DESCRIPTION::
+TELETYPE::Visualise:: is a LINK::Classes/SCViewHolder:: embedded as the Visualise page of LINK::Classes/SequencerGui::. It draws one spiral of MIDI notes: low notes on the outside, pitch rising clockwise, with each C at 12 o'clock. The playable ribbon runs the full length of each note and half the thickness of the coil.
+
+The range and colours are class variables in the class file. CODE::startNote:: and CODE::endNote:: are inclusive MIDI note numbers (the defaults are 0 and 127). CODE::backgroundColour::, CODE::restingColour::, and CODE::litColour:: are the page, the unlit ribbon, and the lit ribbon. LINK::#*new:: checks those variables.
+
+A note lights only while the page is showing, and only when its note-on arrives during that time. Keyboard input comes from LINK::Classes/MIDIdef:: with no source, channel, or note filter. Sequencer playback and the piano roll call LINK::#-noteOn:: and LINK::#-noteOff:: through a LINK::Classes/NotifyingMidiOut::. Notes outside CODE::startNote:: to CODE::endNote:: are ignored. Overlapping note-ons keep the key lit until each one has a note-off.
+
+LINK::#-showing_:: with CODE::false:: clears every lit note and does no further drawing. Note-ons that arrive while the page is hidden do not light keys. Polygon points are built when the page is shown, and again on resize while it is still showing. The draw function paints that cache.
+
+In dev mode the MIDIdefs are not installed. LINK::#-freeMidi:: frees them. LINK::Classes/SequencerGui:: calls that when the window closes.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a spiral view. The MIDIdefs are installed unless CODE::devMode:: is CODE::true::.
+
+ARGUMENT:: devMode
+When CODE::true::, no LINK::Classes/MIDIdef:: is installed. The default is CODE::false::.
+
+RETURNS::
+A new TELETYPE::Visualise::.
+
+INSTANCEMETHODS::
+
+METHOD:: freeMidi
+Frees the note-on and note-off LINK::Classes/MIDIdef::s installed by this view. Safe to call when none were installed.
+
+METHOD:: noteOff
+Lowers the hold count for CODE::note:: while the page is showing, and refreshes. A hidden page ignores the call. A note outside the configured range is ignored.
+
+ARGUMENT:: note
+A MIDI note number.
+
+METHOD:: noteOn
+Raises the hold count for CODE::note:: while the page is showing, and refreshes. A hidden page ignores the call. A note outside the configured range is ignored.
+
+ARGUMENT:: note
+A MIDI note number.
+
+METHOD:: showing_
+Shows or hides the live spiral. CODE::true:: builds the polygon cache once the view has bounds, then draws. CODE::false:: clears every hold and does not draw.
+
+ARGUMENT:: showing
+CODE::true:: when this page is the visible page of LINK::Classes/SequencerGui::.
+
+PRIVATE:: init, initClass, prCacheGeometry, prClearHolds, prDraw, prHold, prInRange, prNoteCount, prPointAt, prRefresh, prSegmentPoints, prValidateConfiguration

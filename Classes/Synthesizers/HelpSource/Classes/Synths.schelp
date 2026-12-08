@@ -21,9 +21,7 @@ The ID of the synthesizer to return, as defined in the STRONG::configuration fil
 
 RETURNS:: an instance of a subclass of LINK::Classes/Synthesizer:: corresponding to the TELETYPE::synthId:: provided.
 
-INSTANCEMETHODS::
-
-PRIVATE::initClass
+PRIVATE:: initClass, prCached, prForget
 
 EXAMPLES::
 

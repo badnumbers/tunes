@@ -1,0 +1,65 @@
+TITLE:: NotifyingMidiOut
+SUMMARY:: Forwards MIDI to an inner port, then reports note-on and note-off.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/Function, Classes/MIDIOut, Classes/Sequencer, Classes/SequencerGui, Classes/Visualise
+
+DESCRIPTION::
+TELETYPE::NotifyingMidiOut:: stands in for a LINK::Classes/MIDIOut::. LINK::#-noteOn:: and LINK::#-noteOff:: are sent to the inner port first, and then the listener is called with the command symbol (CODE::\noteOn:: or CODE::\noteOff::) and the note number. Every other message, including CODE::uid:: and CODE::latency::, is forwarded to the inner port.
+
+The inner port must respond to CODE::noteOn::, CODE::noteOff::, CODE::uid::, and CODE::latency::. That is a behaviour check, so a test double can be used as well as a LINK::Classes/MIDIOut::.
+
+LINK::Classes/SequencerGui:: installs one wrapper on the sequencer and passes the same wrapper to each piano roll. Sequences whose synth is not a drum machine use the wrapper, so the listener hears them. A drum-machine sequence is sent on LINK::#-midiOut::, the inner port, and does not call the listener. LINK::#-listener_:: with CODE::nil:: stops the reports when the window closes. The inner port still receives every message.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a wrapper around CODE::midiOut::.
+
+ARGUMENT:: midiOut
+An object that responds to CODE::noteOn::, CODE::noteOff::, CODE::uid::, and CODE::latency::.
+
+ARGUMENT:: listener
+A LINK::Classes/Function:: called as CODE::listener.value(command, note):: after each note-on and note-off.
+
+RETURNS::
+A new TELETYPE::NotifyingMidiOut::.
+
+INSTANCEMETHODS::
+
+METHOD:: listener_
+Replaces the function called after note-on and note-off. CODE::nil:: stops those calls. The inner port is unchanged.
+
+ARGUMENT:: listener
+A LINK::Classes/Function:: of two arguments, the command symbol and the note number, or CODE::nil::.
+
+METHOD:: midiOut
+The inner port. Drum-machine sequences are played through this object so the notes are sent and the listener is not called.
+
+RETURNS::
+The object passed as CODE::midiOut:: to LINK::#*new::.
+
+METHOD:: noteOff
+Forwards a note-off to the inner port, then calls the listener with CODE::\noteOff:: and CODE::note::.
+
+ARGUMENT:: chan
+The MIDI channel.
+
+ARGUMENT:: note
+The MIDI note number.
+
+ARGUMENT:: veloc
+The release velocity.
+
+METHOD:: noteOn
+Forwards a note-on to the inner port, then calls the listener with CODE::\noteOn:: and CODE::note::.
+
+ARGUMENT:: chan
+The MIDI channel.
+
+ARGUMENT:: note
+The MIDI note number.
+
+ARGUMENT:: veloc
+The velocity.
+
+PRIVATE:: doesNotUnderstand, init, prValidatePort

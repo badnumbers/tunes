@@ -1,7 +1,7 @@
 TITLE:: Sequencer
 SUMMARY:: A sequencer for managing and playing patterns
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/Document, Classes/PatternStructure, Classes/PianoRoll, Classes/RealTimePlayer, Classes/Seq, Classes/SeqPat, Classes/SequencerGui
+RELATED:: Classes/Document, Classes/NotifyingMidiOut, Classes/PatternStructure, Classes/PianoRoll, Classes/RealTimePlayer, Classes/Seq, Classes/SeqPat, Classes/SequencerGui
 
 DESCRIPTION::
 LINK::Classes/Sequencer:: is intended to cut down the amount of boilerplate code required to sequence tracks. For example, it reduces the amount of keys that you need to specify when writing a pattern.
@@ -211,6 +211,12 @@ A LINK::Classes/Symbol::.
 
 RETURNS::
 A LINK::Classes/Class::, or CODE::nil::.
+
+METHOD:: notifyingMidiOut_
+The port used when a MIDI sequence is wrapped for playback. A sequence whose synth class returns CODE::true:: from CODE::isDrumMachine:: is sent on CODE::midiOut.midiOut::, the inner port, and does not call the listener. Any other MIDI sequence, including one whose synth class is CODE::nil::, uses CODE::midiOut:: itself, so the listener hears each note. CODE::nil:: restores the synth's own port for every sequence. The GUI sets a LINK::Classes/NotifyingMidiOut:: while its window is open and clears it on close.
+
+ARGUMENT:: midiOut
+A LINK::Classes/NotifyingMidiOut::, or CODE::nil::.
 
 PRIVATE:: prAddKeySet, prAt, prBindDocument, prCloseWithDocument, prEmbedNamed, prGuiClosed, prReleaseSoundingNotes, prSequenceAt, prTrackMidiEvent, prWrapSequence
 

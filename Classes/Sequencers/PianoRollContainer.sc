@@ -9,15 +9,17 @@ PianoRollContainer : SCViewHolder {
 	var prSequencer;
 	var prSequencerDocument;
 	var prTabset;
+	var prMidiOut;
 
 	init {
-		|palette, sequencer, devMode, keyRouter, sequencerDocument|
+		|palette, sequencer, devMode, keyRouter, sequencerDocument, midiOut|
 		var created;
 		prPalette = palette;
 		prSequencer = sequencer;
 		prDevMode = devMode;
 		prKeyRouter = keyRouter;
 		prSequencerDocument = sequencerDocument;
+		prMidiOut = midiOut;
 		prPianoRollCounter = 1;
 		prRolls = Array.new;
 		prActiveRoll = nil;
@@ -34,13 +36,14 @@ PianoRollContainer : SCViewHolder {
 	}
 
 	*new {
-		|palette, sequencer, devMode = false, keyRouter, sequencerDocument|
+		|palette, sequencer, devMode = false, keyRouter, sequencerDocument, midiOut|
 		Validator.validateMethodParameterType(palette, GuiPalette, "palette", "PianoRollContainer", "new");
 		Validator.validateMethodParameterType(sequencer, Sequencer, "sequencer", "PianoRollContainer", "new");
 		Validator.validateMethodParameterType(devMode, Boolean, "devMode", "PianoRollContainer", "new");
 		Validator.validateMethodParameterType(keyRouter, SequencerKeyRouter, "keyRouter", "PianoRollContainer", "new");
 		Validator.validateMethodParameterType(sequencerDocument, SequencerDocument, "sequencerDocument", "PianoRollContainer", "new", allowNil: true);
-		^super.new.init(palette, sequencer, devMode, keyRouter, sequencerDocument);
+		Validator.validateMethodParameterType(midiOut, [MIDIOut, NotifyingMidiOut, SetupTestMidiOut], "midiOut", "PianoRollContainer", "new", allowNil: true);
+		^super.new.init(palette, sequencer, devMode, keyRouter, sequencerDocument, midiOut);
 	}
 
 	openPattern {
@@ -111,7 +114,7 @@ PianoRollContainer : SCViewHolder {
 	}
 
 	prMakeRoll {
-		^PianoRoll(palette: prPalette, sequencer: prSequencer, devMode: prDevMode, keyRouter: prKeyRouter, sequencerDocument: prSequencerDocument);
+		^PianoRoll(palette: prPalette, sequencer: prSequencer, devMode: prDevMode, keyRouter: prKeyRouter, sequencerDocument: prSequencerDocument, midiOut: prMidiOut);
 	}
 
 	prRedo {
