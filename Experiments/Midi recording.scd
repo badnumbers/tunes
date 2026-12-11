@@ -15,7 +15,7 @@ PipeWire.connectAllToSoundcard
 
 UnitTest.runTest("RealTimePlayerUnitTests:test_something")
 
-Tuner()
+Tuner.volume_(1)
 
 TempoClock.default.tempo = 3;
 

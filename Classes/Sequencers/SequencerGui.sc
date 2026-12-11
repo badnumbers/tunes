@@ -29,7 +29,7 @@ SequencerGui {
 	init {
 		|sequencer,devMode|
 		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumProgrammer, visualiseButton, notifier;
-		var tempoKnob, metronomeKnob;
+		var tempoKnob, metronomeKnob, tunerKnob;
 		var totalMidiNoteCount = 0;
 		var renderButtonFunc;
 
@@ -130,6 +130,19 @@ SequencerGui {
 									.maxSize_(80@20)
 									.background_(prPalette.colour3)
 							),
+							VLayout(
+								tunerKnob = Knob()
+									.mode_(\vert)
+									.minSize_(80@80)
+									.maxSize_(80@80),
+								StaticText()
+									.string_("TUNER")
+									.align_(\center)
+									.stringColor_(prPalette.extreme2)
+									.minSize_(80@20)
+									.maxSize_(80@20)
+									.background_(prPalette.colour3)
+							),
 							[nil, s: 1]
 						),
 						[nil, s: 1]
@@ -161,6 +174,10 @@ SequencerGui {
 		metronomeKnob.value_(Metronome.volume);
 		metronomeKnob.action_({ |knob|
 			Metronome.volume_(knob.value);
+		});
+		tunerKnob.value_(Tuner.volume);
+		tunerKnob.action_({ |knob|
+			Tuner.volume_(knob.value);
 		});
 		settingsButton.mouseUpAction_({
 			this.prShowPage(2, \settings);

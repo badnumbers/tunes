@@ -1,21 +1,27 @@
 TITLE:: Tuner
-SUMMARY:: A user interface to help tune a hardware synth.
+SUMMARY:: Plays a SuperCollider synth at the pitch of incoming MIDI notes.
 CATEGORIES:: Frontends
+RELATED:: Classes/MidiToScAdapter, Classes/SequencerGui
 
 DESCRIPTION::
-TELETYPE::Tuner:: provides a user interface to play an SC synth alongside a hardware synth, so that the hardware synth can be tuned.
+TELETYPE::Tuner:: listens to incoming MIDI notes and plays the default synth at the same pitch, so a hardware synth can be tuned against it. LINK::Classes/SequencerGui:: provides the volume knob on its Settings page. Volume CODE::0:: removes the LINK::Classes/MIDIdef::s. Any volume above CODE::0:: installs them and sets the level. The same volume is shared by every sequencer window.
 
 CLASSMETHODS::
 
-METHOD:: new
-Creates an instance of TELETYPE::Tuner::. This also calls LINK::Classes/Setup#*server:: in order to ensure the LINK::Classes/Server:: is started.
+METHOD:: volume
+The current volume, from CODE::0:: to CODE::1::. CODE::0:: means the tuner is off.
 
-PRIVATE:: init
+METHOD:: volume_
+Sets the volume. CODE::0:: frees the tuner and its LINK::Classes/MIDIdef::s. A value above CODE::0:: creates the tuner if it is off, then sets the level of the notes it plays. Values outside CODE::0:: to CODE::1:: are clipped.
+
+ARGUMENT:: newValue
+A LINK::Classes/SimpleNumber::.
+
+PRIVATE:: prFree
 
 EXAMPLES::
 
 CODE::
-// Show the Tuner
-Tuner();
-// That's it!
+Tuner.volume_(0.4);
+Tuner.volume_(0);
 ::

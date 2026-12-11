@@ -1,7 +1,7 @@
 TITLE:: EnhancedButton
 SUMMARY:: A bordered button with label text and mouse-over / mouse-down colour styling.
 CATEGORIES:: GUI>Views
-RELATED:: Classes/BorderView, Classes/SequencerGui, Classes/Tuner
+RELATED:: Classes/BorderView, Classes/SequencerGui
 
 DESCRIPTION::
 TELETYPE::EnhancedButton:: is a subclass of LINK::Classes/BorderView:: that embeds a centred LINK::Classes/StaticText:: label. It provides default mouse-enter, mouse-leave, mouse-down, and mouse-up behaviour that updates background, border, and string colours, while still allowing custom mouse actions.

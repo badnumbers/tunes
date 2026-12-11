@@ -17,6 +17,9 @@ A LINK::Classes/Symbol:: which is the name of the LINK::Classes/SynthDef:: to be
 ARGUMENT:: midiChannel
 An optional LINK::Classes/Integer:: specifying which MIDI channel should play the LINK::Classes/SynthDef::. If not specified, all MIDI channels will play the LINK::Classes/SynthDef::.
 
+ARGUMENT:: volume
+The level applied to each note, from CODE::0:: to CODE::1::, multiplied by the incoming velocity. The default is CODE::1::. Values outside that range are clipped.
+
 INSTANCEMETHODS::
 
 METHOD:: free
@@ -27,6 +30,15 @@ Allows parameters on any playing LINK::Classes/Synth:: instances to be set.
 
 ARGUMENT:: ... parameters
 The same as the parameters provided to LINK::Classes/Node#-set::, i.e. alternating keys and values.
+
+METHOD:: volume
+The level applied to notes, from CODE::0:: to CODE::1::.
+
+METHOD:: volume_
+Sets the level and updates notes that are already playing. Each note keeps its own velocity: the synth amplitude is velocity divided by 127, multiplied by this level.
+
+ARGUMENT:: newValue
+A LINK::Classes/SimpleNumber::. Values outside CODE::0:: to CODE::1:: are clipped.
 
 PRIVATE::init
 

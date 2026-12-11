@@ -1,0 +1,410 @@
+BNUnitTest.runAll
+Seq().showGui
+(
+(
+Seq().addMidiSequence(\horses,\crave,Pbind(
+    \midinote, Pseq([41,41,57,57,45,45,57,57]),
+    \amp, Pseq([0.52,0.38,0.36,0.5,0.6,0.64,0.54,0.46]),
+    \dur, Pseq([1.5,2.5,1.5,2.5,1.5,2.5,1.5,2.5]),
+    \legato, Pseq([0.15,0.09,0.18,0.08,0.15,0.09,0.16,0.08])
+));
+(
+Seq().addMidiSequence(\prophet,\rev2,Pbind(
+    \midinote, Pseq([\,74,77,74,77,79,81,79,77,74,77,84,74,77,74,77,79,81,79,77,76,77,79]),
+    \amp, Pseq([\,0.55,0.61,0.54,0.56,0.63,0.65,0.5,0.57,0.5,0.69,0.69,0.55,0.64,0.55,0.63,0.56,0.69,0.53,0.59,0.55,0.61,0.68]),
+    \dur, Pseq([0.5,0.5,1,0.5,0.5,0.5,1,0.5,0.5,0.5,1,1.5,0.5,1,0.5,0.5,0.5,1,0.5,0.5,0.5,1,1]),
+    \legato, Pseq([\,1.09,0.31,1.12,1.2,1.24,1.11,1.14,1.05,1.27,1.06,0.58,1.17,0.41,1.21,1.27,1.11,1.01,1.28,1.06,1.25,1.07,0.92])
+));
+(
+Seq().addMidiSequence(\acid,\td3,Pbind(
+    \midinote, Pseq([33,26,33,26,33,26,33,26,33,36,29,36,29,36,29,36,29,36,38,38,29,43,29,41,29]),
+    \amp, Pseq([0.65,0.68,0.57,0.75,0.83,0.85,0.41,0.81,0.85,1,0.69,0.85,0.32,0.72,0.31,0.59,0.8,0.97,0.31,0.87,0.71,0.61,0.94,0.81,0.97]),
+    \dur, Pseq([0.5,0.5,0.5,0.25,0.5,0.5,0.5,0.25,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.25,0.5,1,0.75,4,0.25,0.5,0.25,1]),
+    \legato, Pseq([0.53,0.56,0.43,1.41,0.48,0.57,0.46,1.2,0.46,0.54,0.61,0.5,0.7,0.49,0.83,0.52,1.26,0.46,0.34,0.49,0.87,1.22,0.52,1.41,0.25])
+));
+(
+Seq().addMidiSequence(\drums,\unodrum,Pseq([
+	Prand([
+		Ppar([
+			Pbind(
+				\midinote, Pseq([36]),
+				\amp, 1,
+				\dur, 1,
+				\legato, 0.06
+			),
+			Pbind(
+				\midinote, Pseq([\,39]),
+				\amp, Pseq([\,0.36]),
+				\dur, 0.5,
+				\legato, Pseq([\,0.13])
+			),
+			Pbind(
+				\midinote, Pseq([42,42,42,42]),
+				\amp, Pseq([0.9,0.2,0.9,0.2]),
+				\dur, 0.25,
+				\legato, 0.25
+			),
+			Pbind(
+				\midinote, Pseq([49]),
+				\amp, 1,
+				\dur, 1,
+				\legato, 0.06
+			),
+			Pbind(
+				\midinote, Pseq([\,56,56]),
+				\amp, Pseq([\,0.61,0.34]),
+				\dur, Pseq([0.5,0.25,0.25]),
+				\legato, Pseq([\,0.25,0.25])
+			)
+		]),
+		Ppar([
+			Pbind(
+				\midinote, Pseq([36,36]),
+				\amp, Pseq([1,0.55]),
+				\dur, 0.5,
+				\legato, 0.13
+			),
+			Pbind(
+				\midinote, Pseq([\,39]),
+				\amp, Pseq([\,0.43]),
+				\dur, Pseq([0.75,0.25]),
+				\legato, Pseq([\,0.25])
+			),
+			Pbind(
+				\midinote, Pseq([42,42,42,42]),
+				\amp, Pseq([0.9,0.2,0.9,0.2]),
+				\dur, 0.25,
+				\legato, 0.25
+			),
+			Pbind(
+				\midinote, Pseq([49]),
+				\amp, 1,
+				\dur, 1,
+				\legato, 0.06
+			),
+			Pbind(
+				\midinote, Pseq([\,56,56]),
+				\amp, Pseq([\,0.61,0.34]),
+				\dur, Pseq([0.5,0.25,0.25]),
+				\legato, Pseq([\,0.25,0.25])
+			)
+		])
+	]),
+	Prand([
+		Ppar([
+			Pbind(
+				\midinote, Pseq([37]),
+				\amp, 0.72,
+				\dur, 0.5,
+				\legato, 0.13
+			),
+			Pbind(
+				\midinote, Pseq([42,42]),
+				\amp, Pseq([0.9,0.2]),
+				\dur, 0.25,
+				\legato, 0.25
+			)
+		]),
+		Ppar([
+			Pbind(
+				\midinote, Pseq([37]),
+				\amp, 0.79,
+				\dur, 0.5,
+				\legato, 0.13
+			),
+			Pbind(
+				\midinote, Pseq([\,39]),
+				\amp, Pseq([\,0.19]),
+				\dur, 0.25,
+				\legato, Pseq([\,0.25])
+			),
+			Pbind(
+				\midinote, Pseq([42]),
+				\amp, 0.75,
+				\dur, 0.5,
+				\legato, 0.13
+			),
+			Pbind(
+				\midinote, Pseq([\,46]),
+				\amp, Pseq([\,0.61]),
+				\dur, 0.25,
+				\legato, Pseq([\,0.25])
+			)
+		])
+	]),
+	Prand([
+		Ppar([
+			Pbind(
+				\midinote, Pseq([\,35]),
+				\amp, Pseq([\,0.49]),
+				\dur, 0.75,
+				\legato, Pseq([\,0.08])
+			),
+			Pbind(
+				\midinote, Pseq([36,36,36]),
+				\amp, Pseq([0.34,0.89,0.7]),
+				\dur, Pseq([0.25,0.75,0.5]),
+				\legato, Pseq([0.25,0.08,0.13])
+			),
+			Pbind(
+				\midinote, Pseq([42,42,42,42,42,42]),
+				\amp, Pseq([0.9,0.2,0.9,0.2,0.9,0.2]),
+				\dur, 0.25,
+				\legato, 0.25
+			),
+			Pbind(
+				\midinote, Pseq([\,49,49]),
+				\amp, Pseq([\,0.66,0.45]),
+				\dur, Pseq([0.25,0.75,0.5]),
+				\legato, Pseq([\,0.08,0.13])
+			),
+			Pbind(
+				\midinote, Pseq([56,56,56]),
+				\amp, Pseq([0.49,0.54,0.46]),
+				\dur, Pseq([0.25,1,0.25]),
+				\legato, Pseq([0.25,0.06,0.25])
+			)
+		]),
+		Ppar([
+			Pbind(
+				\midinote, Pseq([\,35]),
+				\amp, Pseq([\,0.49]),
+				\dur, 0.75,
+				\legato, Pseq([\,0.08])
+			),
+			Pbind(
+				\midinote, Pseq([36,36,36]),
+				\amp, Pseq([0.34,0.7,0.51]),
+				\dur, Pseq([0.5,0.75,0.25]),
+				\legato, Pseq([0.13,0.08,0.25])
+			),
+			Pbind(
+				\midinote, Pseq([\,37,37]),
+				\amp, Pseq([\,0.43,0.34]),
+				\dur, Pseq([0.25,0.75,0.5]),
+				\legato, Pseq([\,0.08,0.13])
+			),
+			Pbind(
+				\midinote, Pseq([42,42,42,42,42,42]),
+				\amp, Pseq([0.9,0.2,0.9,0.2,0.9,0.2]),
+				\dur, 0.25,
+				\legato, 0.25
+			),
+			Pbind(
+				\midinote, Pseq([\,49,49]),
+				\amp, Pseq([\,0.66,0.45]),
+				\dur, 0.5,
+				\legato, Pseq([\,0.13,0.13])
+			),
+			Pbind(
+				\midinote, Pseq([56,56,56]),
+				\amp, Pseq([0.49,0.54,0.46]),
+				\dur, Pseq([0.25,1,0.25]),
+				\legato, Pseq([0.25,0.06,0.25])
+			)
+		]),
+		Ppar([
+			Pbind(
+				\midinote, Pseq([\,35]),
+				\amp, Pseq([\,0.49]),
+				\dur, 0.75,
+				\legato, Pseq([\,0.08])
+			),
+			Pbind(
+				\midinote, Pseq([\,36,36,36]),
+				\amp, Pseq([\,0.76,0.36,0.51]),
+				\dur, Pseq([0.25,0.75,0.25,0.25]),
+				\legato, Pseq([\,0.08,0.25,0.25])
+			),
+			Pbind(
+				\midinote, Pseq([\,37]),
+				\amp, Pseq([\,0.7]),
+				\dur, Pseq([1,0.5]),
+				\legato, Pseq([\,0.13])
+			),
+			Pbind(
+				\midinote, Pseq([42,42,42,42,42,42]),
+				\amp, Pseq([0.9,0.2,0.9,0.2,0.9,0.2]),
+				\dur, 0.25,
+				\legato, 0.25
+			),
+			Pbind(
+				\midinote, Pseq([\,49,49]),
+				\amp, Pseq([\,0.76,0.45]),
+				\dur, Pseq([0.25,0.75,0.5]),
+				\legato, Pseq([\,0.08,0.13])
+			),
+			Pbind(
+				\midinote, Pseq([56,56,56,56]),
+				\amp, Pseq([0.49,0.54,0.49,0.46]),
+				\dur, Pseq([0.25,0.5,0.5,0.25]),
+				\legato, Pseq([0.25,0.13,0.13,0.25])
+			)
+		])
+	]),
+	Prand([
+		Ppar([
+			Pbind(
+				\midinote, Pseq([\,36]),
+				\amp, Pseq([\,0.32]),
+				\dur, Pseq([0.75,0.25]),
+				\legato, Pseq([\,0.25])
+			),
+			Pbind(
+				\midinote, Pseq([37]),
+				\amp, 1,
+				\dur, 1,
+				\legato, 0.06
+			),
+			Pbind(
+				\midinote, Pseq([\,39]),
+				\amp, Pseq([\,0.3]),
+				\dur, Pseq([0.25,0.75]),
+				\legato, Pseq([\,0.08])
+			),
+			Pbind(
+				\midinote, Pseq([42,42,42,42]),
+				\amp, Pseq([0.9,0.2,0.9,0.2]),
+				\dur, 0.25,
+				\legato, 0.25
+			),
+			Pbind(
+				\midinote, Pseq([56]),
+				\amp, 0.46,
+				\dur, 1,
+				\legato, 0.06
+			)
+		]),
+		Pseq([
+			Ppar([
+				Pbind(
+					\midinote, Pseq([37]),
+					\amp, 1,
+					\dur, 0.5,
+					\legato, 0.13
+				),
+				Pbind(
+					\midinote, Pseq([\,39]),
+					\amp, Pseq([\,0.3]),
+					\dur, 0.25,
+					\legato, Pseq([\,0.25])
+				),
+				Pbind(
+					\midinote, Pseq([42,42]),
+					\amp, Pseq([0.9,0.2]),
+					\dur, 0.25,
+					\legato, 0.25
+				),
+				Pbind(
+					\midinote, Pseq([56]),
+					\amp, 0.46,
+					\dur, 0.5,
+					\legato, 0.13
+				)
+			]),
+			Prand([
+				Ppar([
+					Pbind(
+						\midinote, Pseq([36]),
+						\amp, 0.68,
+						\dur, 0.5,
+						\legato, 0.13
+					),
+					Pbind(
+						\midinote, Pseq([\,39]),
+						\amp, Pseq([\,0.39]),
+						\dur, 0.25,
+						\legato, Pseq([\,0.25])
+					),
+					Pbind(
+						\midinote, Pseq([46,46]),
+						\amp, Pseq([0.55,0.3]),
+						\dur, 0.25,
+						\legato, 0.25
+					)
+				]),
+				Ppar([
+					Pbind(
+						\midinote, Pseq([36]),
+						\amp, 0.68,
+						\dur, 0.5,
+						\legato, 0.13
+					),
+					Pbind(
+						\midinote, Pseq([\,39]),
+						\amp, Pseq([\,0.39]),
+						\dur, 0.25,
+						\legato, Pseq([\,0.25])
+					),
+					Pbind(
+						\midinote, Pseq([42]),
+						\amp, 0.66,
+						\dur, 0.5,
+						\legato, 0.13
+					),
+					Pbind(
+						\midinote, Pseq([\,46]),
+						\amp, Pseq([\,0.3]),
+						\dur, 0.25,
+						\legato, Pseq([\,0.25])
+					),
+					Pbind(
+						\midinote, Pseq([\,56]),
+						\amp, Pseq([\,0.57]),
+						\dur, 0.25,
+						\legato, Pseq([\,0.25])
+					)
+				]),
+				Pbind(
+					\midinote, Pseq([46]),
+					\amp, 0.57,
+					\dur, 0.5,
+					\legato, 0.13
+				)
+			])
+		])
+	])
+]));
+(
+Seq().addMidiSequence(\micro,\microvolt,Pbind(
+    \midinote, Pseq([26,26,26,26,31,38,26,26,31,41,26,26,31,38]),
+    \amp, Pseq([0.6,0.61,0.57,0.52,0.57,0.6,0.3,0.47,0.46,0.6,0.61,0.54,0.57,0.65]),
+    \dur, Pseq([1.5,5,0.5,0.25,0.25,3,0.5,0.25,0.25,3,0.5,0.25,0.25,0.5]),
+    \legato, Pseq([0.2,0.06,0.46,0.5,0.5,0.08,0.5,0.5,0.5,0.1,0.5,0.5,0.5,0.45])
+));
+(
+Seq().addMidiSequence(\prophet2,\rev2,Pbind(
+    \midinote, Pseq([93,85,93,85,93,85,93,85,92,83,92,83,92,83,92,83,95,86,95,86,95,86,95,86,90,81,90,81,90,81,90,81,89,80,89,80,89,80,89,80,90,81,90,81,90,81,90,81,92,83,92,83,92,83,92,83,92,83,92,83]),
+    \amp, Pseq([0.61,0.55,0.54,0.42,0.57,0.44,0.53,0.65,0.54,0.61,0.59,0.57,0.45,0.5,0.57,0.65,0.69,0.68,0.54,0.42,0.48,0.5,0.61,0.43,0.54,0.55,0.59,0.49,0.55,0.44,0.57,0.47,0.47,0.52,0.55,0.53,0.51,0.54,0.6,0.65,0.6,0.63,0.59,0.52,0.63,0.55,0.43,0.53,0.63,0.61,0.57,0.57,0.53,0.6,0.4,0.67,0.57,0.67,0.4,0.6]),
+    \dur, 0.5,
+    \legato, Pseq([1.02,1.13,0.79,1.02,0.84,1.03,1.08,0.96,1.11,1.05,1.03,1.1,0.85,1.18,0.83,0.89,1.02,0.95,0.83,1.05,0.88,1.15,0.93,0.73,1.18,1.03,1.14,1.11,1.16,1.08,1.2,0.89,1.1,1.04,1.04,1.2,0.9,1.08,1.4,0.96,1.05,0.94,1.01,1.05,0.82,0.94,0.86,0.78,1.09,1.1,1.08,1.09,0.96,1.07,0.97,1.02,0.95,0.79,1,0.8])
+));
+)
+
+)
+
+)
+
+)
+
+)
+
+)
+
+)
+(
+Seq().compose(\together,Ppar([
+	Seq().pat(\horses),
+	Pseq([Seq().pat(\drums)],4),
+	Seq().pat(\prophet),
+	Seq().pat(\micro)
+]));
+)
+// arranger layout
+(
+Seq().arrange((
+	\moo: 869@264,
+	\together: 388@287
+));
+)
+Seq().play(\drums,loop:true)
