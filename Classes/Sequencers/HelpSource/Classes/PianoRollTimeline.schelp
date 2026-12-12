@@ -38,6 +38,12 @@ Optional LINK::Classes/Function:: evaluated as CODE::func.value(beat):: on a lef
 
 INSTANCEMETHODS::
 
+METHOD:: choiceRows_
+Rebuilds the numbered menus and the height of the strip. Each item of CODE::rows:: is one nesting depth. Each menu spec has CODE::\startBeat::, CODE::\endBeat::, CODE::\count::, CODE::\index::, and CODE::\action::. CODE::\action:: is called with the zero-based menu index. CODE::nil:: clears the menus. The beat ticks stay in the bottom 20 pixels, in front of the selection band.
+
+ARGUMENT:: rows
+An LINK::Classes/Array:: of rows, or CODE::nil::.
+
 METHOD:: horizontalScale_
 Sets the pixels-per-beat scale, resizes the strip, and rebuilds the beat ticks. Later drags and double-clicks divide x by this scale. A stored selection band is moved onto the new scale.
 
@@ -55,12 +61,6 @@ Start of the range in beats, or nil to hide the band.
 
 ARGUMENT:: endBeat
 End of the range in beats, or nil to hide the band.
-
-METHOD:: choiceRows_
-Rebuilds the numbered menus and the height of the strip. Each item of CODE::rows:: is one nesting depth. Each menu spec has CODE::\startBeat::, CODE::\endBeat::, CODE::\count::, CODE::\index::, and CODE::\action::. CODE::\action:: is called with the zero-based menu index. CODE::nil:: clears the menus. The beat ticks stay in the bottom 20 pixels, in front of the selection band.
-
-ARGUMENT:: rows
-An LINK::Classes/Array:: of rows, or CODE::nil::.
 
 METHOD:: selectionEnd
 The stored selection's end beat, or CODE::nil:: when there is no selection.

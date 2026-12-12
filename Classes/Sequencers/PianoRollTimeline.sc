@@ -6,6 +6,15 @@ PianoRollTimeline : SCViewHolder {
 	var prSelectionView;
 	var prTickColour;
 
+	choiceRows_ {
+		|rows|
+		if (rows.notNil, {
+			Validator.validateMethodParameterType(rows, Array, "rows", "PianoRollTimeline", "choiceRows_");
+		});
+		prChoiceRows = rows ?? { [] };
+		this.prLayoutChoices;
+	}
+
 	horizontalScale_ {
 		|horizontalScale, width|
 		Validator.validateMethodParameterType(horizontalScale, Number, "horizontalScale", "PianoRollTimeline", "horizontalScale_");
@@ -154,12 +163,6 @@ PianoRollTimeline : SCViewHolder {
 		^x.clip(0, this.view.bounds.width);
 	}
 
-	prPlaceSelectionBand {
-		|left, width|
-		prSelectionView.bounds = Rect(left, this.prStripTop, width.max(1), 20);
-		prSelectionView.visible_(true);
-	}
-
 	prExtendWidth {
 		|width|
 		var fromTick, stripTop, toTick;
@@ -173,52 +176,6 @@ PianoRollTimeline : SCViewHolder {
 				View(this.view, Rect(index * prHorizontalScale, stripTop, 1, 20)).background_(prTickColour).acceptsMouse_(false);
 			});
 		});
-	}
-
-	prRebuildTicks {
-		var stripTop;
-		stripTop = this.prStripTop;
-		this.view.children.copy.do({
-			|child|
-			if ((child !== prSelectionView) && { prMenuViews.includes(child).not }, {
-				child.remove;
-			});
-		});
-		(this.view.bounds.width / prHorizontalScale).do({
-			|index|
-			View(this.view, Rect(index * prHorizontalScale, stripTop, 1, 20)).background_(prTickColour).acceptsMouse_(false);
-		});
-		this.prApplySelectionBeats;
-	}
-
-	prSnapToBeat {
-		|beat|
-		var maxBeat, snapped;
-		snapped = beat.round.max(0);
-		maxBeat = (this.view.bounds.width / prHorizontalScale).floor;
-		^snapped.min(maxBeat);
-	}
-
-	selectionBeats_ {
-		|startBeat, endBeat|
-		if (startBeat.isNil || { endBeat.isNil }, {
-			prSelectionBeats = nil;
-			this.prApplySelectionBeats;
-		}, {
-			Validator.validateMethodParameterType(startBeat, Number, "startBeat", "PianoRollTimeline", "selectionBeats_");
-			Validator.validateMethodParameterType(endBeat, Number, "endBeat", "PianoRollTimeline", "selectionBeats_");
-			prSelectionBeats = [startBeat, endBeat];
-			this.prApplySelectionBeats;
-		});
-	}
-
-	choiceRows_ {
-		|rows|
-		if (rows.notNil, {
-			Validator.validateMethodParameterType(rows, Array, "rows", "PianoRollTimeline", "choiceRows_");
-		});
-		prChoiceRows = rows ?? { [] };
-		this.prLayoutChoices;
 	}
 
 	prLayoutChoices {
@@ -252,8 +209,51 @@ PianoRollTimeline : SCViewHolder {
 		});
 	}
 
+	prPlaceSelectionBand {
+		|left, width|
+		prSelectionView.bounds = Rect(left, this.prStripTop, width.max(1), 20);
+		prSelectionView.visible_(true);
+	}
+
+	prRebuildTicks {
+		var stripTop;
+		stripTop = this.prStripTop;
+		this.view.children.copy.do({
+			|child|
+			if ((child !== prSelectionView) && { prMenuViews.includes(child).not }, {
+				child.remove;
+			});
+		});
+		(this.view.bounds.width / prHorizontalScale).do({
+			|index|
+			View(this.view, Rect(index * prHorizontalScale, stripTop, 1, 20)).background_(prTickColour).acceptsMouse_(false);
+		});
+		this.prApplySelectionBeats;
+	}
+
+	prSnapToBeat {
+		|beat|
+		var maxBeat, snapped;
+		snapped = beat.round.max(0);
+		maxBeat = (this.view.bounds.width / prHorizontalScale).floor;
+		^snapped.min(maxBeat);
+	}
+
 	prStripTop {
 		^(this.view.bounds.height - 20);
+	}
+
+	selectionBeats_ {
+		|startBeat, endBeat|
+		if (startBeat.isNil || { endBeat.isNil }, {
+			prSelectionBeats = nil;
+			this.prApplySelectionBeats;
+		}, {
+			Validator.validateMethodParameterType(startBeat, Number, "startBeat", "PianoRollTimeline", "selectionBeats_");
+			Validator.validateMethodParameterType(endBeat, Number, "endBeat", "PianoRollTimeline", "selectionBeats_");
+			prSelectionBeats = [startBeat, endBeat];
+			this.prApplySelectionBeats;
+		});
 	}
 
 	selectionEnd {

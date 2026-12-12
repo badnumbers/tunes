@@ -1,11 +1,10 @@
 PianoRoll : SCViewHolder {
 	var prAbsoluteStartTime;
-	var prBeatCount = 64;
-	var prRecordingGrowBeats = 4;
-	var prRecordingLookaheadBeats = 4;
-	var prBeatLineViews;
 	var prActiveModifierKeys=0;
 	var prBackgroundView;
+	var prBeatCount = 64;
+	var prBeatLineViews;
+	var prChoiceTree;
 	var prCommandPrompt;
 	var prDevMode;
 	var prDrawNote;
@@ -24,6 +23,8 @@ PianoRoll : SCViewHolder {
 	var prRealTimePlayer;
 	var prRecordedNotes;
 	var prRecordingClock;
+	var prRecordingGrowBeats = 4;
+	var prRecordingLookaheadBeats = 4;
 	var prRecordingNow;
 	var prScrollView;
 	var prSequencer;
@@ -32,7 +33,6 @@ PianoRoll : SCViewHolder {
 	var prSyncLabel;
 	var prSyncMenu;
 	var prSyncTo = 4;
-	var prChoiceTree;
 	var prTimeline;
 	var prUndoHistory;
 	var prView;
@@ -56,56 +56,6 @@ PianoRoll : SCViewHolder {
 
 	focusBackground {
 		prBackgroundView.focus;
-	}
-
-	loadPattern {
-		|pattern, midiChannel|
-		var channel, channels, end, latest, margin, start;
-		Validator.validateMethodParameterType(pattern, PianoRollPattern, "pattern", "PianoRoll", "loadPattern");
-		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "PianoRoll", "loadPattern", allowNil: true);
-		channel = midiChannel;
-		channels = pattern.notes.collect({
-			|note|
-			var keys;
-			keys = note[\eventKeys];
-			if (keys.isNil, { nil }, { keys[\chan] });
-		});
-		if (channels.size > 0 and: {
-			channels.every({ |chan| chan.isKindOf(SimpleNumber) and: { chan == channels[0] } })
-		}, {
-			channel = channels[0];
-		});
-		if (channel.notNil, {
-			prRealTimePlayer.midiChannel_(channel);
-		});
-		margin = 4;
-		start = margin;
-		end = margin + pattern.duration;
-		latest = end;
-		if (pattern.structure.notNil, {
-			latest = max(latest, margin + this.prStructureEnd(pattern.structure, 0));
-			this.prEnsureBeats(latest);
-			this.prInstallStructure(pattern.structure, margin, prChoiceTree.root);
-		}, {
-			pattern.notes.do({
-				|note|
-				var stop;
-				stop = note[\stopTime] + margin;
-				if (stop > latest, { latest = stop });
-			});
-			this.prEnsureBeats(latest);
-			pattern.notes.do({
-				|note|
-				this.prPlaceLoadedNote(note, margin);
-			});
-		});
-		if (pattern.duration > 0, {
-			prLoopMarkers.setExactLoop(start, end);
-			prRealTimePlayer.playheadTime_(start);
-		});
-		this.prRefreshScore;
-		this.prUpdateLoopControls;
-		this.prRefreshSidebar;
 	}
 
 	init {
@@ -536,6 +486,56 @@ PianoRoll : SCViewHolder {
 		this.prRefreshSidebar;
 	}
 
+	loadPattern {
+		|pattern, midiChannel|
+		var channel, channels, end, latest, margin, start;
+		Validator.validateMethodParameterType(pattern, PianoRollPattern, "pattern", "PianoRoll", "loadPattern");
+		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "PianoRoll", "loadPattern", allowNil: true);
+		channel = midiChannel;
+		channels = pattern.notes.collect({
+			|note|
+			var keys;
+			keys = note[\eventKeys];
+			if (keys.isNil, { nil }, { keys[\chan] });
+		});
+		if (channels.size > 0 and: {
+			channels.every({ |chan| chan.isKindOf(SimpleNumber) and: { chan == channels[0] } })
+		}, {
+			channel = channels[0];
+		});
+		if (channel.notNil, {
+			prRealTimePlayer.midiChannel_(channel);
+		});
+		margin = 4;
+		start = margin;
+		end = margin + pattern.duration;
+		latest = end;
+		if (pattern.structure.notNil, {
+			latest = max(latest, margin + this.prStructureEnd(pattern.structure, 0));
+			this.prEnsureBeats(latest);
+			this.prInstallStructure(pattern.structure, margin, prChoiceTree.root);
+		}, {
+			pattern.notes.do({
+				|note|
+				var stop;
+				stop = note[\stopTime] + margin;
+				if (stop > latest, { latest = stop });
+			});
+			this.prEnsureBeats(latest);
+			pattern.notes.do({
+				|note|
+				this.prPlaceLoadedNote(note, margin);
+			});
+		});
+		if (pattern.duration > 0, {
+			prLoopMarkers.setExactLoop(start, end);
+			prRealTimePlayer.playheadTime_(start);
+		});
+		this.prRefreshScore;
+		this.prUpdateLoopControls;
+		this.prRefreshSidebar;
+	}
+
 	*new {
 		|parent,bounds,palette,sequencer,devMode=false,keyRouter,sequencerDocument,midiOut|
 		Validator.validateMethodParameterType(palette, GuiPalette, "palette", "PianoRoll", "new");
@@ -605,17 +605,6 @@ PianoRoll : SCViewHolder {
 		prTimeline.prExtendWidth(prPianoRollWidth - 4);
 	}
 
-	prExtendCanvasForRecording {
-		|now|
-		var chunks, needed, shortfall;
-		if (now.isNil, { ^this });
-		needed = (now + prRecordingLookaheadBeats).ceil.asInteger;
-		if (needed <= prBeatCount, { ^this });
-		shortfall = needed - prBeatCount;
-		chunks = (shortfall / prRecordingGrowBeats).ceil.asInteger;
-		this.prEnsureBeats(prBeatCount + (chunks * prRecordingGrowBeats));
-	}
-
 	prExecuteCommand {
 		|command, args|
 		var before, recorded;
@@ -627,6 +616,17 @@ PianoRoll : SCViewHolder {
 		});
 		prChoiceTree.rehomeVisible;
 		this.prRefreshScore;
+	}
+
+	prExtendCanvasForRecording {
+		|now|
+		var chunks, needed, shortfall;
+		if (now.isNil, { ^this });
+		needed = (now + prRecordingLookaheadBeats).ceil.asInteger;
+		if (needed <= prBeatCount, { ^this });
+		shortfall = needed - prBeatCount;
+		chunks = (shortfall / prRecordingGrowBeats).ceil.asInteger;
+		this.prEnsureBeats(prBeatCount + (chunks * prRecordingGrowBeats));
 	}
 
 	prFillForNote {
@@ -652,6 +652,37 @@ PianoRoll : SCViewHolder {
 				this.prApplyNoteEdits;
 				this.prUpdateLoopControls;
 			});
+		});
+	}
+
+	prInstallChoice {
+		|node, origin, parent|
+		var choice;
+		choice = PianoRollChoice(origin, origin + node[\duration]);
+		node[\options].do({
+			|optionNode|
+			var option;
+			option = PianoRollOption();
+			choice.addOption(option);
+			this.prInstallStructure(optionNode, origin, option);
+		});
+		choice.showingIndex_(0);
+		parent.addChoice(choice);
+	}
+
+	prInstallStructure {
+		|node, origin, option|
+		if (node[\kind] == \choice, {
+			this.prInstallChoice(node, origin, option);
+			^this;
+		});
+		node[\notes].do({
+			|spec|
+			this.prPlaceLoadedNote(spec, origin, option);
+		});
+		node[\children].do({
+			|child|
+			this.prInstallChoice(child[\choice], origin + child[\at], option);
 		});
 	}
 
@@ -720,6 +751,78 @@ PianoRoll : SCViewHolder {
 		view.borderWidth_(2);
 	}
 
+	prPlaceLoadedNote {
+		|note, margin, option|
+		var pianoRollNote, start, stop;
+		start = note[\startTime] + margin;
+		stop = note[\stopTime] + margin;
+		pianoRollNote = PianoRollNote(start, note[\noteNumber], note[\velocity],
+			viewFunc: prDrawNote,
+			selectFunc: prNoteSelectFunc,
+			deselectFunc: prNoteDeselectFunc,
+			paintFunc: { |view| this.prPaintNote(pianoRollNote, view) },
+			moveFunc: { |view, startTime, stopTime| view.bounds_(Rect(startTime * prNoteViewScale[\horizontal], view.bounds.top, (stopTime - startTime) * prNoteViewScale[\horizontal], view.bounds.height)) },
+			deleteFunc: prNoteDeleteFunc,
+			insertFunc: { |inserted| this.prInsertNote(inserted) }
+		);
+		pianoRollNote.assignPart(note[\partNumber]);
+		pianoRollNote.event[\amp] = note[\amp];
+		pianoRollNote.event[\legato] = note[\legato];
+		if (note[\eventKeys].notNil, {
+			note[\eventKeys].keysValuesDo({
+				|key, value|
+				pianoRollNote.event[key] = value;
+			});
+		});
+		pianoRollNote.stop(stop.asFloat);
+		option = option ? prChoiceTree.root;
+		option.addNote(pianoRollNote);
+		pianoRollNote.insert;
+		^pianoRollNote;
+	}
+
+	prRefreshChoiceMenus {
+		var rows;
+		if (prTimeline.isNil, { ^this });
+		rows = prChoiceTree.visibleRows.collect({
+			|row|
+			row.collect({
+				|choice|
+				(
+					startBeat: choice.start,
+					endBeat: choice.end,
+					count: choice.options.size,
+					index: choice.showingIndex,
+					action: {
+						|index|
+						choice.showingIndex_(index);
+						AppClock.sched(0, { this.prRefreshScore; nil });
+					}
+				)
+			})
+		});
+		prTimeline.choiceRows_(rows);
+	}
+
+	prRefreshScore {
+		var visible;
+		prChoiceTree.allNotes.do({
+			|note|
+			if (prRecordedNotes.includes(note).not, {
+				prRecordedNotes = prRecordedNotes.add(note);
+			});
+			note.insert;
+		});
+		visible = this.prVisibleNotes;
+		prRecordedNotes.do({
+			|note|
+			note.shown_(visible.includes(note));
+		});
+		prRealTimePlayer.sequence_(visible.collect({ |note| note.playableNote }));
+		this.prRefreshChoiceMenus;
+		this.prRefreshSidebar;
+	}
+
 	prRefreshSidebar {
 		var loopLength, note, selected;
 		if (prSidebar.notNil, {
@@ -734,6 +837,28 @@ PianoRoll : SCViewHolder {
 		^prRecordedNotes.select({|note| note.isSelected});
 	}
 
+	prStructureEnd {
+		|node, origin|
+		var latest;
+		latest = origin;
+		if (node[\kind] == \choice, {
+			node[\options].do({
+				|optionNode|
+				latest = max(latest, this.prStructureEnd(optionNode, origin));
+			});
+			^latest;
+		});
+		node[\notes].do({
+			|note|
+			latest = max(latest, origin + note[\stopTime]);
+		});
+		node[\children].do({
+			|child|
+			latest = max(latest, this.prStructureEnd(child[\choice], origin + child[\at]));
+		});
+		^latest;
+	}
+
 	prUpdateLoopControls {
 		var show;
 		if (prPlayLoopButton.isNil, { ^this });
@@ -741,6 +866,10 @@ PianoRoll : SCViewHolder {
 		prPlayLoopButton.visible_(show);
 		prSyncLabel.visible_(show);
 		prSyncMenu.visible_(show);
+	}
+
+	prVisibleNotes {
+		^prChoiceTree.visibleNotes;
 	}
 
 	receiveRecordingMidi {
@@ -775,6 +904,12 @@ PianoRoll : SCViewHolder {
 				this.prExecuteCommand(AddCommand.new, (note: pianoRollNote));
 			});
 		});
+	}
+
+	redo {
+		prUndoHistory.redo;
+		prChoiceTree.rehomeVisible;
+		this.prRefreshScore;
 	}
 
 	selectedNotes {
@@ -872,141 +1007,6 @@ PianoRoll : SCViewHolder {
 
 	undo {
 		prUndoHistory.undo;
-		prChoiceTree.rehomeVisible;
-		this.prRefreshScore;
-	}
-
-	prInstallChoice {
-		|node, origin, parent|
-		var choice;
-		choice = PianoRollChoice(origin, origin + node[\duration]);
-		node[\options].do({
-			|optionNode|
-			var option;
-			option = PianoRollOption();
-			choice.addOption(option);
-			this.prInstallStructure(optionNode, origin, option);
-		});
-		choice.showingIndex_(0);
-		parent.addChoice(choice);
-	}
-
-	prInstallStructure {
-		|node, origin, option|
-		if (node[\kind] == \choice, {
-			this.prInstallChoice(node, origin, option);
-			^this;
-		});
-		node[\notes].do({
-			|spec|
-			this.prPlaceLoadedNote(spec, origin, option);
-		});
-		node[\children].do({
-			|child|
-			this.prInstallChoice(child[\choice], origin + child[\at], option);
-		});
-	}
-
-	prPlaceLoadedNote {
-		|note, margin, option|
-		var pianoRollNote, start, stop;
-		start = note[\startTime] + margin;
-		stop = note[\stopTime] + margin;
-		pianoRollNote = PianoRollNote(start, note[\noteNumber], note[\velocity],
-			viewFunc: prDrawNote,
-			selectFunc: prNoteSelectFunc,
-			deselectFunc: prNoteDeselectFunc,
-			paintFunc: { |view| this.prPaintNote(pianoRollNote, view) },
-			moveFunc: { |view, startTime, stopTime| view.bounds_(Rect(startTime * prNoteViewScale[\horizontal], view.bounds.top, (stopTime - startTime) * prNoteViewScale[\horizontal], view.bounds.height)) },
-			deleteFunc: prNoteDeleteFunc,
-			insertFunc: { |inserted| this.prInsertNote(inserted) }
-		);
-		pianoRollNote.assignPart(note[\partNumber]);
-		pianoRollNote.event[\amp] = note[\amp];
-		pianoRollNote.event[\legato] = note[\legato];
-		if (note[\eventKeys].notNil, {
-			note[\eventKeys].keysValuesDo({
-				|key, value|
-				pianoRollNote.event[key] = value;
-			});
-		});
-		pianoRollNote.stop(stop.asFloat);
-		option = option ? prChoiceTree.root;
-		option.addNote(pianoRollNote);
-		pianoRollNote.insert;
-		^pianoRollNote;
-	}
-
-	prRefreshChoiceMenus {
-		var rows;
-		if (prTimeline.isNil, { ^this });
-		rows = prChoiceTree.visibleRows.collect({
-			|row|
-			row.collect({
-				|choice|
-				(
-					startBeat: choice.start,
-					endBeat: choice.end,
-					count: choice.options.size,
-					index: choice.showingIndex,
-					action: {
-						|index|
-						choice.showingIndex_(index);
-						AppClock.sched(0, { this.prRefreshScore; nil });
-					}
-				)
-			})
-		});
-		prTimeline.choiceRows_(rows);
-	}
-
-	prRefreshScore {
-		var visible;
-		prChoiceTree.allNotes.do({
-			|note|
-			if (prRecordedNotes.includes(note).not, {
-				prRecordedNotes = prRecordedNotes.add(note);
-			});
-			note.insert;
-		});
-		visible = this.prVisibleNotes;
-		prRecordedNotes.do({
-			|note|
-			note.shown_(visible.includes(note));
-		});
-		prRealTimePlayer.sequence_(visible.collect({ |note| note.playableNote }));
-		this.prRefreshChoiceMenus;
-		this.prRefreshSidebar;
-	}
-
-	prStructureEnd {
-		|node, origin|
-		var latest;
-		latest = origin;
-		if (node[\kind] == \choice, {
-			node[\options].do({
-				|optionNode|
-				latest = max(latest, this.prStructureEnd(optionNode, origin));
-			});
-			^latest;
-		});
-		node[\notes].do({
-			|note|
-			latest = max(latest, origin + note[\stopTime]);
-		});
-		node[\children].do({
-			|child|
-			latest = max(latest, this.prStructureEnd(child[\choice], origin + child[\at]));
-		});
-		^latest;
-	}
-
-	prVisibleNotes {
-		^prChoiceTree.visibleNotes;
-	}
-
-	redo {
-		prUndoHistory.redo;
 		prChoiceTree.rehomeVisible;
 		this.prRefreshScore;
 	}
