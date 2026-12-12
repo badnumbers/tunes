@@ -74,4 +74,4 @@ The stored selection's start beat, or CODE::nil:: when there is no selection.
 RETURNS::
 A LINK::Classes/Number::, or CODE::nil::.
 
-PRIVATE:: init, prApplySelectionBeats, prBeatRange, prClampedX, prLayoutChoices, prPlaceSelectionBand, prRebuildTicks, prSnapToBeat, prStripTop
+PRIVATE:: init, prApplySelectionBeats, prBeatRange, prClampedX, prExtendWidth, prLayoutChoices, prPlaceSelectionBand, prRebuildTicks, prSnapToBeat, prStripTop

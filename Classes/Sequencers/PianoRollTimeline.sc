@@ -160,6 +160,21 @@ PianoRollTimeline : SCViewHolder {
 		prSelectionView.visible_(true);
 	}
 
+	prExtendWidth {
+		|width|
+		var fromTick, stripTop, toTick;
+		fromTick = (this.view.bounds.width / prHorizontalScale).asInteger;
+		this.view.bounds = Rect(this.view.bounds.left, this.view.bounds.top, width, this.view.bounds.height);
+		toTick = (width / prHorizontalScale).asInteger;
+		if (toTick > fromTick, {
+			stripTop = this.prStripTop;
+			(fromTick .. (toTick - 1)).do({
+				|index|
+				View(this.view, Rect(index * prHorizontalScale, stripTop, 1, 20)).background_(prTickColour).acceptsMouse_(false);
+			});
+		});
+	}
+
 	prRebuildTicks {
 		var stripTop;
 		stripTop = this.prStripTop;

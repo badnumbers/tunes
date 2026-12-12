@@ -1,6 +1,8 @@
 PianoRoll : SCViewHolder {
 	var prAbsoluteStartTime;
-	var prBeatCount = 130;
+	var prBeatCount = 64;
+	var prRecordingGrowBeats = 4;
+	var prRecordingLookaheadBeats = 4;
 	var prBeatLineViews;
 	var prActiveModifierKeys=0;
 	var prBackgroundView;
@@ -254,7 +256,7 @@ PianoRoll : SCViewHolder {
 
 		prNoteViewScale = Dictionary.with(*[\horizontal -> 40, \vertical -> 10]);
 		prPianoRollHeight = (128 + 10) * prNoteViewScale[\vertical];
-		prPianoRollWidth = (130) * prNoteViewScale[\horizontal];
+		prPianoRollWidth = prBeatCount * prNoteViewScale[\horizontal];
 
 		if (prDevMode == false,{
 			Setup.midi;
@@ -600,7 +602,18 @@ PianoRoll : SCViewHolder {
 		prBeatCount = needed;
 		prPianoRollWidth = prBeatCount * scale;
 		prBackgroundView.bounds = Rect(0, 0, prPianoRollWidth, prPianoRollHeight);
-		prTimeline.horizontalScale_(scale, prPianoRollWidth - 4);
+		prTimeline.prExtendWidth(prPianoRollWidth - 4);
+	}
+
+	prExtendCanvasForRecording {
+		|now|
+		var chunks, needed, shortfall;
+		if (now.isNil, { ^this });
+		needed = (now + prRecordingLookaheadBeats).ceil.asInteger;
+		if (needed <= prBeatCount, { ^this });
+		shortfall = needed - prBeatCount;
+		chunks = (shortfall / prRecordingGrowBeats).ceil.asInteger;
+		this.prEnsureBeats(prBeatCount + (chunks * prRecordingGrowBeats));
 	}
 
 	prExecuteCommand {
@@ -737,6 +750,7 @@ PianoRoll : SCViewHolder {
 			^this;
 		});
 		now = prRecordingNow.value;
+		this.prExtendCanvasForRecording(now);
 		if (msgType == \noteOn, {
 			pianoRollNote = PianoRollNote(now, noteNumber, velocity,
 				viewFunc: prDrawNote,
@@ -777,6 +791,19 @@ PianoRoll : SCViewHolder {
 		prRecordingClock = acquired.clock;
 		absoluteStartTime = prRecordingClock.beats.floor;
 		prRecordingNow = { (prRecordingClock.beats - (Server.default.latency * prRecordingClock.tempo)) - absoluteStartTime };
+		prRecordingClock.sched(0, {
+			var now;
+			if (prIsRecording.not or: { prRecordingNow.isNil }, {
+				nil
+			}, {
+				now = prRecordingNow.value;
+				AppClock.sched(0.0, {
+					this.prExtendCanvasForRecording(now);
+					nil
+				});
+				0.25
+			});
+		});
 
 		if (prDevMode.not, {
 			Setup.server;
@@ -794,6 +821,9 @@ PianoRoll : SCViewHolder {
 	stopRecording {
 		var startTime = inf, stopTime = 0;
 		if (prIsRecording.not, { ^this });
+		if (prRecordingNow.notNil, {
+			this.prExtendCanvasForRecording(prRecordingNow.value);
+		});
 		prOpenNotes = Array.new;
 		prIsRecording = false;
 		this.changed(\isRecording, prIsRecording);
