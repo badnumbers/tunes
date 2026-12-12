@@ -1,9 +1,13 @@
 FxBankSynth {
+	var prActiveOutputIds;
+	var prChainChangeFunc;
 	var prChainLayout;
 	var prChainOn = false;
 	var prEffects;
+	var prId;
 	var prInputNdefId;
 	var prInputSource;
+	var prIsMaster = false;
 	var prNextEffectNumber = 0;
 	var prOutputNdefId;
 	var prSetupHardwareSynth;
@@ -12,14 +16,16 @@ FxBankSynth {
 	var prTempo;
 
 	applyChain {
-		var chain, idle;
+		var chain, idle, monitorOutput;
 		chain = if (prChainOn, {
 			[prInputNdefId] ++ this.prSelectedEffects.collect({ |effect| effect.ndefId }) ++ [prOutputNdefId]
 		}, {
 			[]
 		});
+		// Hardware chains never monitor. The master output is the only soundcard monitor, and only while a hardware chain is feeding it.
+		monitorOutput = prIsMaster && { prActiveOutputIds.size > 0 };
 		idle = this.prAllNdefIds.reject({ |ndefId| chain.includes(ndefId) });
-		if (chain.includes(prOutputNdefId).not && { Ndef(prOutputNdefId).isMonitoring }, {
+		if (monitorOutput.not && { Ndef(prOutputNdefId).isMonitoring }, {
 			Ndef(prOutputNdefId).stop(0.02);
 		});
 		// A stopped proxy must not keep a proxy in \in: defining a source wakes every proxy its node map points at.
@@ -41,27 +47,32 @@ FxBankSynth {
 				this.prStartNdef(ndefId);
 			});
 		});
-		if (prChainOn && { Ndef(prOutputNdefId).isMonitoring.not }, {
+		if (monitorOutput && { Ndef(prOutputNdefId).isMonitoring.not }, {
 			Ndef(prOutputNdefId).play(fadeTime: 0.02);
 		});
 	}
 
 	init {
 		|synthConfig,uiContainer|
+		var channels;
 		prEffects = [];
 		prSlots = IdentityDictionary.new;
 		prSynthConfig = synthConfig;
-		prInputNdefId = format("%_in",prSynthConfig.id).asSymbol;
-		prOutputNdefId = format("%_out",prSynthConfig.id).asSymbol;
+		prId = prSynthConfig.id;
+		prIsMaster = false;
+		prActiveOutputIds = [];
+		prInputNdefId = format("%_in",prId).asSymbol;
+		prOutputNdefId = format("%_out",prId).asSymbol;
 		Ndef(prInputNdefId).fadeTime = 0.02;
 		Ndef(prOutputNdefId).fadeTime = 0.02;
-		if (prSynthConfig.inputBusChannels.size == 1, {
+		channels = prSynthConfig.inputBusChannels.copy;
+		if (channels.size == 1, {
 			prInputSource = {
-				SoundIn.ar(prSynthConfig.inputBusChannels[0]) ! 2;
+				SoundIn.ar(channels[0]) ! 2;
 			};
 		},{
 			prInputSource = {
-				SoundIn.ar(prSynthConfig.inputBusChannels);
+				SoundIn.ar(channels);
 			};
 		});
 
@@ -83,7 +94,14 @@ FxBankSynth {
 				CheckBox().action_({
 					|checkBox|
 					prChainOn = checkBox.value;
-					this.applyChain;
+					// Remove this output from the master sum before freeing the chain. Add it only after the chain is running.
+					if (prChainOn, {
+						this.applyChain;
+						if (prChainChangeFunc.notNil, { prChainChangeFunc.value });
+					}, {
+						if (prChainChangeFunc.notNil, { prChainChangeFunc.value });
+						this.applyChain;
+					});
 				}),
 				channelLabelFunc.value("MIDI", prSynthConfig.midiChannels.collect({ |channel| channel + 1 }).join(", ")),
 				channelLabelFunc.value("Audio", prSynthConfig.inputBusChannels.join(", "))
@@ -97,17 +115,7 @@ FxBankSynth {
 			});
 			headerLayout.add(nil, stretch: 1);
 
-			uiContainer.add(
-				View().background_(palette.colour2).layout_(VLayout(
-					// Header section
-					View().minHeight_(120).maxHeight_(120).background_(palette.colour4).layout_(headerLayout),
-					//Effects section
-					ScrollView().background_(palette.colour1).canvas_(
-						View().background_(palette.colour2).layout_(
-							prChainLayout = VLayout().spacing_(5)
-						)
-					)
-				).margins_(0).spacing_(0)));
+			this.prAddPage(uiContainer, headerLayout);
 
 			if (prSynthConfig.logoImage.isKindOf(Image),{
 				logoView.drawFunc_({
@@ -116,9 +124,6 @@ FxBankSynth {
 			},{
 				StaticText(logoView, Rect(0,60,210,20)).string_(prSynthConfig.id).stringColor_(palette.extreme1).align_(\center);
 			});
-
-			prChainLayout.add(this.prMakeInsertStrip({ prEffects.size }));
-			prChainLayout.add(nil,1);
 		};
 
 		prSetupHardwareSynth.value(uiContainer);
@@ -135,7 +140,7 @@ FxBankSynth {
 		if ((index < 0) || (index > prEffects.size), {
 			Error(format("The index parameter provided to FxBankSynth.insertEffect must be between 0 and %. The value % was provided.", prEffects.size, index)).throw;
 		});
-		effect = effectType.new(this, format("%_%_%", prSynthConfig.id, effectType.name, prNextEffectNumber).asSymbol);
+		effect = effectType.new(this, format("%_%_%", prId, effectType.name, prNextEffectNumber).asSymbol);
 		prNextEffectNumber = prNextEffectNumber + 1;
 		if (prTempo.notNil, {
 			effect.tempo_(prTempo);
@@ -145,6 +150,12 @@ FxBankSynth {
 		prSlots.put(effect, slot);
 		prChainLayout.insert(slot, index);
 		this.applyChain;
+	}
+
+	*master {
+		|uiContainer|
+		Validator.validateMethodParameterType(uiContainer,StackLayout,"uiContainer","FxBankSynth","master");
+		^super.new.prInitMaster(uiContainer);
 	}
 
 	moveEffect {
@@ -175,6 +186,24 @@ FxBankSynth {
 		^super.new.init(synthConfig,uiContainer);
 	}
 
+	prAddPage {
+		|uiContainer, headerLayout|
+		var palette;
+		palette = GuiPalette.default;
+		uiContainer.add(
+			View().background_(palette.colour2).layout_(VLayout(
+				View().minHeight_(120).maxHeight_(120).background_(palette.colour4).layout_(headerLayout),
+				ScrollView().background_(palette.colour1).canvas_(
+					View().background_(palette.colour2).layout_(
+						prChainLayout = VLayout().spacing_(5)
+					)
+				)
+			).margins_(0).spacing_(0))
+		);
+		prChainLayout.add(this.prMakeInsertStrip({ prEffects.size }));
+		prChainLayout.add(nil,1);
+	}
+
 	prAllNdefIds {
 		^([prInputNdefId] ++ prEffects.collect({ |effect| effect.ndefId }) ++ [prOutputNdefId]);
 	}
@@ -182,6 +211,35 @@ FxBankSynth {
 	prEffectWithNdefId {
 		|ndefId|
 		^prEffects.detect({ |effect| effect.ndefId === ndefId });
+	}
+
+	prInitMaster {
+		|uiContainer|
+		var headerLayout, logoView;
+		prEffects = [];
+		prSlots = IdentityDictionary.new;
+		prId = \master;
+		prIsMaster = true;
+		prChainOn = true;
+		prActiveOutputIds = [];
+		prInputNdefId = format("%_in",prId).asSymbol;
+		prOutputNdefId = format("%_out",prId).asSymbol;
+		Ndef(prInputNdefId).fadeTime = 0.02;
+		Ndef(prOutputNdefId).fadeTime = 0.02;
+		prInputSource = this.prMixSource;
+		logoView = View().background_(Color.black).minSize_(170@120).maxSize_(170@120).layout_(VLayout(
+			[nil, stretch: 1],
+			StaticText().string_("Master").stringColor_(Color.white).align_(\center).minHeight_(20).maxHeight_(20),
+			[nil, stretch: 1]
+		).margins_(0));
+		headerLayout = HLayout(logoView);
+		headerLayout.add(nil, stretch: 1);
+		this.prAddPage(uiContainer, headerLayout);
+		this.applyChain;
+	}
+
+	prIsChainOn {
+		^prChainOn;
 	}
 
 	prMakeInsertStrip {
@@ -229,6 +287,33 @@ FxBankSynth {
 		);
 	}
 
+	prMixSource {
+		var ndefIds;
+		ndefIds = prActiveOutputIds.copy;
+		if (ndefIds.size == 0, {
+			^{ Silent.ar ! 2 };
+		});
+		^{
+			var mix;
+			mix = Silent.ar ! 2;
+			ndefIds.do({
+				|ndefId|
+				mix = mix + Ndef.ar(ndefId, 2);
+			});
+			mix
+		};
+	}
+
+	prOnChainChange_ {
+		|func|
+		Validator.validateMethodParameterType(func,Function,"func","FxBankSynth","prOnChainChange_");
+		prChainChangeFunc = func;
+	}
+
+	prOutputId {
+		^prOutputNdefId;
+	}
+
 	prPopUpEffectMenu {
 		|gap|
 		Menu(*FxBankEffect.menuEffects.collect({
@@ -239,6 +324,21 @@ FxBankSynth {
 
 	prSelectedEffects {
 		^prEffects.select({ |effect| effect.isSelected });
+	}
+
+	prSetSources {
+		|ndefIds|
+		Validator.validateMethodParameterType(ndefIds,Array,"ndefIds","FxBankSynth","prSetSources");
+		ndefIds.do({
+			|ndefId|
+			Validator.validateMethodParameterType(ndefId,Symbol,"ndefIds","FxBankSynth","prSetSources");
+		});
+		prActiveOutputIds = ndefIds;
+		prInputSource = this.prMixSource;
+		if (Ndef(prInputNdefId).isPlaying, {
+			Ndef(prInputNdefId, prInputSource);
+		});
+		this.applyChain;
 	}
 
 	prStartNdef {

@@ -1,6 +1,7 @@
 SynthDesk : SCViewHolder {
 	var prBuildDesk;
 	var prFxBankSynths;
+	var prMaster;
 	var prSetupHardwareSynth;
 
 	init {
@@ -21,6 +22,7 @@ SynthDesk : SCViewHolder {
 				|synthConfig,index|
 				prSetupHardwareSynth.value(synthConfig,index,synthsStackContainer);
 			});
+			carouselviews = carouselviews.add(this.prMakeMasterTile(carouselviews.size, synthsStackContainer));
 
 			this.view = View().background_(palette.colour1).layout_(HLayout(
 				View().layout_(synthsStackContainer),
@@ -58,6 +60,7 @@ SynthDesk : SCViewHolder {
 			});
 
 			fxBankSynth = FxBankSynth(synthConfig, synthsStackContainer);
+			fxBankSynth.prOnChainChange_({ this.prUpdateMasterMix });
 			prFxBankSynths = prFxBankSynths.add(fxBankSynth);
 
 			tile;
@@ -70,6 +73,39 @@ SynthDesk : SCViewHolder {
 		^super.new.init;
 	}
 
+	prMakeMasterTile {
+		|index, synthsStackContainer|
+		var label, tile;
+		prMaster = FxBankSynth.master(synthsStackContainer);
+		tile = UserView().background_(Color.black).minHeight_(135).maxHeight_(135);
+		label = StaticText().string_("Master").stringColor_(Color.white).align_(\center).minHeight_(20).maxHeight_(20).background_(Color.black).acceptsMouse_(false);
+		tile.layout_(VLayout(
+			[nil, stretch: 1],
+			label,
+			[nil, stretch: 1]
+		).margins_(0));
+		tile.mouseEnterAction_({
+			tile.background_(Color.white);
+			label.stringColor_(Color.black);
+			label.background_(Color.white);
+		});
+		tile.mouseLeaveAction_({
+			tile.background_(Color.black);
+			label.stringColor_(Color.white);
+			label.background_(Color.black);
+		});
+		tile.mouseUpAction_({
+			synthsStackContainer.index_(index);
+		});
+		^tile;
+	}
+
+	prUpdateMasterMix {
+		var ndefIds;
+		ndefIds = prFxBankSynths.select({ |fxBankSynth| fxBankSynth.prIsChainOn }).collect({ |fxBankSynth| fxBankSynth.prOutputId });
+		prMaster.prSetSources(ndefIds);
+	}
+
 	tempo_ {
 		|newTempo|
 		Validator.validateMethodParameterType(newTempo, SimpleNumber, "newTempo", "SynthDesk", "tempo_");
@@ -80,5 +116,6 @@ SynthDesk : SCViewHolder {
 			|fxBankSynth|
 			fxBankSynth.tempo_(newTempo);
 		});
+		prMaster.tempo_(newTempo);
 	}
 }

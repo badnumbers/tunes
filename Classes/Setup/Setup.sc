@@ -30,6 +30,17 @@ Setup {
 		});
 		server.options.numInputBusChannels_(numInputBusChannels);
 		server.options.numOutputBusChannels_(numOutputBusChannels);
+		// The allocator is created with the default 2 inputs, and booting does not rebuild it.
+		// Private buses then start at bus 4 and sit on the soundcard inputs. The second stereo
+		// bus is buses 6 and 7, which are input channels 4 and 5.
+		if (server.audioBusAllocator.notNil && {
+			server.audioBusAllocator.addrOffset < server.options.firstPrivateBus
+		}, {
+			(server.audioBusAllocator.addrOffset .. (server.options.firstPrivateBus - 1)).do({
+				|busIndex|
+				server.audioBusAllocator.reserve(busIndex, 1, false);
+			});
+		});
 		if (condition.isMemberOf(Condition), {
 			server.bootSync(condition);
 		}, {

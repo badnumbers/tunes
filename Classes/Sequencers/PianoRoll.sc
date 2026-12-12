@@ -74,8 +74,8 @@ PianoRoll : SCViewHolder {
 		var scrollWheel;
 		var selectionMoved = false;
 		var selectionView;
-		var zoomIndex = 1;
-		var zoomLevels = [20, 40, 80, 160];
+		var zoomIndex = 3;
+		var zoomLevels = [5, 10, 20, 40, 80, 160];
 		var pianoRollHeight,pianoRollWidth;
 
 		prDevMode = devMode;

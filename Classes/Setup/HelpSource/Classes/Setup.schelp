@@ -21,7 +21,7 @@ RETURNS::
 A LINK::Classes/MIDIOut::, or a LINK::Classes/SetupTestMidiOut:: when CODE::testMode:: is CODE::true::.
 
 METHOD:: server
-If CODE::Server.default:: is already a running server, frees all nodes. If CODE::Server.default:: is not a running server, it boots it with the number of input and output bus channels as specified in LINK::Classes/Config#*server::.
+Sets the input and output channel counts on CODE::Server.default:: from LINK::Classes/Config#*server::, then boots the server if it is not already running. Private audio buses are reserved so they start after the soundcard inputs. An effects chain then cannot play a hardware input in place of its own output.
 
 NOTE::
 If the STRONG::Configuration File:: is missing or does not contain a valid STRONG::Server:: section, then the CODE::Server:: will be booted with the default of 2 input and output bus channels.
