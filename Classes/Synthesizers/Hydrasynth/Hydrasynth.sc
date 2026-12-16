@@ -9,4 +9,12 @@ Hydrasynth : Synthesizer {
 		Validator.validateMethodParameterType(id, Symbol, "id", "Hydrasynth", "init");
 		super.init(id,nil,nil,nil);
 	}
+
+	programChange {
+		|bankNumber, programNumber|
+		Validator.validateMethodParameterType(bankNumber, Integer, "bankNumber", "Hydrasynth", "programChange");
+		Validator.validateMethodParameterType(programNumber, Integer, "programNumber", "Hydrasynth", "programChange");
+		midiout.control(midiChannel,32,bankNumber-1);
+		midiout.program(midiChannel, programNumber-1);
+	}
 }
