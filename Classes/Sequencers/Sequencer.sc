@@ -36,6 +36,9 @@ Sequencer {
 			prPlaybackClock.beats_(0);
 		});
 		prHolders.add(holder);
+		if (isTransportStart, {
+			Metronome.clockStarted(prPlaybackClock);
+		});
 		^(clock: prPlaybackClock, isTransportStart: isTransportStart);
 	}
 
@@ -300,6 +303,7 @@ Sequencer {
 		if (prHolders.isEmpty && { prPlaybackClock.notNil }, {
 			clock = prPlaybackClock;
 			prPlaybackClock = nil;
+			Metronome.clockStopped(clock);
 			{ if (clock.isRunning, { clock.stop }); nil }.defer;
 		});
 	}

@@ -4,7 +4,7 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/Document, Classes/PianoRoll, Classes/SequencerGui, Classes/WriteCommand, Classes/PatternText
 
 DESCRIPTION::
-TELETYPE::SequencerDocument:: composes a LINK::Classes/Document:: and is the place that knows how sequencer source is laid out: how to find MIDI parts and CODE::Seq().compose:: calls, where to write new pattern text, and where to write the arranger's CODE::Seq().arrange:: call.
+TELETYPE::SequencerDocument:: composes a LINK::Classes/Document:: and is the place that knows how sequencer source is laid out: how to find MIDI parts and CODE::Seq().compose:: calls, where to write new pattern text, and where to write the arranger's CODE::Seq().arrange:: call. Pattern text is written into labelled sections. The section order is setup, note patterns, composed patterns, then fx.
 
 LINK::Classes/PianoRoll::, LINK::Classes/SequencerGui::, and LINK::Classes/WriteCommand:: talk to this class rather than to LINK::Classes/Document:: directly. Callers of LINK::#-insertPattern:: do not choose the insertion point; TELETYPE::SequencerDocument:: owns that policy.
 
@@ -22,7 +22,7 @@ A new TELETYPE::SequencerDocument:: instance.
 INSTANCEMETHODS::
 
 METHOD:: insertPattern
-Inserts pattern source into the composed LINK::Classes/Document::. The insertion location is chosen by TELETYPE::SequencerDocument::; callers do not specify it.
+Writes pattern source into the CODE::note patterns:: section. Callers do not choose the location. The section is created when it is missing: after the setup section when that section exists, otherwise before the composed patterns section when that section exists, otherwise at the end of the file. Neighbouring sections are separated by one blank line. A section begins with the line CODE::( // note patterns::. When CODE::string:: contains a CODE::Seq().addMidiSequence:: or CODE::Seq().compose:: call, the later call with that same id inside the section is replaced. Otherwise CODE::string:: is appended at the end of the section, with one newline after the previous statement. A call outside the section is left where it is.
 
 ARGUMENT:: string
 The pattern source text to insert.
@@ -48,4 +48,4 @@ A LINK::Classes/Dictionary:: of LINK::Classes/Symbol:: to LINK::Classes/Point::.
 RETURNS::
 This instance.
 
-PRIVATE:: init, prArrangeCall, prArrangeCallRange, prArrangeTrailer, prCallMatches, prEndOfCall, prIndexForInsert, prIsIdentChar, prIsWhitespace, prPatternCallRange, prPatternNotFoundWarning, prReadSymbol, prReplaceRange, prSymbolText, prTextWithChipOrigins
+PRIVATE:: init, prAdjacentSectionName, prArrangeCall, prArrangeCallRange, prArrangeTrailer, prCallMatches, prEndOfCall, prEndsHeader, prIsIdentChar, prIsWhitespace, prLastPatternRangeIn, prMatchingClose, prPatternCallRange, prPatternId, prPatternNotFoundWarning, prReadSymbol, prReplaceRange, prSectionBodyStart, prSectionOpen, prSectionRange, prSymbolText, prTextAppendingInSection, prTextInsertingSectionAfter, prTextInsertingSectionBefore, prTextWithChipOrigins, prTextWithNewSection, prTextWithPattern, prTrimTrailingWhitespace

@@ -8,7 +8,7 @@ TELETYPE::SynthDesk:: is a LINK::Classes/SCViewHolder:: that routes hardware syn
 
 The carousel lists each hardware synth, then a Master tile: black, with the word Master in white. A hardware synth's page has a chain checkbox, off by default. While that checkbox is on, its effects run and its output is summed into the master bus. The master bus is always on and is the only signal played to the soundcard outputs. Its page has the same effect inserts and no chain checkbox. With no master effects, the sum is passed through. Effects added there process that sum. Each effect has its own enable checkbox.
 
-Constructing TELETYPE::SynthDesk:: calls LINK::Classes/Setup#*server:: so the LINK::Classes/Server:: is started.
+Constructing TELETYPE::SynthDesk:: calls LINK::Classes/Setup#*server:: so the LINK::Classes/Server:: is started. Chains are allocated only after that boot has finished, so their buses are not taken from the allocator that boot then replaces.
 
 CLASSMETHODS::
 

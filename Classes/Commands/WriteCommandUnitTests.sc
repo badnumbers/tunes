@@ -91,7 +91,7 @@ WriteCommandUnitTests : BNUnitTest {
 		this.assertEquals(
 			document.lastInserted,
 			format(
-				"(\nSeq().addMidiSequence(\\verse,%,Pbind(\n    \\midinote, Pseq([60,[67,64,60]]),\n    \\amp, Pseq([1,[1,0.5,0]]),\n    \\dur, 1,\n    \\legato, Pseq([0.5,[1,0.5,0.2]])\n));\n)",
+				"Seq().addMidiSequence(\\verse,%,Pbind(\n    \\midinote, Pseq([60,[67,64,60]]),\n    \\amp, Pseq([1,[1,0.5,0]]),\n    \\dur, 1,\n    \\legato, Pseq([0.5,[1,0.5,0.2]])\n));",
 				"\\" ++ config.id.asString
 			)
 		);
@@ -113,7 +113,7 @@ WriteCommandUnitTests : BNUnitTest {
 		this.assertEquals(
 			document.lastInserted,
 			format(
-				"(\nSeq().addMidiSequence(\\verse,%,Ppar([\n\tPbind(\n\t\t\\midinote, Pseq([60,64]),\n\t\t\\amp, 1,\n\t\t\\dur, Pseq([1,3]),\n\t\t\\legato, Pseq([0.5,0.33])\n\t),\n\tPbind(\n\t\t\\midinote, 72,\n\t\t\\amp, 1,\n\t\t\\dur, 4,\n\t\t\\legato, 0.25\n\t)\n])\n);\n)",
+				"Seq().addMidiSequence(\\verse,%,Ppar([\n\tPbind(\n\t\t\\midinote, Pseq([60,64]),\n\t\t\\amp, 1,\n\t\t\\dur, Pseq([1,3]),\n\t\t\\legato, Pseq([0.5,0.33])\n\t),\n\tPbind(\n\t\t\\midinote, 72,\n\t\t\\amp, 1,\n\t\t\\dur, 4,\n\t\t\\legato, 0.25\n\t)\n])\n);",
 				"\\" ++ config.id.asString
 			)
 		);
@@ -240,7 +240,7 @@ WriteCommandUnitTests : BNUnitTest {
 		this.assertEquals(
 			document.lastInserted,
 			format(
-				"(\nSeq().addMidiSequence(\\verse,%,Pbind(\n    \\midinote, Pseq([51,63,70,82]),\n    \\amp, 1,\n    \\dur, 0.5,\n    \\legato, 0.5\n));\n)",
+				"Seq().addMidiSequence(\\verse,%,Pbind(\n    \\midinote, Pseq([51,63,70,82]),\n    \\amp, 1,\n    \\dur, 0.5,\n    \\legato, 0.5\n));",
 				"\\" ++ config.id.asString
 			)
 		);

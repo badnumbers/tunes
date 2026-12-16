@@ -943,7 +943,6 @@ PianoRoll : SCViewHolder {
 		if (prDevMode.not, {
 			Setup.server;
 		});
-		Metronome.play(prRecordingClock);
 		this.changed(\isRecording, prIsRecording);
 		this.prUpdateLoopControls;
 	}
@@ -962,7 +961,6 @@ PianoRoll : SCViewHolder {
 		prOpenNotes = Array.new;
 		prIsRecording = false;
 		this.changed(\isRecording, prIsRecording);
-		Metronome.stop;
 		if (prRecordedNotes.size > 0, {
 			prRecordedNotes.do({
 				|recordedNote|

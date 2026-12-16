@@ -1,60 +1,57 @@
 TITLE:: Metronome
-SUMMARY:: A simple metronome
+SUMMARY:: A click that follows a running playback clock.
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/Sequencer, Classes/PianoRoll, Classes/SequencerGui
+RELATED:: Classes/PianoRoll, Classes/Sequencer, Classes/SequencerGui, Classes/Tuner
 
 DESCRIPTION::
-This class plays short bursts of noise on each beat, and quieter bursts on the offbeats. LINK::#*play:: uses the clock it is given, or LINK::Classes/TempoClock#*default:: when none is passed. Recording passes the sequencer's shared playback clock so the click stays on that clock's beats.
+TELETYPE::Metronome:: plays short bursts of noise on each beat, and quieter bursts on the offbeats. LINK::Classes/SequencerGui:: provides the volume knob on its Settings page. Volume CODE::0:: switches the metronome off. Any volume above CODE::0:: switches it on and sets the level. The same volume is shared by every sequencer window. The default is CODE::0::.
+
+The click follows a sequencer playback clock that is already running: arrangement playback, piano-roll playback, and recording. Switching the metronome on leaves that transport where it is. When every registered playback clock has stopped, the click stops and the volume stays where it is. LINK::Classes/Sequencer#-acquirePlaybackClock:: tells the metronome when a clock is created. LINK::Classes/Sequencer#-releasePlaybackClock:: tells it when that clock is discarded. The metronome is not a holder of the clock.
 
 NOTE::
-The metronome depends on the server running.
+The click needs the server. The first time it plays, the synthdef is sent, which can delay the first click or print a warning.
 ::
 
 CLASSMETHODS::
 
-METHOD:: isPlaying
-Whether the metronome LINK::Classes/Pdef:: is currently playing.
-
-RETURNS::
-CODE::true:: or CODE::false::.
-
-METHOD:: play
-Starts playing the metronome on the next whole beat of CODE::clock::. If the server is not running, boots it via LINK::Classes/Setup:: and starts playback when boot completes.
+METHOD:: clockStarted
+Registers a playback LINK::Classes/TempoClock:: that is already running. A stopped clock is left stopped and is not registered. When the volume is above CODE::0::, the click follows this clock. A later running clock replaces it as the one the click follows.
 
 ARGUMENT:: clock
-The LINK::Classes/TempoClock:: to play on. CODE::nil:: uses LINK::Classes/TempoClock#*default::.
+The LINK::Classes/TempoClock:: that started. A clock that is not running is ignored.
 
-NOTE::
-As this method will add the LINK::Classes/SynthDef:: TELETYPE::\metronome:: if it hasn't already, there could conceivably be a delay or some warnings to the post window while this is happening.
-::
+METHOD:: clockStopped
+Forgets a playback clock. The clock is left running if something else is still driving it. When another registered clock is still running and the volume is above CODE::0::, the click follows that clock. Otherwise the click stops. The volume is unchanged.
 
-METHOD:: stop
-Stops the metronome.
+ARGUMENT:: clock
+The LINK::Classes/TempoClock:: to forget.
 
-METHOD:: toggle
-Starts the metronome if it is not playing; otherwise stops it. See LINK::#-play:: and LINK::#-stop::.
-
-METHOD:: volume
-The metronome playback volume, between 0 and 1. The default is 0.5. Setting clips the new value to that range.
-
-ARGUMENT:: newValue
-The new volume when setting.
+METHOD:: isPlaying
+Whether the click is currently playing.
 
 RETURNS::
-The current volume.
+CODE::true:: when the volume is above CODE::0:: and the click is sounding on a running playback clock. CODE::false:: otherwise.
+
+METHOD:: volume
+The metronome volume, from CODE::0:: to CODE::1::. CODE::0:: means the metronome is off. The default is CODE::0::.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
+METHOD:: volume_
+Sets the volume. CODE::0:: switches the metronome off and stops the click. A value above CODE::0:: switches it on. If a registered playback clock is running, the click starts on that clock. If none is running, nothing plays and no clock is started. Values outside CODE::0:: to CODE::1:: are clipped.
+
+ARGUMENT:: newValue
+A LINK::Classes/SimpleNumber::.
+
+PRIVATE:: prActiveClock, prPlay, prStopClick, prSync
 
 EXAMPLES::
 
 CODE::
-// Start the server
-Setup.server;
+// Arm the metronome. A stopped or missing clock stays stopped.
+Metronome.volume_(0.4);
 
-// Play the metronome
-Metronome.play;
-
-// Make it quieter
-Metronome.volume_(0.1);
-
-// Stop it
-Metronome.stop;
+// Switch it off. A running playback clock keeps running.
+Metronome.volume_(0);
 ::

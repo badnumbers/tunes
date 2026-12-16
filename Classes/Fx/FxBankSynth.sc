@@ -1,5 +1,6 @@
 FxBankSynth {
 	var prActiveOutputIds;
+	var prAudioStarted = false;
 	var prChainChangeFunc;
 	var prChainLayout;
 	var prChainOn = false;
@@ -17,6 +18,9 @@ FxBankSynth {
 
 	applyChain {
 		var chain, idle, monitorOutput;
+		// Ndef buses must wait until Setup has reserved the soundcard buses.
+		// Allocating during boot uses the allocator that clientID_ then replaces.
+		if (prAudioStarted.not, { ^this });
 		chain = if (prChainOn, {
 			[prInputNdefId] ++ this.prSelectedEffects.collect({ |effect| effect.ndefId }) ++ [prOutputNdefId]
 		}, {
@@ -49,6 +53,10 @@ FxBankSynth {
 		});
 		if (monitorOutput && { Ndef(prOutputNdefId).isMonitoring.not }, {
 			Ndef(prOutputNdefId).play(fadeTime: 0.02);
+		});
+		// Master is created first, so it would otherwise run before the chains it reads.
+		if (prIsMaster, {
+			this.prOrderSourcesBeforeMaster;
 		});
 	}
 
@@ -235,7 +243,6 @@ FxBankSynth {
 		headerLayout = HLayout(logoView);
 		headerLayout.add(nil, stretch: 1);
 		this.prAddPage(uiContainer, headerLayout);
-		this.applyChain;
 	}
 
 	prIsChainOn {
@@ -322,6 +329,16 @@ FxBankSynth {
 		})).front;
 	}
 
+	prOrderSourcesBeforeMaster {
+		var lastId;
+		if (prActiveOutputIds.isEmpty, { ^this });
+		lastId = prActiveOutputIds.last;
+		if (Ndef(lastId).isPlaying.not or: { Ndef(prInputNdefId).isPlaying.not }, { ^this });
+		// Pull master, and its monitor, to after the last hardware output.
+		// Each chain's input group was created before its output and stays there.
+		Ndef(lastId).orderNodes(Ndef(prInputNdefId), Ndef(prOutputNdefId));
+	}
+
 	prSelectedEffects {
 		^prEffects.select({ |effect| effect.isSelected });
 	}
@@ -354,6 +371,13 @@ FxBankSynth {
 			^this;
 		});
 		this.prEffectWithNdefId(ndefId).startNdef;
+	}
+
+	prStartAudio {
+		prAudioStarted = true;
+		if (prIsMaster or: { prChainOn }, {
+			this.applyChain;
+		});
 	}
 
 	removeEffect {

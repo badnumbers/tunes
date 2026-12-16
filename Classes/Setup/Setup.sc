@@ -1,5 +1,6 @@
 Setup {
 	classvar prMidiOut;
+	classvar prSoundcardBusesReserved = 0;
 	classvar prTestMidiOut;
 	classvar prTestMode = false;
 
@@ -30,16 +31,11 @@ Setup {
 		});
 		server.options.numInputBusChannels_(numInputBusChannels);
 		server.options.numOutputBusChannels_(numOutputBusChannels);
-		// The allocator is created with the default 2 inputs, and booting does not rebuild it.
-		// Private buses then start at bus 4 and sit on the soundcard inputs. The second stereo
-		// bus is buses 6 and 7, which are input channels 4 and 5.
-		if (server.audioBusAllocator.notNil && {
-			server.audioBusAllocator.addrOffset < server.options.firstPrivateBus
-		}, {
-			(server.audioBusAllocator.addrOffset .. (server.options.firstPrivateBus - 1)).do({
-				|busIndex|
-				server.audioBusAllocator.reserve(busIndex, 1, false);
-			});
+		// Already running: boot will not rebuild the allocator, so reserve now.
+		// Not running: clientID_ builds a new allocator during boot and drops any
+		// reservation made before that. ServerBoot reserves again afterwards.
+		if (server.serverRunning, {
+			this.prReserveSoundcardBuses;
 		});
 		if (condition.isMemberOf(Condition), {
 			server.bootSync(condition);
@@ -59,5 +55,37 @@ Setup {
 		|value|
 		Validator.validateMethodParameterType(value, Boolean, "value", "Setup", "testMode_");
 		prTestMode = value;
+	}
+
+	*initClass {
+		Class.initClassTree(ServerBoot);
+		// Boot builds a new allocator from clientID_ before ServerBoot runs.
+		// A reservation made earlier is gone, so reserve again from here.
+		ServerBoot.add({
+			Setup.prOnServerBoot;
+		});
+	}
+
+	*prOnServerBoot {
+		prSoundcardBusesReserved = 0;
+		this.prReserveSoundcardBuses;
+	}
+
+	*prReserveSoundcardBuses {
+		var allocator, server, start;
+		server = Server.default;
+		start = server.options.firstPrivateBus;
+		allocator = server.audioBusAllocator;
+		if (allocator.isNil, { ^this });
+		if (allocator.addrOffset >= start, {
+			prSoundcardBusesReserved = start;
+			^this;
+		});
+		if (prSoundcardBusesReserved >= start, { ^this });
+		(allocator.addrOffset .. (start - 1)).do({
+			|busIndex|
+			allocator.reserve(busIndex, 1, false);
+		});
+		prSoundcardBusesReserved = start;
 	}
 }

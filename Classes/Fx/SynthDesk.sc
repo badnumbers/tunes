@@ -67,6 +67,15 @@ SynthDesk : SCViewHolder {
 		};
 
 		prBuildDesk.value();
+		// After boot's new allocator exists, and after soundcard buses are reserved.
+		Server.default.doWhenBooted({
+			Setup.prReserveSoundcardBuses;
+			prFxBankSynths.do({
+				|fxBankSynth|
+				fxBankSynth.prStartAudio;
+			});
+			prMaster.prStartAudio;
+		});
 	}
 
 	*new {

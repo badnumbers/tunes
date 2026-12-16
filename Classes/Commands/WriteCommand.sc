@@ -30,11 +30,7 @@ WriteCommand : Command {
 				pattern = this.prPatternText(allNotes, loopStart, loopEnd);
 			});
 		});
-		if (pattern.includes($\n), {
-			line = format("(\nSeq().addMidiSequence(%,%,%);\n)", this.prSymbolText(name), this.prSymbolText(synth.id), pattern);
-		}, {
-			line = format("Seq().addMidiSequence(%,%,%);", this.prSymbolText(name), this.prSymbolText(synth.id), pattern);
-		});
+		line = format("Seq().addMidiSequence(%,%,%);", this.prSymbolText(name), this.prSymbolText(synth.id), pattern);
 		prSequencerDocument.insertPattern(line);
 		if (prSequencer.notNil, {
 			prSequencer.addMidiSequence(name.asSymbol, synth.id, pattern.interpret);

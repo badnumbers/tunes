@@ -1,47 +1,161 @@
 SequencerDocumentUnitTests : BNUnitTest {
-	test_prIndexForInsert_commentParensDoNotEndWalkEarly {
-		var text = "Seq().addMidiSequence(\\main1, ~rev2, Pbind(\n\t\\dur, 1 // (comment)\n));\nextra";
-		this.assertEquals(SequencerDocument.prIndexForInsert(text), text.find(";") + 1);
+	test_prTextWithPattern_empty_createsSectionAtStart {
+		var call, result;
+		call = "Seq().addMidiSequence(\\a, ~x, Pbind(\\dur, 1));";
+		result = SequencerDocument.prTextWithPattern("", "note patterns", call);
+		this.assertEquals(
+			result,
+			"( // note patterns\n" ++ call ++ "\n)\n",
+			"an empty file starts with the note patterns section"
+		);
 	}
 
-	test_prIndexForInsert_emptyText_returnsZero {
-		this.assertEquals(SequencerDocument.prIndexForInsert(""), 0);
-	}
-
-	test_prIndexForInsert_nestedPparPbind_returnsAfterOuterCall {
-		var text = "Seq().addMidiSequence(\\main1, ~rev2, Ppar([\n\tPbind(\\dur, 1)\n]));";
-		this.assertEquals(SequencerDocument.prIndexForInsert(text), text.size);
-	}
-
-	test_prIndexForInsert_noCall_returnsTextSize {
-		var text = "foo bar";
-		this.assertEquals(SequencerDocument.prIndexForInsert(text), text.size);
-	}
-
-	test_prIndexForInsert_oneCallWithSemicolon_returnsAfterSemicolon {
-		var text = "Seq().addMidiSequence(\\main1, ~rev2, Pbind(\\dur, 1));";
-		this.assertEquals(SequencerDocument.prIndexForInsert(text), text.size);
-	}
-
-	test_prIndexForInsert_oneCallWithoutSemicolon_returnsAfterClosingParen {
-		var text = "Seq().addMidiSequence(\\main1, ~rev2, Pbind(\\dur, 1))";
-		this.assertEquals(SequencerDocument.prIndexForInsert(text), text.size);
-	}
-
-	test_prIndexForInsert_twoCalls_returnsAfterLastCall {
-		var first, second, text, expected;
+	test_prTextWithPattern_headerAfterNewline_appendsInsideThatSection {
+		var first, result, second, text;
 		first = "Seq().addMidiSequence(\\a, ~x, Pbind(\\dur, 1));";
 		second = "Seq().addMidiSequence(\\b, ~y, Pbind(\\dur, 2));";
-		text = first ++ "\n" ++ second ++ "\n// trailing";
-		expected = first.size + 1 + second.size;
-		this.assertEquals(SequencerDocument.prIndexForInsert(text), expected);
+		text = "// tempo\n\n( // note patterns\n" ++ first ++ "\n)\n";
+		result = SequencerDocument.prTextWithPattern(text, "note patterns", second);
+		this.assertEquals(
+			result,
+			"// tempo\n\n( // note patterns\n" ++ first ++ "\n" ++ second ++ "\n)\n",
+			"a header after a newline is the section, and the new call follows with one newline"
+		);
 	}
 
-	test_prIndexForInsert_ignoresComposeCall {
-		var add, text;
-		add = "Seq().addMidiSequence(\\a, ~x, Pbind(\\dur, 1));";
-		text = add ++ "\nSeq().compose(\\song, Pseq([Seq().pat(\\a)]));";
-		this.assertEquals(SequencerDocument.prIndexForInsert(text), add.size, "insert stays after the MIDI call");
+	test_prTextWithPattern_afterPrecedingSection_oneBlankLine {
+		var call, compose, note, result;
+		call = "Seq().addMidiSequence(\\a, ~x, Pbind(\\dur, 1));";
+		compose = "Seq().compose(\\song, Pseq([Seq().pat(\\a)]));";
+		note = "( // note patterns\n" ++ call ++ "\n)\n";
+		result = SequencerDocument.prTextWithPattern(note, "composed patterns", compose);
+		this.assertEquals(
+			result,
+			note ++ "\n( // composed patterns\n" ++ compose ++ "\n)\n",
+			"a missing section is created after the preceding section, with one blank line"
+		);
+	}
+
+	test_prTextWithPattern_beforeFollowingSection_oneBlankLine {
+		var compose, fx, result;
+		compose = "Seq().compose(\\song, Pseq([1]));";
+		fx = "( // fx\n)\n";
+		result = SequencerDocument.prTextWithPattern(fx, "composed patterns", compose);
+		this.assertEquals(
+			result,
+			"\n( // composed patterns\n" ++ compose ++ "\n)\n\n" ++ fx,
+			"a missing section is created before the following section, with one blank line on each side"
+		);
+	}
+
+	test_prTextWithPattern_notePatterns_beforeComposedPatterns {
+		var call, composed, result;
+		call = "Seq().addMidiSequence(\\a, ~x, Pbind(\\dur, 1));";
+		composed = "( // composed patterns\nSeq().compose(\\song, Pseq([1]));\n)\n";
+		result = SequencerDocument.prTextWithPattern(composed, "note patterns", call);
+		this.assertEquals(
+			result,
+			"\n( // note patterns\n" ++ call ++ "\n)\n\n" ++ composed,
+			"note patterns are inserted before composed patterns when setup is absent"
+		);
+	}
+
+	test_prTextWithPattern_appendsAtEndWhenNeighboursAreMissing {
+		var call, result;
+		call = "Seq().addMidiSequence(\\a, ~x, Pbind(\\dur, 1));";
+		result = SequencerDocument.prTextWithPattern("// tempo\n", "note patterns", call);
+		this.assertEquals(
+			result,
+			"// tempo\n\n( // note patterns\n" ++ call ++ "\n)\n",
+			"with neither neighbour present, the section is appended after one blank line"
+		);
+	}
+
+	test_prTextWithPattern_appendsWithoutABlankLine {
+		var first, result, second;
+		first = "Seq().addMidiSequence(\\a, ~x, Pbind(\\dur, 1));";
+		second = "Seq().addMidiSequence(\\b, ~y, Pbind(\\dur, 2));";
+		result = SequencerDocument.prTextWithPattern("", "note patterns", first);
+		result = SequencerDocument.prTextWithPattern(result, "note patterns", second);
+		this.assertEquals(
+			result,
+			"( // note patterns\n" ++ first ++ "\n" ++ second ++ "\n)\n",
+			"a new call follows the previous one with a single newline"
+		);
+	}
+
+	test_prTextWithPattern_commentParensDoNotEndTheSection {
+		var call, result, second;
+		call = "Seq().addMidiSequence(\\main1, ~rev2, Pbind(\n\t\\dur, 1 // (comment)\n));";
+		second = "Seq().addMidiSequence(\\b, ~y, Pbind(\\dur, 2));";
+		result = SequencerDocument.prTextWithPattern("", "note patterns", call);
+		result = SequencerDocument.prTextWithPattern(result, "note patterns", second);
+		this.assertEquals(
+			result,
+			"( // note patterns\n" ++ call ++ "\n" ++ second ++ "\n)\n",
+			"a parenthesis inside a comment does not close the section"
+		);
+	}
+
+	test_prTextWithPattern_replacesSameIdInsideSectionOnly {
+		var fresh, inside, outside, result, text;
+		outside = "Seq().addMidiSequence(\\verse, ~rev, Pbind(\\dur, 1));\n";
+		inside = "Seq().addMidiSequence(\\arp, ~x, Pbind(\\dur, 2));";
+		fresh = "Seq().addMidiSequence(\\verse, ~rev, Pbind(\\dur, 9));";
+		text = outside ++ "( // note patterns\n" ++ inside ++ "\n)\n";
+		result = SequencerDocument.prTextWithPattern(text, "note patterns", fresh);
+		this.assertEquals(
+			result,
+			outside ++ "( // note patterns\n" ++ inside ++ "\n" ++ fresh ++ "\n)\n",
+			"an id outside the section is left in place and the new call is appended"
+		);
+	}
+
+	test_prTextWithPattern_replacesOnlyTheMatchingCall {
+		var fresh, kept, old, result;
+		old = "Seq().addMidiSequence(\\verse, ~rev, Pbind(\\dur, 1));";
+		kept = "Seq().addMidiSequence(\\arp, ~x, Pbind(\\dur, 2));";
+		fresh = "Seq().addMidiSequence(\\verse, ~rev, Pbind(\\dur, 9));";
+		result = SequencerDocument.prTextWithPattern(
+			"( // note patterns\n" ++ old ++ "\n" ++ kept ++ "\n)\n",
+			"note patterns",
+			fresh
+		);
+		this.assertEquals(
+			result,
+			"( // note patterns\n" ++ fresh ++ "\n" ++ kept ++ "\n)\n",
+			"replacing one id leaves the other call in the section"
+		);
+	}
+
+	test_prTextWithPattern_replacesTheLaterCallWithTheSameId {
+		var first, fresh, result, second, text;
+		first = "Seq().addMidiSequence(\\verse, ~rev, Pbind(\\dur, 1));";
+		second = "Seq().addMidiSequence(\\verse, ~rev, Pbind(\\dur, 2));";
+		fresh = "Seq().addMidiSequence(\\verse, ~rev, Pbind(\\dur, 9));";
+		text = "( // note patterns\n" ++ first ++ "\n" ++ second ++ "\n)\n";
+		result = SequencerDocument.prTextWithPattern(text, "note patterns", fresh);
+		this.assertEquals(
+			result,
+			"( // note patterns\n" ++ first ++ "\n" ++ fresh ++ "\n)\n",
+			"the later call with that id inside the section is replaced"
+		);
+	}
+
+	test_prTextWithPattern_replacesQuotedId {
+		var fresh, old, result;
+		old = "Seq().addMidiSequence('my verse', ~rev, Pbind(\\dur, 1));";
+		fresh = "Seq().addMidiSequence('my verse', ~rev, Pbind(\\dur, 9));";
+		result = SequencerDocument.prTextWithPattern(
+			"( // note patterns\n" ++ old ++ "\n)\n",
+			"note patterns",
+			fresh
+		);
+		this.assertEquals(
+			result,
+			"( // note patterns\n" ++ fresh ++ "\n)\n",
+			"a quoted id matches the symbol inside the section"
+		);
 	}
 
 	test_prPatternCallRange_composeAndAddMidiSequence_laterCallWins {

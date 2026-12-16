@@ -153,7 +153,7 @@ PianoRollPatternUnitTests : BNUnitTest {
 		this.assertEquals(
 			written,
 			format(
-				"(\nSeq().addMidiSequence(\\verse,%,Pbind(\n    \\midinote, Pseq([60,[67,64]]),\n    \\amp, Pseq([1,0.5]),\n    \\dur, Pseq([1,2]),\n    \\legato, Pseq([0.5,[0.25,0.5]])\n));\n)",
+				"Seq().addMidiSequence(\\verse,%,Pbind(\n    \\midinote, Pseq([60,[67,64]]),\n    \\amp, Pseq([1,0.5]),\n    \\dur, Pseq([1,2]),\n    \\legato, Pseq([0.5,[0.25,0.5]])\n));",
 				"\\" ++ config.id.asString
 			)
 		);
@@ -180,7 +180,7 @@ PianoRollPatternUnitTests : BNUnitTest {
 		this.assertEquals(
 			written,
 			format(
-				"(\nSeq().addMidiSequence(\\verse,%,Ppar([\n\tPbind(\n\t\t\\midinote, Pseq([60,64]),\n\t\t\\amp, 1,\n\t\t\\dur, Pseq([1,2]),\n\t\t\\legato, 0.5\n\t),\n\tPbind(\n\t\t\\midinote, Pseq([72,70]),\n\t\t\\amp, 0.5,\n\t\t\\dur, Pseq([1,2]),\n\t\t\\legato, 1\n\t)\n])\n);\n)",
+				"Seq().addMidiSequence(\\verse,%,Ppar([\n\tPbind(\n\t\t\\midinote, Pseq([60,64]),\n\t\t\\amp, 1,\n\t\t\\dur, Pseq([1,2]),\n\t\t\\legato, 0.5\n\t),\n\tPbind(\n\t\t\\midinote, Pseq([72,70]),\n\t\t\\amp, 0.5,\n\t\t\\dur, Pseq([1,2]),\n\t\t\\legato, 1\n\t)\n])\n);",
 				"\\" ++ config.id.asString
 			)
 		);
@@ -219,7 +219,7 @@ PianoRollPatternUnitTests : BNUnitTest {
 		this.assertEquals(
 			written,
 			format(
-				"(\nSeq().addMidiSequence(\\verse,%,Pbind(\n    \\midinote, Pseq([\\,60]),\n    \\amp, Pseq([\\,1]),\n    \\dur, 1,\n    \\legato, Pseq([\\,0.5])\n));\n)",
+				"Seq().addMidiSequence(\\verse,%,Pbind(\n    \\midinote, Pseq([\\,60]),\n    \\amp, Pseq([\\,1]),\n    \\dur, 1,\n    \\legato, Pseq([\\,0.5])\n));",
 				"\\" ++ config.id.asString
 			)
 		);

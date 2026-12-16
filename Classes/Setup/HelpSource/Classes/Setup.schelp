@@ -21,7 +21,7 @@ RETURNS::
 A LINK::Classes/MIDIOut::, or a LINK::Classes/SetupTestMidiOut:: when CODE::testMode:: is CODE::true::.
 
 METHOD:: server
-Sets the input and output channel counts on CODE::Server.default:: from LINK::Classes/Config#*server::, then boots the server if it is not already running. Private audio buses are reserved so they start after the soundcard inputs. An effects chain then cannot play a hardware input in place of its own output.
+Sets the input and output channel counts on CODE::Server.default:: from LINK::Classes/Config#*server::, then boots the server if it is not already running. Once the server is running, soundcard buses are reserved so the next private bus is past the hardware outputs and inputs. A reservation made before boot is discarded, because booting builds a new allocator. An effects chain then cannot be given a hardware input as its output bus.
 
 NOTE::
 If the STRONG::Configuration File:: is missing or does not contain a valid STRONG::Server:: section, then the CODE::Server:: will be booted with the default of 2 input and output bus channels.
