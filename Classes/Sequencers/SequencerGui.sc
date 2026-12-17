@@ -29,7 +29,7 @@ SequencerGui {
 	init {
 		|sequencer,devMode|
 		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumProgrammer, visualiseButton, notifier;
-		var tempoKnob, metronomeKnob, tunerKnob;
+		var tempoKnob, metronomeKnob, tunerKnob, writeFxButton;
 		var totalMidiNoteCount = 0;
 		var renderButtonFunc;
 
@@ -143,6 +143,7 @@ SequencerGui {
 									.maxSize_(80@20)
 									.background_(prPalette.colour3)
 							),
+							writeFxButton = renderButtonFunc.value("Write FX", 120),
 							[nil, s: 1]
 						),
 						[nil, s: 1]
@@ -168,6 +169,7 @@ SequencerGui {
 			prSequencer.tempo_(initialTempo);
 			tempoKnob.value_(initialTempo.explin(1, 4, 0, 1));
 		}.value;
+		this.prApplyStoredFxChains;
 		tempoKnob.action_({ |knob|
 			prSequencer.tempo_(knob.value.linexp(0, 1, 1, 4));
 		});
@@ -178,6 +180,9 @@ SequencerGui {
 		tunerKnob.value_(Tuner.volume);
 		tunerKnob.action_({ |knob|
 			Tuner.volume_(knob.value);
+		});
+		writeFxButton.mouseUpAction_({
+			this.prWriteFxChains;
 		});
 		settingsButton.mouseUpAction_({
 			this.prShowPage(2, \settings);
@@ -253,8 +258,27 @@ SequencerGui {
 		if (what == \tempo, {
 			prSynthDesk.tempo_(id);
 		});
+		if (what == \fxChain, {
+			this.prApplyFxChain(id);
+		});
 		if (what == \playing, {
 			prArranger.applyPlaying(id);
+		});
+	}
+
+	prApplyFxChain {
+		|synthId|
+		var stored;
+		if (prSynthDesk.isNil, { ^this });
+		stored = prSequencer.fxChain(synthId);
+		if (stored.isNil, { ^this });
+		prSynthDesk.applyFxChain(synthId, stored.inserts, stored.enabled);
+	}
+
+	prApplyStoredFxChains {
+		prSequencer.fxChainIds.do({
+			|synthId|
+			this.prApplyFxChain(synthId);
 		});
 	}
 
@@ -263,5 +287,30 @@ SequencerGui {
 		prStackLayout.index_(index);
 		prKeyRouter.activeContext_(context);
 		prVisualise.showing_(index == 5);
+	}
+
+	prWriteFxChains {
+		if (prDocument.isNil, {
+			warn("SequencerGui: there is no document to write FX chains into.");
+			^this;
+		});
+		prSynthDesk.chains.do({
+			|chain|
+			var inserts;
+			inserts = chain.fxInserts;
+			if (chain.isMaster, {
+				if (inserts.size == 0, {
+					prDocument.removeFxChain(chain.id);
+				}, {
+					prDocument.writeFxChain(chain.id, inserts, nil);
+				});
+			}, {
+				if (chain.chainEnabled.not and: { inserts.size == 0 }, {
+					prDocument.removeFxChain(chain.id);
+				}, {
+					prDocument.writeFxChain(chain.id, inserts, chain.chainEnabled);
+				});
+			});
+		});
 	}
 }

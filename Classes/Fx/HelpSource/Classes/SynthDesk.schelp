@@ -26,7 +26,25 @@ Passes a positive tempo, in beats per second, to every effect on the desk.
 ARGUMENT:: newTempo
 A LINK::Classes/SimpleNumber:: greater than 0.
 
-PRIVATE:: init, prBuildDesk, prMakeMasterTile, prSetupHardwareSynth, prUpdateMasterMix
+METHOD:: applyFxChain
+Replaces the chain named CODE::synthId::. An unknown id warns and is skipped. The master chain ignores CODE::enabled: false:: and stays on.
+
+ARGUMENT:: synthId
+A hardware synth id, or CODE::\master::.
+
+ARGUMENT:: inserts
+An LINK::Classes/Array:: of LINK::Classes/FxInsert::.
+
+ARGUMENT:: enabled
+A LINK::Classes/Boolean::.
+
+METHOD:: chains
+The hardware chains in carousel order, then the master chain.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/FxBankSynth::.
+
+PRIVATE:: init, prBuildDesk, prChainWithId, prMakeMasterTile, prSetupHardwareSynth, prUpdateMasterMix
 
 EXAMPLES::
 

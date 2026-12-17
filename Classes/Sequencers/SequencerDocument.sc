@@ -3,6 +3,7 @@ SequencerDocument {
 	classvar prArrangeRegexp = "Seq\\(\\)\\.arrange";
 	classvar prComposeRegexp = "Seq\\(\\)\\.compose";
 	classvar prSectionNames = #["setup", "note patterns", "composed patterns", "fx"];
+	classvar prSetFxChainRegexp = "Seq\\(\\)\\.setFxChain";
 
 	var prDocument;
 
@@ -282,6 +283,39 @@ SequencerDocument {
 		^this;
 	}
 
+	writeFxChain {
+		|synthId, inserts, enabled|
+		var next, source, text;
+		Validator.validateMethodParameterType(synthId, Symbol, "synthId", "SequencerDocument", "writeFxChain");
+		Validator.validateMethodParameterType(inserts, Array, "inserts", "SequencerDocument", "writeFxChain");
+		inserts.do({
+			|insert|
+			Validator.validateMethodParameterType(insert, FxInsert, "inserts", "SequencerDocument", "writeFxChain");
+		});
+		Validator.validateMethodParameterType(enabled, Boolean, "enabled", "SequencerDocument", "writeFxChain", allowNil: true);
+		source = this.class.prFxChainCall(synthId, inserts, enabled);
+		text = prDocument.getText ? "";
+		next = this.class.prTextWithFxChain(text, synthId, source);
+		if (next != text, {
+			prDocument.selectRange(0, text.size);
+			prDocument.selectedString_(next);
+		});
+		^this;
+	}
+
+	removeFxChain {
+		|synthId|
+		var next, text;
+		Validator.validateMethodParameterType(synthId, Symbol, "synthId", "SequencerDocument", "removeFxChain");
+		text = prDocument.getText ? "";
+		next = this.class.prTextWithoutFxChain(text, synthId);
+		if (next != text, {
+			prDocument.selectRange(0, text.size);
+			prDocument.selectedString_(next);
+		});
+		^this;
+	}
+
 	*prAdjacentSectionName {
 		|name, offset|
 		var index;
@@ -536,5 +570,148 @@ SequencerDocument {
 		});
 		if (end < 0, { ^"" });
 		^text.copyRange(0, end);
+	}
+
+	*prFormatFxNumber {
+		|value|
+		var frac, scaled, sign, text, whole;
+		scaled = (value.round(1e-8) * 100000000).round.asInteger;
+		sign = "";
+		if (scaled < 0, {
+			sign = "-";
+			scaled = scaled.neg;
+		});
+		whole = (scaled / 100000000).asInteger;
+		frac = (scaled % 100000000).asInteger;
+		if (frac == 0, {
+			^(sign ++ whole.asString);
+		});
+		text = frac.asString.padLeft(8, "0");
+		while ({
+			(text.size > 1) and: { text.last == $0 }
+		}, {
+			text = text.copyRange(0, text.size - 2);
+		});
+		^(sign ++ whole.asString ++ "." ++ text);
+	}
+
+	*prFxChainCall {
+		|synthId, inserts, enabled|
+		var body, lines;
+		if (inserts.size == 0, {
+			body = "[]";
+		}, {
+			lines = inserts.collect({
+				|insert|
+				"\t" ++ this.prFxInsertText(insert)
+			});
+			body = "[\n" ++ lines.join(",\n") ++ "\n]";
+		});
+		if (enabled.isNil, {
+			^(format("Seq().setFxChain(%, %);", this.prSymbolText(synthId), body));
+		});
+		^(format("Seq().setFxChain(%, %, enabled: %);", this.prSymbolText(synthId), body, enabled));
+	}
+
+	*prFxChainCallRange {
+		|text, id|
+		var matches, range;
+		if (text.isNil or: { text.size == 0 }, { ^nil });
+		matches = text.findRegexp(prSetFxChainRegexp);
+		if (matches.isNil or: { matches.size == 0 }, { ^nil });
+		range = nil;
+		matches.do({
+			|match|
+			var end, idAt, open, read;
+			open = match[0] + match[1].size;
+			while ({
+				(open < text.size) and: { this.prIsWhitespace(text[open]) }
+			}, {
+				open = open + 1;
+			});
+			if ((open < text.size) and: { text[open] == $( }, {
+				idAt = open + 1;
+				while ({
+					(idAt < text.size) and: { this.prIsWhitespace(text[idAt]) }
+				}, {
+					idAt = idAt + 1;
+				});
+				read = this.prReadSymbol(text, idAt);
+				if (read.notNil and: { read[0] == id }, {
+					end = this.prEndOfCall(text, open);
+					range = [match[0], end];
+				});
+			});
+		});
+		^range;
+	}
+
+	*prFxChainRangeIn {
+		|text, id, bodyStart, closeIndex|
+		var range, slice;
+		if (closeIndex <= bodyStart, { ^nil });
+		slice = text.copyRange(bodyStart, closeIndex - 1);
+		range = this.prFxChainCallRange(slice, id);
+		if (range.isNil, { ^nil });
+		^[range[0] + bodyStart, range[1] + bodyStart];
+	}
+
+	*prFxInsertText {
+		|insert|
+		var parts;
+		parts = insert.effectClass.controlProperties.collect({
+			|prop|
+			var name, value;
+			name = prop[0];
+			value = insert.values[name];
+			if (value.isNil, {
+				nil
+			}, {
+				name.asString ++ ": " ++ this.prFormatFxNumber(value)
+			});
+		});
+		parts = parts.reject({ |part| part.isNil });
+		if (insert.enabled, {
+			^(format("FxInsert(%, (%))", insert.effectClass.name, parts.join(", ")));
+		});
+		^(format("FxInsert(%, (%), enabled: false)", insert.effectClass.name, parts.join(", ")));
+	}
+
+	*prTextWithFxChain {
+		|text, id, source|
+		var bodyStart, closeIndex, range, section;
+		if (text.isNil, { text = "" });
+		section = this.prSectionRange(text, "fx");
+		if (section.isNil, {
+			text = this.prTextWithNewSection(text, "fx");
+			section = this.prSectionRange(text, "fx");
+		});
+		bodyStart = this.prSectionBodyStart(text, section[0]);
+		closeIndex = section[1];
+		range = this.prFxChainRangeIn(text, id, bodyStart, closeIndex);
+		if (range.notNil, {
+			if ((source.size == 0 or: { source.last != $\n }) and: { range[1] < text.size } and: { text[range[1]] == $) }, {
+				source = source ++ "\n";
+			});
+			^(this.prReplaceRange(text, range[0], range[1], source));
+		});
+		^(this.prTextAppendingInSection(text, section[0], closeIndex, source));
+	}
+
+	*prTextWithoutFxChain {
+		|text, id|
+		var bodyStart, closeIndex, end, range, section;
+		if (text.isNil, { text = "" });
+		section = this.prSectionRange(text, "fx");
+		if (section.isNil, { ^text });
+		bodyStart = this.prSectionBodyStart(text, section[0]);
+		closeIndex = section[1];
+		range = this.prFxChainRangeIn(text, id, bodyStart, closeIndex);
+		if (range.isNil, { ^text });
+		end = range[1];
+		if ((end < text.size) and: { text[end] == $\n }, {
+			end = end + 1;
+		});
+		^(this.prReplaceRange(text, range[0], end, ""));
 	}
 }

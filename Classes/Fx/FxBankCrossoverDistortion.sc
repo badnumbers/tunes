@@ -1,5 +1,5 @@
 FxBankCrossoverDistortion : FxBankEffect {
-	prKnobProperties {
+	*controlProperties {
 		^[
 			[\amp, "AMP", ControlSpec(0, 1, \lin), 0.5],
 			[\smooth, "SMOOTH", ControlSpec(0, 1, \lin), 0.5]

@@ -1,5 +1,5 @@
 FxBankGain : FxBankEffect {
-	prKnobProperties {
+	*controlProperties {
 		^[
 			[\gain, "GAIN", ControlSpec(0.25, 4, \exp), 0.5]
 		];

@@ -1,7 +1,7 @@
 TITLE:: Sequencer
 SUMMARY:: A sequencer for managing and playing patterns
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/Document, Classes/Metronome, Classes/NotifyingMidiOut, Classes/PatternStructure, Classes/PianoRoll, Classes/RealTimePlayer, Classes/Seq, Classes/SeqPat, Classes/SequencerGui
+RELATED:: Classes/Document, Classes/FxInsert, Classes/Metronome, Classes/NotifyingMidiOut, Classes/PatternStructure, Classes/PianoRoll, Classes/RealTimePlayer, Classes/Seq, Classes/SeqPat, Classes/SequencerGui
 
 DESCRIPTION::
 LINK::Classes/Sequencer:: is intended to cut down the amount of boilerplate code required to sequence tracks. For example, it reduces the amount of keys that you need to specify when writing a pattern.
@@ -217,6 +217,33 @@ The port used when a MIDI sequence is wrapped for playback. A sequence whose syn
 
 ARGUMENT:: midiOut
 A LINK::Classes/NotifyingMidiOut::, or CODE::nil::.
+
+METHOD:: fxChain
+The chain stored for CODE::synthId::, or CODE::nil:: when none has been stored. The returned event has CODE::\inserts:: and CODE::\enabled::. CODE::\inserts:: is a copy.
+
+ARGUMENT:: synthId
+A LINK::Classes/Symbol::.
+
+RETURNS::
+An LINK::Classes/Event::, or CODE::nil::.
+
+METHOD:: fxChainIds
+The synth ids passed to LINK::#-setFxChain::.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/Symbol::s.
+
+METHOD:: setFxChain
+Stores a chain for CODE::synthId:: and notifies dependants with CODE::\fxChain:: and that id. A later call for the same id replaces the stored chain. CODE::enabled:: defaults to CODE::true::. Tempo is not part of the call. The GUI applies the chain to the desk, and new inserts use the tempo the desk already has. CODE::enabled: false:: on the master chain warns when the desk applies it, and the master chain stays on.
+
+ARGUMENT:: synthId
+A LINK::Classes/Symbol::. CODE::\master:: is the master chain.
+
+ARGUMENT:: inserts
+An LINK::Classes/Array:: of LINK::Classes/FxInsert::.
+
+ARGUMENT:: enabled
+A LINK::Classes/Boolean::. The default is CODE::true::.
 
 PRIVATE:: prAddKeySet, prAt, prBindDocument, prCloseWithDocument, prEmbedNamed, prGuiClosed, prReleaseSoundingNotes, prSequenceAt, prTrackMidiEvent, prWrapSequence
 

@@ -127,4 +127,37 @@ SynthDesk : SCViewHolder {
 		});
 		prMaster.tempo_(newTempo);
 	}
+
+	applyFxChain {
+		|synthId, inserts, enabled|
+		var chain;
+		Validator.validateMethodParameterType(synthId, Symbol, "synthId", "SynthDesk", "applyFxChain");
+		Validator.validateMethodParameterType(inserts, Array, "inserts", "SynthDesk", "applyFxChain");
+		Validator.validateMethodParameterType(enabled, Boolean, "enabled", "SynthDesk", "applyFxChain");
+		chain = this.prChainWithId(synthId);
+		if (chain.isNil, {
+			warn(format("SynthDesk: no FX chain is named %.", synthId));
+			^this;
+		});
+		chain.replaceChain(inserts, enabled);
+	}
+
+	chains {
+		var list;
+		list = prFxBankSynths.copy;
+		list = list.add(prMaster);
+		^list;
+	}
+
+	prChainWithId {
+		|synthId|
+		var chain;
+		chain = prFxBankSynths.detect({
+			|fxBankSynth|
+			fxBankSynth.id == synthId
+		});
+		if (chain.notNil, { ^chain });
+		if (synthId == \master, { ^prMaster });
+		^nil;
+	}
 }

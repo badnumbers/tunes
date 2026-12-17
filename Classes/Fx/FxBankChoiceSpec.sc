@@ -12,6 +12,22 @@ FxBankChoiceSpec {
 		^prChoices.clipAt(value.asInteger);
 	}
 
+	mapsValue {
+		|value|
+		var matches;
+		Validator.validateMethodParameterType(value, SimpleNumber, "value", "FxBankChoiceSpec", "mapsValue");
+		matches = 0;
+		prChoices.do({
+			|choice|
+			var tolerance;
+			tolerance = 1e-6.max(1e-4 * choice.abs);
+			if ((choice - value).abs <= tolerance, {
+				matches = matches + 1;
+			});
+		});
+		^(matches == 1);
+	}
+
 	*new {
 		|choices|
 		Validator.validateMethodParameterType(choices, Array, "choices", "FxBankChoiceSpec", "new");

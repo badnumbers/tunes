@@ -1,0 +1,48 @@
+TITLE:: FxInsert
+SUMMARY:: A description of one effect insert and its synth values.
+CATEGORIES:: External Control
+RELATED:: Classes/FxBankEffect, Classes/Sequencer
+
+DESCRIPTION::
+TELETYPE::FxInsert:: names an effect class, the synth values for its controls, and whether that insert is enabled. It does not build a view or an LINK::Classes/Ndef::. LINK::Classes/Sequencer#-setFxChain:: stores these descriptions. The numbers are the values fed to the synth, not knob positions or menu indexes.
+
+CODE::\tempo:: is not a parameter. A call that includes it warns, and the key is dropped. Tempo follows the sequencer. An unknown parameter name warns and is dropped. A missing key keeps that control's starting position when the insert is applied.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a description. CODE::enabled:: defaults to CODE::true::.
+
+ARGUMENT:: effectClass
+A subclass of LINK::Classes/FxBankEffect:: that LINK::Classes/FxBankEffect#*menuEffects:: offers.
+
+ARGUMENT:: values
+An LINK::Classes/Event:: of parameter name to synth value, or CODE::nil::.
+
+ARGUMENT:: enabled
+A LINK::Classes/Boolean::. The default is CODE::true::.
+
+RETURNS::
+A new TELETYPE::FxInsert::.
+
+INSTANCEMETHODS::
+
+METHOD:: effectClass
+The effect class passed to LINK::#*new::.
+
+RETURNS::
+A LINK::Classes/Class::.
+
+METHOD:: enabled
+CODE::true:: when this insert's checkbox is on.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: values
+A copy of the stored synth values.
+
+RETURNS::
+An LINK::Classes/Event::.
+
+PRIVATE:: init

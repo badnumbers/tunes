@@ -135,20 +135,20 @@ FxBankEffect {
 		^colours;
 	}
 
-	// Each entry is [name, label, spec, position]. Position is the knob value from 0 to 1.
-	prKnobProperties {
+	// Each entry is [name, label, spec, position]. Position is 0 to 1 for a knob and a menu index for an FxBankChoiceSpec.
+	*controlProperties {
 		^[];
 	}
 
 	prRenderControlsView {
 		var columns, properties, strip;
-		properties = this.prKnobProperties;
+		properties = this.class.controlProperties;
 		Validator.validateMethodParameterType(properties, Array, "properties", "FxBankEffect", "prRenderControlsView");
 		columns = properties.collect({
 			|knobProperties|
 			Validator.validateMethodParameterType(knobProperties, Array, "knobProperties", "FxBankEffect", "prRenderControlsView");
 			if (knobProperties.size != 4, {
-				Error(format("Each entry from FxBankEffect.prKnobProperties must be an array of name, label, spec, and position. The value % was provided.", knobProperties)).throw;
+				Error(format("Each entry from FxBankEffect.controlProperties must be an array of name, label, spec, and position. The value % was provided.", knobProperties)).throw;
 			});
 			this.prKnob(knobProperties[0], knobProperties[1], knobProperties[2], knobProperties[3]);
 		});
@@ -180,5 +180,82 @@ FxBankEffect {
 
 	view {
 		^prEverythingContainer;
+	}
+
+	applySynthValues {
+		|values|
+		Validator.validateMethodParameterType(values, Event, "values", "FxBankEffect", "applySynthValues", allowNil: true);
+		if (values.isNil, { ^this });
+		values.keysValuesDo({
+			|key, value|
+			this.prApplySynthValue(key, value);
+		});
+	}
+
+	*mapsSynthValue {
+		|name, value|
+		var prop, spec;
+		Validator.validateMethodParameterType(name, Symbol, "name", "FxBankEffect", "mapsSynthValue");
+		Validator.validateMethodParameterType(value, SimpleNumber, "value", "FxBankEffect", "mapsSynthValue");
+		prop = this.prControlProperty(name);
+		if (prop.isNil, { ^false });
+		spec = prop[2];
+		if (spec.isKindOf(FxBankChoiceSpec), {
+			^(spec.mapsValue(value));
+		});
+		if (spec.isKindOf(ControlSpec), {
+			^(value >= spec.minval and: { value <= spec.maxval });
+		});
+		^false;
+	}
+
+	prApplySynthValue {
+		|name, value|
+		var mapping, position, prop;
+		prop = this.class.prControlProperty(name);
+		if (prop.isNil, {
+			warn(format("%: % is not a parameter. Ignoring it.", this.class.name, name));
+			^this;
+		});
+		Validator.validateMethodParameterType(value, SimpleNumber, "value", "FxBankEffect", "prApplySynthValue");
+		mapping = prControlMappings[name];
+		if (mapping.isNil, {
+			Error(format("% has no control named %.", this.class.name, name)).throw;
+		});
+		if (this.class.mapsSynthValue(name, value), {
+			position = mapping[\spec].unmap(value);
+		}, {
+			warn(format("%: % value % is not a control value. Using the default.", this.class.name, name, value));
+			position = prop[3];
+		});
+		mapping[\control].valueAction_(position);
+	}
+
+	*prControlProperty {
+		|name|
+		^(this.controlProperties.detect({
+			|entry|
+			entry[0] == name
+		}));
+	}
+
+	selected_ {
+		|isSelected|
+		Validator.validateMethodParameterType(isSelected, Boolean, "isSelected", "FxBankEffect", "selected_");
+		prEnabledCheckBox.value_(isSelected);
+		prControlsContainer.visible_(isSelected);
+	}
+
+	synthValues {
+		var event;
+		event = Event.new;
+		this.class.controlProperties.do({
+			|prop|
+			var mapping, name;
+			name = prop[0];
+			mapping = prControlMappings[name];
+			event.put(name, mapping[\spec].map(mapping[\control].value));
+		});
+		^event;
 	}
 }

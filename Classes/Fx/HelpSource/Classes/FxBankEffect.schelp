@@ -1,10 +1,10 @@
 TITLE:: FxBankEffect
 SUMMARY:: One effect in an effects chain, with its controls and its synth function.
 CATEGORIES:: External Control
-RELATED:: Classes/FxBankChorus, Classes/FxBankDelay, Classes/FxBankGain, Classes/FxBankHPF, Classes/FxBankLPF, Classes/FxBankNHHall, Classes/FxBankPowerChorus, Classes/FxBankSynth
+RELATED:: Classes/FxBankChorus, Classes/FxBankCrossoverDistortion, Classes/FxBankDecimator, Classes/FxBankDelay, Classes/FxBankGain, Classes/FxBankHPF, Classes/FxBankLPF, Classes/FxBankNHHall, Classes/FxBankPowerChorus, Classes/FxBankSineShaper, Classes/FxBankSmoothDecimator, Classes/FxBankTanh, Classes/FxBankSynth, Classes/FxInsert
 
 DESCRIPTION::
-TELETYPE::FxBankEffect:: is one insert in a LINK::Classes/FxBankSynth:: chain. A subclass supplies the synth function and, for a row of knobs, a list of knob properties. LINK::Classes/FxBankDelay:: overrides the control view because its layout is not only knobs.
+TELETYPE::FxBankEffect:: is one insert in a LINK::Classes/FxBankSynth:: chain. A subclass supplies the synth function and LINK::#*controlProperties::. The default view builds a knob for each LINK::Classes/ControlSpec::. LINK::Classes/FxBankDelay:: overrides the control view because its layout is not only knobs, and reads the same property list. CODE::\tempo:: is not a control. The sequencer sets it.
 
 The insert menu lists LINK::#*menuEffects::. That is every subclass whose LINK::#*showsInMenu:: is CODE::true::, sorted by LINK::#*title::. A subclass that does not override LINK::#*title:: appears as "Unnamed effect".
 
@@ -40,6 +40,24 @@ The name shown in the insert menu and on the effect's header. The default is "Un
 RETURNS::
 A LINK::Classes/String::.
 
+METHOD:: controlProperties
+The controls this effect publishes. Each entry is an LINK::Classes/Array:: of name, label, spec, and starting position. Position is from 0 to 1 for a LINK::Classes/ControlSpec:: and a menu index for an LINK::Classes/FxBankChoiceSpec::. The base class returns an empty array.
+
+RETURNS::
+An LINK::Classes/Array::.
+
+METHOD:: mapsSynthValue
+CODE::true:: when CODE::value:: is inside a knob's range, including the ends, or is one choice of a popup. An unknown name is CODE::false::.
+
+ARGUMENT:: name
+A LINK::Classes/Symbol:: parameter name.
+
+ARGUMENT:: value
+A LINK::Classes/SimpleNumber:: synth value.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
 INSTANCEMETHODS::
 
 METHOD:: free
@@ -72,4 +90,22 @@ The view LINK::Classes/FxBankSynth:: places in the chain. The header holds the d
 RETURNS::
 A LINK::Classes/View::.
 
-PRIVATE:: init, prBind, prControlsStrip, prKnob, prKnobLabelColours, prKnobProperties, prRenderControlsView
+METHOD:: applySynthValues
+Sets each named control from a synth value. A missing event does nothing. A name that is not a control warns and is ignored. A number outside a knob range, or a number that is not one choice of a popup, warns and sets that control to its starting position.
+
+ARGUMENT:: values
+An LINK::Classes/Event:: of parameter name to synth value, or CODE::nil::.
+
+METHOD:: selected_
+Sets the enable checkbox and shows or hides the controls. It does not rebuild the audio chain.
+
+ARGUMENT:: isSelected
+A LINK::Classes/Boolean::.
+
+METHOD:: synthValues
+The synth value of every control, in the order of LINK::#*controlProperties::.
+
+RETURNS::
+An LINK::Classes/Event::.
+
+PRIVATE:: init, prApplySynthValue, prBind, prControlProperty, prControlsStrip, prKnob, prKnobLabelColours, prRenderControlsView

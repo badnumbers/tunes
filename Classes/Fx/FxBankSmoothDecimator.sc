@@ -1,5 +1,5 @@
 FxBankSmoothDecimator : FxBankEffect {
-	prKnobProperties {
+	*controlProperties {
 		^[
 			[\rate, "RATE", ControlSpec(1, 48000, \lin), 0.5],
 			[\smooth, "SMOOTH", ControlSpec(0, 1, \lin), 0.5]

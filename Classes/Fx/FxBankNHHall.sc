@@ -1,5 +1,5 @@
 FxBankNHHall : FxBankEffect {
-	prKnobProperties {
+	*controlProperties {
 		^[
 			// Curve warp of linexp(0, 1, 1, 3) - 2. The midpoint sits dry of centre.
 			[\drywet, "DRY / WET", ControlSpec(-1, 1, 3.log), 0.3],

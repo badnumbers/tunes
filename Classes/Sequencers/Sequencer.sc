@@ -6,6 +6,7 @@ Sequencer {
 	var prDevMode;
 	var prDocument;
 	var prEventStreamPlayer;
+	var prFxChains;
 	var prGui;
 	var prHolders;
 	var prNoteOffGeneration = 0;
@@ -117,6 +118,7 @@ Sequencer {
 		prNoteOffGeneration = 0;
 		prPatternFinished = false;
 		prChipOrigins = Dictionary.new;
+		prFxChains = IdentityDictionary.new;
 		prPlayingId = nil;
 	}
 
@@ -550,5 +552,31 @@ Sequencer {
 			sequence.pattern,
 			Pbind(*preKeys)
 		);
+	}
+
+	fxChain {
+		|synthId|
+		var stored;
+		Validator.validateMethodParameterType(synthId, Symbol, "synthId", "Sequencer", "fxChain");
+		stored = prFxChains[synthId];
+		if (stored.isNil, { ^nil });
+		^(inserts: stored.inserts.copy, enabled: stored.enabled);
+	}
+
+	fxChainIds {
+		^prFxChains.keys.asArray;
+	}
+
+	setFxChain {
+		|synthId, inserts, enabled = true|
+		Validator.validateMethodParameterType(synthId, Symbol, "synthId", "Sequencer", "setFxChain");
+		Validator.validateMethodParameterType(inserts, Array, "inserts", "Sequencer", "setFxChain");
+		Validator.validateMethodParameterType(enabled, Boolean, "enabled", "Sequencer", "setFxChain");
+		inserts.do({
+			|insert|
+			Validator.validateMethodParameterType(insert, FxInsert, "inserts", "Sequencer", "setFxChain");
+		});
+		prFxChains.put(synthId, (inserts: inserts.copy, enabled: enabled));
+		this.changed(\fxChain, synthId);
 	}
 }

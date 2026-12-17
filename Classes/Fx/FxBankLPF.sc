@@ -1,5 +1,5 @@
 FxBankLPF : FxBankEffect {
-	prKnobProperties {
+	*controlProperties {
 		^[
 			[\freq, "FREQ", ControlSpec(10, 16000, \exp), 1]
 		];

@@ -1,5 +1,5 @@
 FxBankTanh : FxBankEffect {
-	prKnobProperties {
+	*controlProperties {
 		^[
 			[\inputgain, "INPUT GAIN", ControlSpec(1, 100, \exp), 1],
 			[\outputgain, "OUTPUT GAIN", ControlSpec(0.01, 1, \exp), 0.1]

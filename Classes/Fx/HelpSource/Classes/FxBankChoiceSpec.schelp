@@ -28,6 +28,15 @@ A LINK::Classes/SimpleNumber:: menu index. A fractional index is truncated towar
 RETURNS::
 The LINK::Classes/SimpleNumber:: at that index.
 
+METHOD:: mapsValue
+CODE::true:: when CODE::value:: lies within tolerance of exactly one choice. The tolerance for a choice is the greater of CODE::1e-6:: and CODE::1e-4:: times the absolute value of that choice. A value within tolerance of two choices, and a value that is merely nearest a choice, is CODE::false::. LINK::#-unmap:: still returns the nearest index.
+
+ARGUMENT:: value
+A LINK::Classes/SimpleNumber:: in the same units as the choices.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
 METHOD:: unmap
 Returns the index of the choice nearest to a value. When two choices are equally near, the earlier index is returned.
 

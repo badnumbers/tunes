@@ -36,6 +36,22 @@ FxBankChoiceSpecUnitTests : BNUnitTest {
 		}, Error);
 	}
 
+	test_mapsValue_acceptsAChoiceWithinTolerance {
+		var spec;
+		spec = FxBankChoiceSpec([0, 10, 30]);
+		this.assert(spec.mapsValue(10), "an exact choice maps");
+		this.assert(spec.mapsValue(10.0001), "a value inside the tolerance maps");
+		this.assertEquals(spec.mapsValue(10.01), false, "a value outside the tolerance does not map");
+		this.assertEquals(spec.mapsValue(19), false, "the nearest choice is not a match");
+		this.assertEquals(spec.mapsValue(5), false, "a value between choices does not map");
+	}
+
+	test_mapsValue_rejectsAValueWithinToleranceOfTwoChoices {
+		var spec;
+		spec = FxBankChoiceSpec([0, 0.0000005]);
+		this.assertEquals(spec.mapsValue(0.00000025), false, "a value that sits on two choices does not map");
+	}
+
 	test_unmap_returnsTheNearestIndex {
 		var spec;
 		spec = FxBankChoiceSpec([0, 10, 30]);

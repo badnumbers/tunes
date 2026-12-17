@@ -1,10 +1,10 @@
 TITLE:: SequencerDocument
 SUMMARY:: Encapsulates reading and writing sequencer source in a Document.
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/Document, Classes/PianoRoll, Classes/SequencerGui, Classes/WriteCommand, Classes/PatternText
+RELATED:: Classes/Document, Classes/FxInsert, Classes/PianoRoll, Classes/SequencerGui, Classes/WriteCommand, Classes/PatternText
 
 DESCRIPTION::
-TELETYPE::SequencerDocument:: composes a LINK::Classes/Document:: and is the place that knows how sequencer source is laid out: how to find MIDI parts and CODE::Seq().compose:: calls, where to write new pattern text, and where to write the arranger's CODE::Seq().arrange:: call. Pattern text is written into labelled sections. The section order is setup, note patterns, composed patterns, then fx.
+TELETYPE::SequencerDocument:: composes a LINK::Classes/Document:: and is the place that knows how sequencer source is laid out: how to find MIDI parts and CODE::Seq().compose:: calls, where to write new pattern text, where to write the arranger's CODE::Seq().arrange:: call, and where to write CODE::Seq().setFxChain:: calls. Pattern text and FX chains are written into labelled sections. The section order is setup, note patterns, composed patterns, then fx.
 
 LINK::Classes/PianoRoll::, LINK::Classes/SequencerGui::, and LINK::Classes/WriteCommand:: talk to this class rather than to LINK::Classes/Document:: directly. Callers of LINK::#-insertPattern:: do not choose the insertion point; TELETYPE::SequencerDocument:: owns that policy.
 
@@ -48,4 +48,28 @@ A LINK::Classes/Dictionary:: of LINK::Classes/Symbol:: to LINK::Classes/Point::.
 RETURNS::
 This instance.
 
-PRIVATE:: init, prAdjacentSectionName, prArrangeCall, prArrangeCallRange, prArrangeTrailer, prCallMatches, prEndOfCall, prEndsHeader, prIsIdentChar, prIsWhitespace, prLastPatternRangeIn, prMatchingClose, prPatternCallRange, prPatternId, prPatternNotFoundWarning, prReadSymbol, prReplaceRange, prSectionBodyStart, prSectionOpen, prSectionRange, prSymbolText, prTextAppendingInSection, prTextInsertingSectionAfter, prTextInsertingSectionBefore, prTextWithChipOrigins, prTextWithNewSection, prTextWithPattern, prTrimTrailingWhitespace
+METHOD:: writeFxChain
+Writes one CODE::Seq().setFxChain:: call into the CODE::fx:: section. The section is created when it is missing. The later call for CODE::synthId:: inside that section is replaced. A call outside the section is left where it is. The text is not evaluated. CODE::enabled:: is written for a hardware chain. CODE::nil:: omits that argument, which is how the master chain is written.
+
+ARGUMENT:: synthId
+A LINK::Classes/Symbol::.
+
+ARGUMENT:: inserts
+An LINK::Classes/Array:: of LINK::Classes/FxInsert::.
+
+ARGUMENT:: enabled
+A LINK::Classes/Boolean::, or CODE::nil:: to omit the argument.
+
+RETURNS::
+This instance.
+
+METHOD:: removeFxChain
+Removes the later CODE::Seq().setFxChain:: call for CODE::synthId:: inside the CODE::fx:: section. A call outside the section is left where it is. An empty section is left in place. When the section or the call is missing, the text is unchanged.
+
+ARGUMENT:: synthId
+A LINK::Classes/Symbol::.
+
+RETURNS::
+This instance.
+
+PRIVATE:: init, prAdjacentSectionName, prArrangeCall, prArrangeCallRange, prArrangeTrailer, prCallMatches, prEndOfCall, prEndsHeader, prFormatFxNumber, prFxChainCall, prFxChainCallRange, prFxChainRangeIn, prFxInsertText, prIsIdentChar, prIsWhitespace, prLastPatternRangeIn, prMatchingClose, prPatternCallRange, prPatternId, prPatternNotFoundWarning, prReadSymbol, prReplaceRange, prSectionBodyStart, prSectionOpen, prSectionRange, prSymbolText, prTextAppendingInSection, prTextInsertingSectionAfter, prTextInsertingSectionBefore, prTextWithChipOrigins, prTextWithFxChain, prTextWithNewSection, prTextWithPattern, prTextWithoutFxChain, prTrimTrailingWhitespace

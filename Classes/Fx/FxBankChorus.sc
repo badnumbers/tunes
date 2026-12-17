@@ -1,5 +1,5 @@
 FxBankChorus : FxBankEffect {
-	prKnobProperties {
+	*controlProperties {
 		^[
 			[\drywet, "DRY / WET", ControlSpec(-1, 1, \lin), 1],
 			[\wander, "WANDER", ControlSpec(0.001, 0.01, \exp), 0.5]

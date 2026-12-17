@@ -2,6 +2,7 @@ FxBankSynth {
 	var prActiveOutputIds;
 	var prAudioStarted = false;
 	var prChainChangeFunc;
+	var prChainCheckBox;
 	var prChainLayout;
 	var prChainOn = false;
 	var prEffects;
@@ -99,17 +100,9 @@ FxBankSynth {
 
 			headerLayout = HLayout(
 				logoView = UserView().minSize_(170@120).maxSize_(170@120).background_(Color.rand),
-				CheckBox().action_({
+				prChainCheckBox = CheckBox().action_({
 					|checkBox|
-					prChainOn = checkBox.value;
-					// Remove this output from the master sum before freeing the chain. Add it only after the chain is running.
-					if (prChainOn, {
-						this.applyChain;
-						if (prChainChangeFunc.notNil, { prChainChangeFunc.value });
-					}, {
-						if (prChainChangeFunc.notNil, { prChainChangeFunc.value });
-						this.applyChain;
-					});
+					this.prSetChainEnabled(checkBox.value);
 				}),
 				channelLabelFunc.value("MIDI", prSynthConfig.midiChannels.collect({ |channel| channel + 1 }).join(", ")),
 				channelLabelFunc.value("Audio", prSynthConfig.inputBusChannels.join(", "))
@@ -139,24 +132,7 @@ FxBankSynth {
 
 	insertEffect {
 		|effectType, index|
-		var effect, menuEffects, slot;
-		menuEffects = FxBankEffect.menuEffects;
-		if (menuEffects.includes(effectType).not, {
-			Error(format("The effectType parameter provided to FxBankSynth.insertEffect must be one of %. The value % was provided.", menuEffects, effectType)).throw;
-		});
-		Validator.validateMethodParameterType(index, Integer, "index", "FxBankSynth", "insertEffect");
-		if ((index < 0) || (index > prEffects.size), {
-			Error(format("The index parameter provided to FxBankSynth.insertEffect must be between 0 and %. The value % was provided.", prEffects.size, index)).throw;
-		});
-		effect = effectType.new(this, format("%_%_%", prId, effectType.name, prNextEffectNumber).asSymbol);
-		prNextEffectNumber = prNextEffectNumber + 1;
-		if (prTempo.notNil, {
-			effect.tempo_(prTempo);
-		});
-		prEffects = prEffects.insert(index, effect);
-		slot = this.prMakeSlot(effect);
-		prSlots.put(effect, slot);
-		prChainLayout.insert(slot, index);
+		this.prInsertEffect(effectType, index);
 		this.applyChain;
 	}
 
@@ -382,13 +358,7 @@ FxBankSynth {
 
 	removeEffect {
 		|effect|
-		if (prEffects.includes(effect).not, {
-			Error(format("The effect parameter provided to FxBankSynth.removeEffect must be an effect in this chain. The value % was provided.", effect)).throw;
-		});
-		prEffects.remove(effect);
-		this.applyChain;
-		effect.free;
-		prSlots.removeAt(effect).remove;
+		this.prDetachEffect(effect, true);
 	}
 
 	synthConfig {
@@ -405,6 +375,108 @@ FxBankSynth {
 		prEffects.do({
 			|effect|
 			effect.tempo_(newTempo);
+		});
+	}
+
+	chainEnabled {
+		^prChainOn;
+	}
+
+	fxInserts {
+		^(prEffects.collect({
+			|effect|
+			FxInsert(effect.class, effect.synthValues, effect.isSelected);
+		}));
+	}
+
+	id {
+		^prId;
+	}
+
+	isMaster {
+		^prIsMaster;
+	}
+
+	replaceChain {
+		|inserts, enabled|
+		var old;
+		Validator.validateMethodParameterType(inserts, Array, "inserts", "FxBankSynth", "replaceChain");
+		Validator.validateMethodParameterType(enabled, Boolean, "enabled", "FxBankSynth", "replaceChain");
+		inserts.do({
+			|insert|
+			Validator.validateMethodParameterType(insert, FxInsert, "inserts", "FxBankSynth", "replaceChain");
+			if (FxBankEffect.menuEffects.includes(insert.effectClass).not, {
+				Error(format("The inserts parameter provided to FxBankSynth.replaceChain must contain effects from the menu. The value % was provided.", insert.effectClass)).throw;
+			});
+		});
+		if (prIsMaster and: { enabled.not }, {
+			warn("FxBankSynth: the master chain is always on. Ignoring enabled: false.");
+			enabled = true;
+		});
+		old = prEffects.copy;
+		old.do({
+			|effect|
+			this.prDetachEffect(effect, false);
+		});
+		inserts.do({
+			|insert|
+			var effect;
+			effect = this.prInsertEffect(insert.effectClass, prEffects.size);
+			effect.applySynthValues(insert.values);
+			effect.selected_(insert.enabled);
+		});
+		this.prSetChainEnabled(enabled);
+	}
+
+	prDetachEffect {
+		|effect, apply|
+		if (prEffects.includes(effect).not, {
+			Error(format("The effect parameter provided to FxBankSynth.removeEffect must be an effect in this chain. The value % was provided.", effect)).throw;
+		});
+		prEffects.remove(effect);
+		if (apply, {
+			this.applyChain;
+		});
+		effect.free;
+		prSlots.removeAt(effect).remove;
+	}
+
+	prInsertEffect {
+		|effectType, index|
+		var effect, menuEffects, slot;
+		menuEffects = FxBankEffect.menuEffects;
+		if (menuEffects.includes(effectType).not, {
+			Error(format("The effectType parameter provided to FxBankSynth.insertEffect must be one of %. The value % was provided.", menuEffects, effectType)).throw;
+		});
+		Validator.validateMethodParameterType(index, Integer, "index", "FxBankSynth", "insertEffect");
+		if ((index < 0) || (index > prEffects.size), {
+			Error(format("The index parameter provided to FxBankSynth.insertEffect must be between 0 and %. The value % was provided.", prEffects.size, index)).throw;
+		});
+		effect = effectType.new(this, format("%_%_%", prId, effectType.name, prNextEffectNumber).asSymbol);
+		prNextEffectNumber = prNextEffectNumber + 1;
+		if (prTempo.notNil, {
+			effect.tempo_(prTempo);
+		});
+		prEffects = prEffects.insert(index, effect);
+		slot = this.prMakeSlot(effect);
+		prSlots.put(effect, slot);
+		prChainLayout.insert(slot, index);
+		^effect;
+	}
+
+	prSetChainEnabled {
+		|enabled|
+		prChainOn = enabled;
+		if (prChainCheckBox.notNil, {
+			prChainCheckBox.value_(enabled);
+		});
+		// Remove this output from the master sum before freeing the chain. Add it only after the chain is running.
+		if (prChainOn, {
+			this.applyChain;
+			if (prChainChangeFunc.notNil, { prChainChangeFunc.value });
+		}, {
+			if (prChainChangeFunc.notNil, { prChainChangeFunc.value });
+			this.applyChain;
 		});
 	}
 }

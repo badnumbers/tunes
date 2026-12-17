@@ -1,5 +1,5 @@
 FxBankDecimator : FxBankEffect {
-	prKnobProperties {
+	*controlProperties {
 		^[
 			[\rate, "RATE", ControlSpec(1, 48000, \lin), 0.5],
 			[\bits, "BITS", ControlSpec(1, 32, \lin), 0.5]

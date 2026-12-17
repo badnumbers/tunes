@@ -1,5 +1,5 @@
 FxBankSineShaper : FxBankEffect {
-	prKnobProperties {
+	*controlProperties {
 		^[
 			[\limit, "LIMIT", ControlSpec(0, 1, \lin), 1.0]
 		];

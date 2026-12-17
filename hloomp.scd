@@ -1,8 +1,9 @@
-Seq().showGui
+Seq().showGui;
+
 ( // setup
 Synths(\rev2).programChange(2,26); // Propheteering BN
 Synths(\unodrum).programChange(1,24);
-Synths(\hydrasynth).programChange(8,3); // Bin Pad
+Synths(\hydrasynth).programChange(8,3); // Bin Pad BN
 )
 
 ( // note patterns
@@ -405,18 +406,22 @@ Seq().compose(\together,Ppar([
 ]));
 )
 
+( // fx
+Seq().setFxChain(\hydrasynth, [], enabled: true);
+Seq().setFxChain(\microvolt, [
+	FxInsert(FxBankGain, (gain: 0.71697762)),
+	FxInsert(FxBankDelay, (drywet: -0.75426906, decay: 3.58257569, leftdelay: 1, rightdelay: 1, wander: 0.01099935))
+], enabled: true);
+Seq().setFxChain(\unodrum, [
+	FxInsert(FxBankGain, (gain: 1.8403753))
+], enabled: true);
+Seq().setFxChain(\rev2, [], enabled: true);
+)
+
 // arranger layout
 (
 Seq().arrange((
 	\moo: 869@264,
 	\together: 388@287
 ));
-)
-Seq().play(\drums,loop:true)
-
-(
-[Ndef(\master_in), Ndef(\master_out), Ndef(\unodrum_in), Ndef(\unodrum_out)].do({ |proxy|
-    [proxy.key, proxy.bus.index, proxy.bus.numChannels].postln;
-});
-["firstPrivateBus", Server.default.options.firstPrivateBus, "addrOffset", Server.default.audioBusAllocator.addrOffset].postln;
 )

@@ -373,6 +373,30 @@ SequencerUnitTests : BNUnitTest {
 		this.assertEquals(sequencer.playingId, nil, "stop clears the id");
 		0.05.wait;
 	}
+
+	test_setFxChain_storesAndNotifies {
+		var dependant, insert, list, sequencer, stored;
+		sequencer = Sequencer();
+		dependant = SequencerSequenceDependant();
+		sequencer.addDependant(dependant);
+		insert = FxInsert(FxBankGain, (gain: 1.5));
+		list = [insert, FxInsert(FxBankChorus, ())];
+		sequencer.setFxChain(\rev2, list);
+		this.assertEquals(dependant.receivedWhat, \fxChain, "setFxChain notifies dependants");
+		this.assertEquals(dependant.receivedId, \rev2, "the notification carries the synth id");
+		stored = sequencer.fxChain(\rev2);
+		this.assertEquals(stored.enabled, true, "enabled defaults to true");
+		this.assertEquals(stored.inserts[0].effectClass, FxBankGain, "the insert is stored");
+		list[0] = FxInsert(FxBankDelay, (decay: 1));
+		this.assertEquals(sequencer.fxChain(\rev2).inserts[0].effectClass, FxBankGain, "the stored list is a copy");
+		this.assertEquals(sequencer.fxChain(\missing), nil, "a missing id has no chain");
+		sequencer.setFxChain(\rev2, [FxInsert(FxBankDelay, (decay: 5))], false);
+		stored = sequencer.fxChain(\rev2);
+		this.assertEquals(stored.enabled, false, "a later call replaces the chain");
+		this.assertEquals(stored.inserts[0].effectClass, FxBankDelay, "the replacement insert is stored");
+		this.assertEquals(stored.inserts[0].values[\decay], 5, "the replacement keeps its synth value");
+		sequencer.removeDependant(dependant);
+	}
 }
 
 SequencerNoteOffLog {

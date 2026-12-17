@@ -1,0 +1,106 @@
+TITLE:: FxBankSynth
+SUMMARY:: One effects chain for a hardware synth or the master bus.
+CATEGORIES:: External Control
+RELATED:: Classes/FxBankEffect, Classes/FxInsert, Classes/HardwareSynthesizerConfig, Classes/SynthDesk
+
+DESCRIPTION::
+TELETYPE::FxBankSynth:: is one chain of LINK::Classes/FxBankEffect:: inserts. A hardware chain starts off. The master chain is always on and has no enable checkbox. New inserts take the tempo already stored on the chain, which the desk sets from the sequencer.
+
+CLASSMETHODS::
+
+METHOD:: master
+Creates the master chain.
+
+ARGUMENT:: uiContainer
+The LINK::Classes/StackLayout:: that holds the chain's page.
+
+RETURNS::
+A new TELETYPE::FxBankSynth::.
+
+METHOD:: new
+Creates a hardware chain.
+
+ARGUMENT:: synthConfig
+The LINK::Classes/HardwareSynthesizerConfig:: for this synth.
+
+ARGUMENT:: uiContainer
+The LINK::Classes/StackLayout:: that holds the chain's page.
+
+RETURNS::
+A new TELETYPE::FxBankSynth::.
+
+INSTANCEMETHODS::
+
+METHOD:: applyChain
+Builds the running chain from the input, the enabled inserts, and the output. A chain that is off runs nothing. Before the server has started the chain, this does nothing.
+
+METHOD:: insertEffect
+Inserts one effect at CODE::index:: and applies the chain. The new effect copies this chain's tempo when a tempo has been set.
+
+ARGUMENT:: effectType
+A class from LINK::Classes/FxBankEffect#*menuEffects::.
+
+ARGUMENT:: index
+An LINK::Classes/Integer:: from 0 through the current number of inserts.
+
+METHOD:: moveEffect
+Moves an insert to a gap in this chain and applies the chain. A gap that leaves the insert where it is does nothing.
+
+ARGUMENT:: effect
+An insert in this chain.
+
+ARGUMENT:: gap
+An LINK::Classes/Integer:: from 0 through the current number of inserts.
+
+METHOD:: removeEffect
+Removes an insert, frees it, and applies the chain.
+
+ARGUMENT:: effect
+An insert in this chain.
+
+METHOD:: synthConfig
+The hardware configuration, or CODE::nil:: for the master chain.
+
+RETURNS::
+A LINK::Classes/HardwareSynthesizerConfig::, or CODE::nil::.
+
+METHOD:: tempo_
+Stores a positive tempo, in beats per second, and sets CODE::\tempo:: on every insert.
+
+ARGUMENT:: newTempo
+A LINK::Classes/SimpleNumber:: greater than 0.
+
+METHOD:: chainEnabled
+CODE::true:: when this chain is on. The master chain is always on.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: fxInserts
+One LINK::Classes/FxInsert:: for each insert, in chain order. The values are the synth values of the controls.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/FxInsert::.
+
+METHOD:: id
+The synth id, or CODE::\master::.
+
+RETURNS::
+A LINK::Classes/Symbol::.
+
+METHOD:: isMaster
+CODE::true:: for the master chain.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: replaceChain
+Frees the current inserts, builds CODE::inserts::, then applies the chain once. Each new insert receives this chain's tempo. On the master chain, CODE::enabled: false:: warns and the chain stays on. The effect classes are checked before the live chain changes.
+
+ARGUMENT:: inserts
+An LINK::Classes/Array:: of LINK::Classes/FxInsert::.
+
+ARGUMENT:: enabled
+A LINK::Classes/Boolean::. CODE::true:: turns a hardware chain on.
+
+PRIVATE:: init, prAddPage, prAllNdefIds, prDetachEffect, prEffectWithNdefId, prInitMaster, prInsertEffect, prIsChainOn, prMakeInsertStrip, prMakeSlot, prMixSource, prOnChainChange_, prOrderSourcesBeforeMaster, prOutputId, prPopUpEffectMenu, prSelectedEffects, prSetChainEnabled, prSetSources, prStartAudio, prStartNdef

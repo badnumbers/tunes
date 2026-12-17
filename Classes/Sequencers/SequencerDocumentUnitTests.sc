@@ -239,4 +239,108 @@ SequencerDocumentUnitTests : BNUnitTest {
 		this.assertEquals(result, pattern ++ "\n" ++ call ++ "\n// keep\n", "only the arrange call is replaced");
 		this.assert(result.beginsWith(pattern), "pattern text in front is unchanged");
 	}
+
+	test_prFormatFxNumber_printsIntegersAndDecimals {
+		this.assertEquals(SequencerDocument.prFormatFxNumber(1), "1", "a whole number has no decimal");
+		this.assertEquals(SequencerDocument.prFormatFxNumber(1.5), "1.5", "a decimal keeps its digits");
+		this.assertEquals(SequencerDocument.prFormatFxNumber(-0.5), "-0.5", "a negative decimal keeps its sign");
+		this.assertEquals(SequencerDocument.prFormatFxNumber(0.02), "0.02", "leading zeros after the point are kept");
+	}
+
+	test_prFormatFxNumber_roundTripsDelayChoices {
+		var spec;
+		spec = FxBankDelay.controlProperties.detect({ |prop| prop[0] == \leftdelay })[2];
+		15.do({
+			|index|
+			var choice, parsed, printed;
+			choice = spec.map(index);
+			printed = SequencerDocument.prFormatFxNumber(choice);
+			parsed = printed.interpret;
+			this.assert(spec.mapsValue(parsed), "printed choice " ++ printed ++ " still maps");
+			this.assert(FxBankDelay.mapsSynthValue(\leftdelay, parsed), "printed choice " ++ printed ++ " is a delay control value");
+		});
+	}
+
+	test_prFxChainCall_writesHardwareAndMaster {
+		var delay, gain, master, off;
+		gain = FxInsert(FxBankGain, (gain: 1.5));
+		delay = FxInsert(FxBankDelay, (drywet: -0.5, decay: 5, leftdelay: 0.5, rightdelay: 0.75, wander: 0.02), false);
+		this.assertEquals(
+			SequencerDocument.prFxChainCall(\microvolt, [gain, delay], true),
+			"Seq().setFxChain(\\microvolt, [\n"
+				++ "\tFxInsert(FxBankGain, (gain: 1.5)),\n"
+				++ "\tFxInsert(FxBankDelay, (drywet: -0.5, decay: 5, leftdelay: 0.5, rightdelay: 0.75, wander: 0.02), enabled: false)\n"
+				++ "], enabled: true);",
+			"a hardware chain writes enabled and omits enabled on an insert that is on"
+		);
+		master = FxInsert(FxBankGain, (gain: 1));
+		this.assertEquals(
+			SequencerDocument.prFxChainCall(\master, [master], nil),
+			"Seq().setFxChain(\\master, [\n\tFxInsert(FxBankGain, (gain: 1))\n]);",
+			"master omits the chain enabled argument"
+		);
+		off = SequencerDocument.prFxChainCall(\rev2, [], false);
+		this.assertEquals(off, "Seq().setFxChain(\\rev2, [], enabled: false);", "an empty chain is an empty list");
+	}
+
+	test_prTextWithFxChain_createsTheSection {
+		var call, result;
+		call = "Seq().setFxChain(\\rev2, [], enabled: true);";
+		result = SequencerDocument.prTextWithFxChain("", \rev2, call);
+		this.assertEquals(
+			result,
+			"( // fx\n" ++ call ++ "\n)\n",
+			"an empty file starts with the fx section"
+		);
+	}
+
+	test_prTextWithFxChain_leavesACallOutsideTheSection {
+		var call, outside, result;
+		outside = "Seq().setFxChain(\\rev2, []);\n";
+		call = "Seq().setFxChain(\\rev2, [], enabled: true);";
+		result = SequencerDocument.prTextWithFxChain(outside, \rev2, call);
+		this.assertEquals(
+			result,
+			outside ++ "\n( // fx\n" ++ call ++ "\n)\n",
+			"a call outside the fx section is left in place"
+		);
+	}
+
+	test_prTextWithFxChain_replacesTheLaterCallInsideTheSection {
+		var first, fresh, result, second, text;
+		first = "Seq().setFxChain(\\rev2, []);";
+		second = "Seq().setFxChain(\\rev2, [], enabled: false);";
+		fresh = "Seq().setFxChain(\\rev2, [], enabled: true);";
+		text = "Seq().setFxChain(\\rev2, []);\n\n( // fx\n" ++ first ++ "\n" ++ second ++ "\n)\n";
+		result = SequencerDocument.prTextWithFxChain(text, \rev2, fresh);
+		this.assertEquals(
+			result,
+			"Seq().setFxChain(\\rev2, []);\n\n( // fx\n" ++ first ++ "\n" ++ fresh ++ "\n)\n",
+			"the later call inside the section is replaced"
+		);
+	}
+
+	test_prTextWithoutFxChain_removesOnlyTheCallInsideTheSection {
+		var crave, result, rev, text;
+		rev = "Seq().setFxChain(\\rev2, [], enabled: true);";
+		crave = "Seq().setFxChain(\\crave, [], enabled: false);";
+		text = "Seq().setFxChain(\\rev2, []);\n\n( // fx\n" ++ rev ++ "\n" ++ crave ++ "\n)\n";
+		result = SequencerDocument.prTextWithoutFxChain(text, \rev2);
+		this.assertEquals(
+			result,
+			"Seq().setFxChain(\\rev2, []);\n\n( // fx\n" ++ crave ++ "\n)\n",
+			"the outside call stays and the section call is removed"
+		);
+		result = SequencerDocument.prTextWithoutFxChain(result, \crave);
+		this.assertEquals(
+			result,
+			"Seq().setFxChain(\\rev2, []);\n\n( // fx\n)\n",
+			"removing the last call leaves the empty fx section"
+		);
+		this.assertEquals(
+			SequencerDocument.prTextWithoutFxChain("Seq().setFxChain(\\rev2, []);\n", \rev2),
+			"Seq().setFxChain(\\rev2, []);\n",
+			"a file with no fx section is unchanged"
+		);
+	}
 }
