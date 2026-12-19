@@ -245,6 +245,11 @@ SequencerDocumentUnitTests : BNUnitTest {
 		this.assertEquals(SequencerDocument.prFormatFxNumber(1.5), "1.5", "a decimal keeps its digits");
 		this.assertEquals(SequencerDocument.prFormatFxNumber(-0.5), "-0.5", "a negative decimal keeps its sign");
 		this.assertEquals(SequencerDocument.prFormatFxNumber(0.02), "0.02", "leading zeros after the point are kept");
+		this.assertEquals(SequencerDocument.prFormatFxNumber(150.71318589), "150.71318589", "a frequency above 21 stays positive");
+		this.assertEquals(SequencerDocument.prFormatFxNumber(3785.74406688), "3785.74406688", "a larger frequency keeps its digits");
+		this.assertEquals(SequencerDocument.prFormatFxNumber(48000), "48000", "a whole frequency has no decimal");
+		this.assert(FxBankNHHall.mapsSynthValue(\lowfreq, SequencerDocument.prFormatFxNumber(150.71318589).interpret), "the printed low frequency is a control value");
+		this.assert(FxBankNHHall.mapsSynthValue(\hifreq, SequencerDocument.prFormatFxNumber(3785.74406688).interpret), "the printed high frequency is a control value");
 	}
 
 	test_prFormatFxNumber_roundTripsDelayChoices {
@@ -341,6 +346,81 @@ SequencerDocumentUnitTests : BNUnitTest {
 			SequencerDocument.prTextWithoutFxChain("Seq().setFxChain(\\rev2, []);\n", \rev2),
 			"Seq().setFxChain(\\rev2, []);\n",
 			"a file with no fx section is unchanged"
+		);
+	}
+
+	test_prTextWithQueue_createsSectionBetweenComposedPatternsAndFx {
+		var composed, fx, items, result;
+		composed = "( // composed patterns\nSeq().compose(\\song, Pseq([1]));\n)\n";
+		fx = "( // fx\n)\n";
+		items = [(id: \horses, repeats: 2), (id: \together, repeats: 1)];
+		result = SequencerDocument.prTextWithQueue(composed ++ "\n" ++ fx, items);
+		this.assertEquals(
+			result,
+			composed ++ "\n( // queue\n" ++ SequencerDocument.prQueueCall(items) ++ "\n)\n\n" ++ fx,
+			"a missing queue section is created between composed patterns and fx"
+		);
+	}
+
+	test_prTextWithQueue_createsSectionBeforeFxWhenComposedPatternsAreMissing {
+		var fx, items, result;
+		fx = "( // fx\n)\n";
+		items = [(id: \arp, repeats: 1)];
+		result = SequencerDocument.prTextWithQueue(fx, items);
+		this.assertEquals(
+			result,
+			"\n( // queue\n" ++ SequencerDocument.prQueueCall(items) ++ "\n)\n\n" ++ fx,
+			"a missing queue section is created before fx"
+		);
+	}
+
+	test_prTextWithQueue_replacesTheLaterCallInsideTheSection {
+		var first, fresh, items, result, second, text;
+		first = "Seq().queue([(id: \\old, repeats: 1)]);";
+		second = "Seq().queue([(id: \\arp, repeats: 1)]);";
+		items = [(id: \verse, repeats: 3)];
+		fresh = SequencerDocument.prQueueCall(items);
+		text = "Seq().queue([]);\n\n( // queue\n" ++ first ++ "\n" ++ second ++ "\n)\n";
+		result = SequencerDocument.prTextWithQueue(text, items);
+		this.assertEquals(
+			result,
+			"Seq().queue([]);\n\n( // queue\n" ++ first ++ "\n" ++ fresh ++ "\n)\n",
+			"the later call inside the section is replaced and a call outside is left in place"
+		);
+	}
+
+	test_prQueueCall_keepsOrderAndQuotesIds {
+		var text;
+		text = SequencerDocument.prQueueCall([(id: 'my verse', repeats: 2), (id: \arp, repeats: 1)]);
+		this.assertEquals(
+			text,
+			"Seq().queue([\n\t(id: 'my verse', repeats: 2),\n\t(id: \\arp, repeats: 1)\n]);",
+			"queue order is kept and an id with a space is quoted"
+		);
+		this.assertEquals(SequencerDocument.prQueueCall([]), "Seq().queue([]);", "an empty queue writes an empty list");
+	}
+
+	test_prTextWithPattern_composedPatternsBeforeFxWhenQueueIsMissing {
+		var compose, fx, result;
+		compose = "Seq().compose(\\song, Pseq([1]));";
+		fx = "( // fx\n)\n";
+		result = SequencerDocument.prTextWithPattern(fx, "composed patterns", compose);
+		this.assertEquals(
+			result,
+			"\n( // composed patterns\n" ++ compose ++ "\n)\n\n" ++ fx,
+			"composed patterns still land before fx when the queue section is missing"
+		);
+	}
+
+	test_prTextWithFxChain_afterComposedPatternsWhenQueueIsMissing {
+		var call, composed, result;
+		composed = "( // composed patterns\n)\n";
+		call = "Seq().setFxChain(\\rev2, [], enabled: true);";
+		result = SequencerDocument.prTextWithFxChain(composed, \rev2, call);
+		this.assertEquals(
+			result,
+			composed ++ "\n( // fx\n" ++ call ++ "\n)\n",
+			"fx still lands after composed patterns when the queue section is missing"
 		);
 	}
 }

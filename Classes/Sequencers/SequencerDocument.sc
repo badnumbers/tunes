@@ -2,8 +2,9 @@ SequencerDocument {
 	classvar prAddMidiSequenceRegexp = "Seq\\(\\)\\.addMidiSequence";
 	classvar prArrangeRegexp = "Seq\\(\\)\\.arrange";
 	classvar prComposeRegexp = "Seq\\(\\)\\.compose";
-	classvar prSectionNames = #["setup", "note patterns", "composed patterns", "fx"];
+	classvar prSectionNames = #["setup", "note patterns", "composed patterns", "queue", "fx"];
 	classvar prSetFxChainRegexp = "Seq\\(\\)\\.setFxChain";
+	classvar prQueueRegexp = "Seq\\(\\)\\.queue";
 
 	var prDocument;
 
@@ -316,6 +317,25 @@ SequencerDocument {
 		^this;
 	}
 
+	writeQueue {
+		|items|
+		var next, text;
+		Validator.validateMethodParameterType(items, Array, "items", "SequencerDocument", "writeQueue");
+		items.do({
+			|item|
+			Validator.validateMethodParameterType(item, Dictionary, "items", "SequencerDocument", "writeQueue");
+			Validator.validateMethodParameterType(item.id, Symbol, "id", "SequencerDocument", "writeQueue");
+			Validator.validateMethodParameterType(item.repeats, Integer, "repeats", "SequencerDocument", "writeQueue");
+		});
+		text = prDocument.getText ? "";
+		next = this.class.prTextWithQueue(text, items);
+		if (next != text, {
+			prDocument.selectRange(0, text.size);
+			prDocument.selectedString_(next);
+		});
+		^this;
+	}
+
 	*prAdjacentSectionName {
 		|name, offset|
 		var index;
@@ -478,14 +498,21 @@ SequencerDocument {
 
 	*prTextInsertingSectionAfter {
 		|text, closeIndex, sectionText|
-		var index;
+		var index, insert;
 		index = closeIndex + 1;
 		while ({
 			(index < text.size) and: { text[index] == $\n }
 		}, {
 			index = index + 1;
 		});
-		^this.prReplaceRange(text, closeIndex + 1, index, "\n\n" ++ sectionText);
+		insert = "\n\n" ++ sectionText;
+		if (index < text.size, {
+			if (insert.last != $\n, {
+				insert = insert ++ "\n";
+			});
+			insert = insert ++ "\n";
+		});
+		^this.prReplaceRange(text, closeIndex + 1, index, insert);
 	}
 
 	*prTextInsertingSectionBefore {
@@ -507,22 +534,28 @@ SequencerDocument {
 
 	*prTextWithNewSection {
 		|text, name|
-		var empty, end, following, followingRange, preceding, precedingRange;
+		var empty, end, following, followingRange, offset, preceding, precedingRange;
 		if (text.isNil, { text = "" });
 		empty = "( // " ++ name ++ "\n)\n";
-		preceding = this.prAdjacentSectionName(name, -1);
-		if (preceding.notNil, {
+		offset = -1;
+		preceding = this.prAdjacentSectionName(name, offset);
+		while ({ preceding.notNil }, {
 			precedingRange = this.prSectionRange(text, preceding);
 			if (precedingRange.notNil and: { precedingRange[1] < text.size }, {
 				^this.prTextInsertingSectionAfter(text, precedingRange[1], empty);
 			});
+			offset = offset - 1;
+			preceding = this.prAdjacentSectionName(name, offset);
 		});
-		following = this.prAdjacentSectionName(name, 1);
-		if (following.notNil, {
+		offset = 1;
+		following = this.prAdjacentSectionName(name, offset);
+		while ({ following.notNil }, {
 			followingRange = this.prSectionRange(text, following);
 			if (followingRange.notNil, {
 				^this.prTextInsertingSectionBefore(text, followingRange[0], empty);
 			});
+			offset = offset + 1;
+			following = this.prAdjacentSectionName(name, offset);
 		});
 		end = text.size - 1;
 		while ({
@@ -574,16 +607,23 @@ SequencerDocument {
 
 	*prFormatFxNumber {
 		|value|
-		var frac, scaled, sign, text, whole;
-		scaled = (value.round(1e-8) * 100000000).round.asInteger;
+		var frac, rounded, sign, text, whole;
+		// Split the number before converting to an integer. Multiplying by 1e8 first
+		// overflows Float.asInteger, which is a 32-bit cast, and a frequency then
+		// prints as a double minus.
+		rounded = value.round(1e-8);
 		sign = "";
-		if (scaled < 0, {
+		if (rounded < 0, {
 			sign = "-";
-			scaled = scaled.neg;
+			rounded = rounded.neg;
 		});
-		whole = (scaled / 100000000).asInteger;
-		frac = (scaled % 100000000).asInteger;
-		if (frac == 0, {
+		whole = rounded.asInteger;
+		frac = ((rounded - whole) * 100000000).round.asInteger;
+		if (frac >= 100000000, {
+			whole = whole + 1;
+			frac = 0;
+		});
+		if (frac <= 0, {
 			^(sign ++ whole.asString);
 		});
 		text = frac.asString.padLeft(8, "0");
@@ -713,5 +753,53 @@ SequencerDocument {
 			end = end + 1;
 		});
 		^(this.prReplaceRange(text, range[0], end, ""));
+	}
+
+	*prQueueCall {
+		|items|
+		var lines;
+		if (items.size == 0, {
+			^"Seq().queue([]);";
+		});
+		lines = items.collect({
+			|item|
+			"\t(id: " ++ this.prSymbolText(item.id) ++ ", repeats: " ++ item.repeats.asInteger ++ ")"
+		});
+		^"Seq().queue([\n" ++ lines.join(",\n") ++ "\n]);";
+	}
+
+	*prQueueCallRangeIn {
+		|text, bodyStart, closeIndex|
+		var end, matches, range, slice, start;
+		if (closeIndex <= bodyStart, { ^nil });
+		slice = text.copyRange(bodyStart, closeIndex - 1);
+		matches = slice.findRegexp(prQueueRegexp);
+		if (matches.isNil or: { matches.size == 0 }, { ^nil });
+		start = matches.last[0];
+		end = this.prEndOfCall(slice, start + matches.last[1].size);
+		range = [start + bodyStart, end + bodyStart];
+		^range;
+	}
+
+	*prTextWithQueue {
+		|text, items|
+		var bodyStart, closeIndex, range, section, source;
+		if (text.isNil, { text = "" });
+		source = this.prQueueCall(items);
+		section = this.prSectionRange(text, "queue");
+		if (section.isNil, {
+			text = this.prTextWithNewSection(text, "queue");
+			section = this.prSectionRange(text, "queue");
+		});
+		bodyStart = this.prSectionBodyStart(text, section[0]);
+		closeIndex = section[1];
+		range = this.prQueueCallRangeIn(text, bodyStart, closeIndex);
+		if (range.notNil, {
+			if ((source.size == 0 or: { source.last != $\n }) and: { range[1] < text.size } and: { text[range[1]] == $) }, {
+				source = source ++ "\n";
+			});
+			^(this.prReplaceRange(text, range[0], range[1], source));
+		});
+		^(this.prTextAppendingInSection(text, section[0], closeIndex, source));
 	}
 }

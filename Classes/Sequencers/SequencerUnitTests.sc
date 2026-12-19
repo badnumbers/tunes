@@ -374,6 +374,87 @@ SequencerUnitTests : BNUnitTest {
 		0.05.wait;
 	}
 
+	test_queue_storesCopyAndNotifies {
+		var copy, dependant, sequencer;
+		sequencer = Sequencer();
+		dependant = SequencerQueueDependant();
+		sequencer.addDependant(dependant);
+		sequencer.queue([(id: \arp, repeats: 2), (id: \verse, repeats: 1)]);
+		this.assertEquals(dependant.receivedWhat, \queue, "queue notifies dependants");
+		this.assertEquals(sequencer.queueItems.size, 2, "queue stores both items");
+		this.assertEquals(sequencer.queueItems[0].id, \arp, "the first stored id is kept");
+		this.assertEquals(sequencer.queueItems[0].repeats, 2, "the first stored count is kept");
+		this.assertEquals(sequencer.queueItems[1].id, \verse, "queue order is kept");
+		copy = sequencer.queueItems;
+		copy[0].repeats = 9;
+		copy.add((id: \other, repeats: 1));
+		this.assertEquals(sequencer.queueItems.size, 2, "changing the returned array does not change the sequencer");
+		this.assertEquals(sequencer.queueItems[0].repeats, 2, "changing a returned item does not change the stored count");
+		sequencer.queue([]);
+		this.assertEquals(sequencer.queueItems.size, 0, "an empty array clears the queue");
+		sequencer.removeDependant(dependant);
+	}
+
+	test_queue_rejectsInvalidItems {
+		var sequencer;
+		sequencer = Sequencer();
+		this.assertException({
+			sequencer.queue([(id: \arp, repeats: 0)]);
+		}, Error, "a repeat count below 1 throws");
+		this.assertException({
+			sequencer.queue([(id: \arp, repeats: 1.5)]);
+		}, Error, "a non-integer repeat count throws");
+		this.assertException({
+			sequencer.queue([(repeats: 1)]);
+		}, Error, "a missing id throws");
+	}
+
+	test_playQueue_startsAtIndexAndStopCancels {
+		var clock, probe, sequencer;
+		sequencer = Sequencer();
+		sequencer.compose(\arp, Pbind(\dur, 1));
+		sequencer.compose(\verse, Pbind(\dur, 1));
+		sequencer.queue([(id: \arp, repeats: 1), (id: \verse, repeats: 2)]);
+		probe = ();
+		sequencer.playQueue(1);
+		this.assertEquals(sequencer.playingId, \verse, "playQueue starts at the given index");
+		this.assertEquals(sequencer.queuePlayingIndex, 1, "playQueue records the queue index");
+		clock = sequencer.acquirePlaybackClock(probe).clock;
+		clock.beats_(clock.beats - 100000);
+		sequencer.releasePlaybackClock(probe);
+		sequencer.stop;
+		this.assertEquals(sequencer.playingId, nil, "stop clears the playing id");
+		this.assertEquals(sequencer.queuePlayingIndex, nil, "stop clears the queue index");
+		0.05.wait;
+	}
+
+	test_playQueue_emptyQueueDoesNotPlay {
+		var sequencer;
+		sequencer = Sequencer();
+		sequencer.playQueue;
+		this.assertEquals(sequencer.playingId, nil, "an empty queue does not start playback");
+		this.assertEquals(sequencer.queuePlayingIndex, nil, "an empty queue leaves the queue index clear");
+	}
+
+	test_play_clearsQueuePlayback {
+		var clock, probe, sequencer;
+		sequencer = Sequencer();
+		sequencer.compose(\arp, Pbind(\dur, 1));
+		sequencer.compose(\verse, Pbind(\dur, 1));
+		sequencer.queue([(id: \arp, repeats: 1)]);
+		probe = ();
+		sequencer.playQueue;
+		clock = sequencer.acquirePlaybackClock(probe).clock;
+		clock.beats_(clock.beats - 100000);
+		sequencer.play(\verse);
+		clock.beats_(clock.beats - 100000);
+		this.assertEquals(sequencer.playingId, \verse, "play replaces queue playback");
+		this.assertEquals(sequencer.queuePlayingIndex, nil, "play clears the queue index");
+		sequencer.releasePlaybackClock(probe);
+		sequencer.stop;
+		0.05.wait;
+	}
+
 	test_setFxChain_storesAndNotifies {
 		var dependant, insert, list, sequencer, stored;
 		sequencer = Sequencer();
@@ -446,6 +527,17 @@ SequencerArrangementDependant {
 		|theChanged, what, origins|
 		receivedWhat = what;
 		receivedOrigins = origins;
+	}
+}
+
+SequencerQueueDependant {
+	var <receivedItems;
+	var <receivedWhat;
+
+	update {
+		|theChanged, what, items|
+		receivedWhat = what;
+		receivedItems = items;
 	}
 }
 

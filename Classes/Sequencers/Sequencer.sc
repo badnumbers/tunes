@@ -21,6 +21,10 @@ Sequencer {
 	var prTempo = 2;
 	var prPlayingId;
 	var prNotifyingMidiOut;
+	var prPlayingQueueIndex;
+	var prQueue;
+	var prQueueGeneration = 0;
+	var prQueuePlaying = false;
 
 	acquirePlaybackClock {
 		|holder|
@@ -120,6 +124,10 @@ Sequencer {
 		prChipOrigins = Dictionary.new;
 		prFxChains = IdentityDictionary.new;
 		prPlayingId = nil;
+		prQueue = [];
+		prPlayingQueueIndex = nil;
+		prQueuePlaying = false;
+		prQueueGeneration = 0;
 	}
 
 	*initClass {
@@ -168,6 +176,8 @@ Sequencer {
 		Validator.validateMethodParameterType(sequenceId, Symbol, "sequenceId", "Sequencer", "play");
 		this.stop;
 		prPatternFinished = false;
+		prPlayingQueueIndex = nil;
+		prQueuePlaying = false;
 		prPlayingId = sequenceId;
 		this.changed(\playing, sequenceId);
 		sequencer = this;
@@ -324,8 +334,11 @@ Sequencer {
 	}
 
 	stop {
-		var wasPlaying;
+		var wasPlaying, wasQueuePlaying;
 		wasPlaying = prPlayingId.notNil;
+		wasQueuePlaying = prQueuePlaying;
+		prQueueGeneration = prQueueGeneration + 1;
+		prQueuePlaying = false;
 		this.prReleaseSoundingNotes;
 		if (prEventStreamPlayer.isMemberOf(EventStreamPlayer), {
 			prEventStreamPlayer.stop;
@@ -333,8 +346,12 @@ Sequencer {
 		});
 		this.releasePlaybackClock(prPatternHolder);
 		prPlayingId = nil;
+		prPlayingQueueIndex = nil;
 		if (wasPlaying, {
 			this.changed(\playing, nil);
+		});
+		if (wasQueuePlaying, {
+			this.changed(\queuePlaying, nil);
 		});
 	}
 
@@ -578,5 +595,128 @@ Sequencer {
 		});
 		prFxChains.put(synthId, (inserts: inserts.copy, enabled: enabled));
 		this.changed(\fxChain, synthId);
+	}
+
+	queue {
+		|items|
+		prQueue = this.prValidatedQueue(items);
+		this.changed(\queue, this.queueItems);
+	}
+
+	queueItems {
+		^this.prCopyQueue(prQueue);
+	}
+
+	queuePlayingIndex {
+		^prPlayingQueueIndex;
+	}
+
+	playQueue {
+		|fromIndex=0|
+		var acquired, first, generation, items, sequencer, startIndex;
+		Validator.validateMethodParameterType(fromIndex, Integer, "fromIndex", "Sequencer", "playQueue");
+		if (prQueue.isEmpty, {
+			warn("The playback queue is empty.");
+			^this;
+		});
+		if ((fromIndex < 0) or: { fromIndex >= prQueue.size }, {
+			Error(format("The fromIndex parameter of Sequencer.playQueue() must be between 0 and %. The value % was provided.", prQueue.size - 1, fromIndex)).throw;
+		});
+		this.stop;
+		items = this.prCopyQueue(prQueue).copyRange(fromIndex, prQueue.size - 1);
+		startIndex = fromIndex;
+		first = items[0];
+		prPatternFinished = false;
+		prQueuePlaying = true;
+		prPlayingQueueIndex = startIndex;
+		prPlayingId = first.id;
+		this.changed(\playing, first.id);
+		this.changed(\queuePlaying, startIndex);
+		sequencer = this;
+		generation = prQueueGeneration;
+		acquired = this.acquirePlaybackClock(prPatternHolder);
+		prEventStreamPlayer = Pfset(
+			{},
+			Pspawner({
+				|sp|
+				items.do({
+					|item, offset|
+					var index;
+					index = startIndex + offset;
+					if (offset > 0, {
+						sequencer.prBeginQueueItem(generation, index, item.id);
+					});
+					item.repeats.do({
+						sp.seq(sequencer.pat(item.id));
+					});
+				});
+			}),
+			{
+				prPatternFinished = true;
+				sequencer.prQueuePlaybackFinished(generation);
+				if (prSoundingNotes.isEmpty, {
+					sequencer.releasePlaybackClock(prPatternHolder);
+				});
+			}
+		).play(acquired.clock);
+	}
+
+	prBeginQueueItem {
+		|generation, index, id|
+		if (generation != prQueueGeneration, { ^this });
+		if (prQueuePlaying.not, { ^this });
+		prPlayingQueueIndex = index;
+		prPlayingId = id;
+		{
+			if (generation == prQueueGeneration and: { prQueuePlaying }, {
+				this.changed(\playing, id);
+				this.changed(\queuePlaying, index);
+			});
+		}.defer;
+	}
+
+	prCopyQueue {
+		|items|
+		^items.collect({
+			|item|
+			(id: item.id, repeats: item.repeats);
+		});
+	}
+
+	prQueuePlaybackFinished {
+		|generation|
+		if (generation != prQueueGeneration, { ^this });
+		if (prQueuePlaying.not, { ^this });
+		prQueuePlaying = false;
+		prPlayingId = nil;
+		prPlayingQueueIndex = nil;
+		prEventStreamPlayer = nil;
+		{
+			if (generation == prQueueGeneration, {
+				this.changed(\playing, nil);
+				this.changed(\queuePlaying, nil);
+			});
+		}.defer;
+	}
+
+	prValidatedQueue {
+		|items|
+		var copy;
+		Validator.validateMethodParameterType(items, Array, "items", "Sequencer", "queue");
+		copy = [];
+		items.do({
+			|item|
+			var id, repeats;
+			Validator.validateMethodParameterType(item, Dictionary, "items", "Sequencer", "queue");
+			id = item.id;
+			repeats = item.repeats;
+			Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "queue");
+			Validator.validateMethodParameterType(repeats, Integer, "repeats", "Sequencer", "queue");
+			if (repeats < 1, {
+				Error(format("The repeats value of Sequencer.queue() must be at least 1. The value % was provided.", repeats)).throw;
+			});
+			copy = copy.add((id: id, repeats: repeats));
+		});
+		^copy;
 	}
 }

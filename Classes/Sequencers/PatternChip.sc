@@ -9,6 +9,7 @@ PatternChip : BorderView {
 	var prOpenAction;
 	var prSequenceId;
 	var prSequencer;
+	var prLastParentPoint;
 
 	clickAction_ {
 		|action|
@@ -89,6 +90,7 @@ PatternChip : BorderView {
 					view.front;
 				});
 				if (prDragging, {
+					prLastParentPoint = parentPoint;
 					newOrigin = parentPoint - prGrab;
 					if (view.parent.notNil, {
 						maxX = (view.parent.bounds.width - view.bounds.width).max(0);
@@ -101,9 +103,9 @@ PatternChip : BorderView {
 			nil
 		});
 		this.view.mouseUpAction_({
-			|view|
+			|view, x, y|
 			if (prDragging && { prDragAction.notNil }, {
-				prDragAction.value(view.bounds.origin);
+				prDragAction.value(view.bounds.origin, prLastParentPoint ? (view.bounds.origin + (x@y)));
 			}, {
 				if (prArmClick and: { prCtrlClick } and: { prOpenAction.notNil }, {
 					prOpenAction.value;
@@ -117,6 +119,7 @@ PatternChip : BorderView {
 			prCtrlClick = false;
 			prDragging = false;
 			prGrab = nil;
+			prLastParentPoint = nil;
 			nil
 		});
 		^this;

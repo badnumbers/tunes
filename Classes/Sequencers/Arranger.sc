@@ -1,7 +1,9 @@
 Arranger : SCViewHolder {
+	var prCanvas;
 	var prChips;
 	var prOpenAction;
 	var prPinned;
+	var prQueue;
 	var prSequencer;
 	var prSequencerDocument;
 
@@ -30,6 +32,15 @@ Arranger : SCViewHolder {
 		prChips.do({
 			|chip|
 			chip.applyPlaying(playingId);
+		});
+		if (prQueue.notNil, {
+			prQueue.applyQueuePlaying(prSequencer.queuePlayingIndex);
+		});
+	}
+
+	applyQueue {
+		if (prQueue.notNil, {
+			prQueue.applyQueue;
 		});
 	}
 
@@ -61,10 +72,14 @@ Arranger : SCViewHolder {
 		prChips = Dictionary.new;
 		prPinned = IdentitySet.new;
 		this.view = View().background_(GuiPalette.default.colour2);
+		prCanvas = View(this.view).background_(GuiPalette.default.colour2);
+		prQueue = ArrangerQueue(this.view, prSequencer);
 		this.view.onResize_({
+			this.prLayoutPanels;
 			this.prClampPinned;
 			this.prPackUnpinned;
 		});
+		this.applyQueue;
 		^this;
 	}
 
@@ -77,10 +92,11 @@ Arranger : SCViewHolder {
 
 	prClamp {
 		|chip, origin|
-		var maxX, maxY;
-		maxX = (this.view.bounds.width - chip.bounds.width).max(0);
-		maxY = (this.view.bounds.height - chip.bounds.height).max(0);
-		^(origin.x.clip(0, maxX).round.asInteger) @ (origin.y.clip(0, maxY).round.asInteger);
+		var canvas, maxX, maxY;
+		canvas = this.prCanvasBounds;
+		maxX = (canvas.width - chip.bounds.width).max(0);
+		maxY = (canvas.height - chip.bounds.height).max(0);
+		^(origin.x.clip(canvas.left, canvas.left + maxX).round.asInteger) @ (origin.y.clip(canvas.top, canvas.top + maxY).round.asInteger);
 	}
 
 	prClampPinned {
@@ -97,8 +113,13 @@ Arranger : SCViewHolder {
 	}
 
 	prCommitDrag {
-		|id, origin|
+		|id, origin, pointer|
 		var chip;
+		if (this.prPointerOverQueue(pointer), {
+			this.prAddToQueue(id);
+			this.applyOrigins;
+			^this;
+		});
 		chip = prChips[id];
 		if (chip.notNil, {
 			prSequencer.placeChip(id, this.prClamp(chip, origin));
@@ -113,7 +134,7 @@ Arranger : SCViewHolder {
 		if (this.prViewReady.not, { ^this });
 		margin = 10;
 		gap = 10;
-		width = this.view.bounds.width;
+		width = this.prCanvasBounds.width;
 		cursor = margin @ margin;
 		rowHeight = 0;
 		prSequencer.sequenceIds.do({
@@ -190,7 +211,9 @@ Arranger : SCViewHolder {
 	}
 
 	prViewReady {
-		^(this.view.bounds.width > 0 and: { this.view.bounds.height > 0 });
+		var canvas;
+		canvas = this.prCanvasBounds;
+		^(canvas.width > 0 and: { canvas.height > 0 });
 	}
 
 	prMakeChip {
@@ -216,10 +239,50 @@ Arranger : SCViewHolder {
 			});
 		});
 		chip.dragAction_({
-			|origin|
-			this.prCommitDrag(id, origin);
+			|origin, pointer|
+			this.prCommitDrag(id, origin, pointer);
 		});
 		^chip;
+	}
+
+	prAddToQueue {
+		|id|
+		var items;
+		items = prSequencer.queueItems;
+		items = items.add((id: id, repeats: 1));
+		prSequencer.queue(items);
+	}
+
+	prCanvasBounds {
+		if (prCanvas.isNil, {
+			^Rect(0, 0, this.view.bounds.width, this.view.bounds.height);
+		});
+		^prCanvas.bounds;
+	}
+
+	prLayoutPanels {
+		var canvasWidth, height, queueWidth, width;
+		width = this.view.bounds.width;
+		height = this.view.bounds.height;
+		queueWidth = 240;
+		if (width <= queueWidth, {
+			queueWidth = (width / 2).asInteger;
+		});
+		canvasWidth = (width - queueWidth).max(0);
+		if (prCanvas.notNil, {
+			prCanvas.bounds = Rect(0, 0, canvasWidth, height);
+		});
+		if (prQueue.notNil, {
+			prQueue.view.bounds = Rect(canvasWidth, 0, queueWidth, height);
+		});
+	}
+
+	prPointerOverQueue {
+		|pointer|
+		var bounds;
+		if (pointer.isNil or: { prQueue.isNil }, { ^false });
+		bounds = prQueue.view.bounds;
+		^(pointer.x >= bounds.left and: { pointer.y >= bounds.top } and: { pointer.x < bounds.right } and: { pointer.y < bounds.bottom });
 	}
 
 	prRebuild {

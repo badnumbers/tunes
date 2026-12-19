@@ -29,7 +29,7 @@ SequencerGui {
 	init {
 		|sequencer,devMode|
 		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumProgrammer, visualiseButton, notifier;
-		var tempoKnob, metronomeKnob, tunerKnob, writeFxButton;
+		var tempoKnob, metronomeKnob, tunerKnob, writeFxButton, writeQueueButton;
 		var totalMidiNoteCount = 0;
 		var renderButtonFunc;
 
@@ -70,6 +70,8 @@ SequencerGui {
 			|id|
 			prArranger.addSequence(id);
 		});
+		prArranger.applyQueue;
+		prArranger.applyPlaying(prSequencer.playingId);
 
 		prVisualise = Visualise(devMode);
 		if (devMode.not, {
@@ -144,6 +146,7 @@ SequencerGui {
 									.background_(prPalette.colour3)
 							),
 							writeFxButton = renderButtonFunc.value("Write FX", 120),
+							writeQueueButton = renderButtonFunc.value("Write Queue", 140),
 							[nil, s: 1]
 						),
 						[nil, s: 1]
@@ -183,6 +186,9 @@ SequencerGui {
 		});
 		writeFxButton.mouseUpAction_({
 			this.prWriteFxChains;
+		});
+		writeQueueButton.mouseUpAction_({
+			this.prWriteQueue;
 		});
 		settingsButton.mouseUpAction_({
 			this.prShowPage(2, \settings);
@@ -264,6 +270,12 @@ SequencerGui {
 		if (what == \playing, {
 			prArranger.applyPlaying(id);
 		});
+		if (what == \queue, {
+			prArranger.applyQueue;
+		});
+		if (what == \queuePlaying, {
+			prArranger.applyPlaying(prSequencer.playingId);
+		});
 	}
 
 	prApplyFxChain {
@@ -287,6 +299,14 @@ SequencerGui {
 		prStackLayout.index_(index);
 		prKeyRouter.activeContext_(context);
 		prVisualise.showing_(index == 5);
+	}
+
+	prWriteQueue {
+		if (prDocument.isNil, {
+			warn("SequencerGui: there is no document to write the queue into.");
+			^this;
+		});
+		prDocument.writeQueue(prSequencer.queueItems);
 	}
 
 	prWriteFxChains {

@@ -12,6 +12,7 @@ CompositionChip : BorderView {
 	var prTitleHeight;
 	var prCtrlClick = false;
 	var prOpenAction;
+	var prLastParentPoint;
 
 	applyPlaying {
 		|playingId|
@@ -249,6 +250,7 @@ CompositionChip : BorderView {
 					view.front;
 				});
 				if (prDragging, {
+					prLastParentPoint = parentPoint;
 					newOrigin = parentPoint - prGrab;
 					if (view.parent.notNil, {
 						maxX = (view.parent.bounds.width - view.bounds.width).max(0);
@@ -261,8 +263,9 @@ CompositionChip : BorderView {
 			nil
 		});
 		this.view.mouseUpAction_({
+			|view, x, y|
 			if (prDragging and: { prDragAction.notNil }, {
-				prDragAction.value(this.view.bounds.origin);
+				prDragAction.value(this.view.bounds.origin, prLastParentPoint ? (this.view.bounds.origin + (x@y)));
 			}, {
 				if (prArmClick and: { prCtrlClick } and: { prOpenAction.notNil }, {
 					prOpenAction.value(prSequenceId);
@@ -276,6 +279,7 @@ CompositionChip : BorderView {
 			prCtrlClick = false;
 			prDragging = false;
 			prGrab = nil;
+			prLastParentPoint = nil;
 			nil
 		});
 	}

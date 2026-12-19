@@ -1,0 +1,40 @@
+TITLE:: ArrangerQueue
+SUMMARY:: Playback queue panel on the right of the Arranger.
+CATEGORIES:: GUI>Views
+RELATED:: Classes/Arranger, Classes/EnhancedButton, Classes/SCViewHolder, Classes/Sequencer
+
+DESCRIPTION::
+TELETYPE::ArrangerQueue:: is a LINK::Classes/SCViewHolder:: that LINK::Classes/Arranger:: places on the right of the Arrange page. Play and Stop sit at the top. Play starts LINK::Classes/Sequencer#-playQueue:: at the first item, or at the selected row when one is selected, and then continues through the rest of the queue. Stop calls LINK::Classes/Sequencer#-stop::. Each row shows a sequence id, a minus button, the repeat count, and a plus button. The count defaults to 1 and cannot go below 1. A click selects that row. The playing row is highlighted. Dragging a row off the panel removes that item. Queue edits update the live LINK::Classes/Sequencer:: and do not write the document.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates an instance of TELETYPE::ArrangerQueue::.
+
+ARGUMENT:: parent
+The LINK::Classes/View:: that holds the panel.
+
+ARGUMENT:: sequencer
+The LINK::Classes/Sequencer:: whose queue this panel shows and plays.
+
+RETURNS::
+A new TELETYPE::ArrangerQueue:: instance.
+
+INSTANCEMETHODS::
+
+METHOD:: applyQueue
+Rebuilds the rows from LINK::Classes/Sequencer#-queueItems::.
+
+METHOD:: applyQueuePlaying
+Highlights the row at CODE::index::. CODE::nil:: clears that highlight.
+
+ARGUMENT:: index
+An LINK::Classes/Integer:: queue index, or CODE::nil::.
+
+METHOD:: selectedIndex
+The selected row index, or CODE::nil:: when no row is selected.
+
+RETURNS::
+An LINK::Classes/Integer:: or CODE::nil::.
+
+PRIVATE:: init, prButton, prChangeRepeats, prContainsPanelPoint, prMakeRow, prPaintRows, prPanelPoint, prPlay, prRebuild, prRemove
