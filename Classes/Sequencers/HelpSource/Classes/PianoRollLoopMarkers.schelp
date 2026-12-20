@@ -4,7 +4,7 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/PianoRoll, Classes/PianoRollTimeline
 
 DESCRIPTION::
-TELETYPE::PianoRollLoopMarkers:: holds three one-pixel-wide LINK::Classes/View:: lines on the roll: loop start and loop end (LINK::Classes/GuiPalette#-colour5::) and a playback head (LINK::Classes/GuiPalette#-colour3::). The playback head defaults to beat zero and is moved with LINK::#-playheadTime_::. The playback line stays hidden until LINK::#-playheadVisible_:: shows it. LINK::Classes/PianoRoll:: shows that line only while the roll is recording or playing a loop. LINK::Classes/PianoRoll#-stopRecording:: applies the recorded note range on a fresh roll by calling LINK::#-loopStart_::, then LINK::#-playheadTime_:: with the same unsnapped beat argument as LINK::#-loopStart_::, then LINK::#-loopEnd_:: (snapping and ordering rules of those setters). A used roll keeps its existing markers. LINK::#-setExactLoop:: places both bounds and the playhead without that snap. A left click on the timeline sets the loop start through LINK::#-loopStart_::. A right click sets the loop end through LINK::#-loopEnd_::. The timeline selection is separate and does not move these lines.
+TELETYPE::PianoRollLoopMarkers:: holds three one-pixel-wide LINK::Classes/View:: lines on the roll: loop start and loop end (LINK::Classes/GuiPalette#-colour5::) and a playback head (LINK::Classes/GuiPalette#-colour3::). The playback head defaults to beat zero and is moved with LINK::#-playheadTime_::. The playback line stays hidden until LINK::#-playheadVisible_:: shows it. LINK::Classes/PianoRoll:: shows that line only while the roll is recording or playing a loop. LINK::Classes/PianoRoll#-stopRecording:: applies the recorded note range on a fresh Unlimited roll by calling LINK::#-loopStart_::, then LINK::#-playheadTime_:: with the same unsnapped beat argument as LINK::#-loopStart_::, then LINK::#-loopEnd_:: (snapping and ordering rules of those setters). When a loop was already defined, including a length set before the first take, the existing markers stay. LINK::#-setExactLoop:: places both bounds and the playhead without that snap. LINK::#-unsetLoop:: clears a defined loop and restores the construction defaults. A left click on the timeline sets the loop start through LINK::#-loopStart_::. A right click sets the loop end through LINK::#-loopEnd_::. The timeline selection is separate and does not move these lines.
 
 Snap resolution for LINK::#-loopStart_::, LINK::#-loopEnd_::, and LINK::#-playheadTime_:: is stored in the instance variable CODE::prSnapResolutionBeats:: (beats between snap grid points; default one sixteenth note). The single-bound setters snap with rounding before the start/end ordering rules are applied.
 
@@ -37,7 +37,7 @@ ARGUMENT:: horizontalScale
 Pixels per beat.
 
 METHOD:: isLoopDefined
-Whether both loop start and loop end have been set via LINK::#-loopStart_:: and LINK::#-loopEnd_::. Construction defaults and LINK::#-playheadTime_:: alone do not count as a defined loop.
+Whether both loop start and loop end have been set via LINK::#-loopStart_::, LINK::#-loopEnd_::, or LINK::#-setExactLoop::. Construction defaults, LINK::#-playheadTime_:: alone, and LINK::#-unsetLoop:: do not count as a defined loop.
 
 RETURNS::
 CODE::true:: once both markers have been set successfully; otherwise CODE::false::.
@@ -107,5 +107,8 @@ The loop start and playhead, in beats.
 
 ARGUMENT:: end
 The loop end, in beats. This is not clipped to the canvas.
+
+METHOD:: unsetLoop
+Clears a defined loop. The start returns to beat 0, the end returns to the construction default, the playhead returns to beat 0, and LINK::#-isLoopDefined:: becomes CODE::false::. Marker lines move to those defaults if they already exist. This does not create the lines.
 
 PRIVATE:: init, prSnapBeat, prUpdateLineViews

@@ -16,6 +16,7 @@ PianoRollLoopMarkers {
 	var prStartLine;
 	var prStopBeat;
 	var prStopLine;
+	var prDefaultStopBeat;
 
 	horizontalScale_ {
 		|horizontalScale|
@@ -36,7 +37,8 @@ PianoRollLoopMarkers {
 		prPlayheadTime = 0;
 		prSnapResolutionBeats = 0.25;
 		prStartBeat = 0;
-		prStopBeat = if (defaultStopBeat.notNil, { defaultStopBeat }, { 128 });
+		prDefaultStopBeat = if (defaultStopBeat.notNil, { defaultStopBeat }, { 128 });
+		prStopBeat = prDefaultStopBeat;
 		prPlayheadTime = 0;
 		prLoopStartSet = false;
 		prLoopEndSet = false;
@@ -160,6 +162,17 @@ PianoRollLoopMarkers {
 			prPlayheadTime = rawBeat;
 		});
 		this.prUpdateLineViews;
+	}
+
+	unsetLoop {
+		prStartBeat = 0;
+		prStopBeat = prDefaultStopBeat;
+		prPlayheadTime = 0;
+		prLoopStartSet = false;
+		prLoopEndSet = false;
+		if (prStartLine.notNil, {
+			this.prUpdateLineViews;
+		});
 	}
 
 	prSnapBeat {
