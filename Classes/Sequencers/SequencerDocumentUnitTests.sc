@@ -423,4 +423,71 @@ SequencerDocumentUnitTests : BNUnitTest {
 			"fx still lands after composed patterns when the queue section is missing"
 		);
 	}
+
+	test_prTempoCall_printsWholeAndRoundedValues {
+		this.assertEquals(SequencerDocument.prTempoCall(2), "Seq().tempo_(2);", "a whole tempo has no decimal");
+		this.assertEquals(SequencerDocument.prTempoCall(1.75), "Seq().tempo_(1.75);", "a decimal tempo keeps its digits");
+		this.assertEquals(SequencerDocument.prTempoCall(1.23456), "Seq().tempo_(1.235);", "tempo is rounded to 3 decimal places");
+	}
+
+	test_prTextWithTempo_createsSetupAtStart {
+		var call, result;
+		call = "Seq().tempo_(2);";
+		result = SequencerDocument.prTextWithTempo("", 2);
+		this.assertEquals(
+			result,
+			"( // setup\n" ++ call ++ "\n)\n",
+			"an empty file starts with the setup section and the tempo call"
+		);
+	}
+
+	test_prTextWithTempo_createsSetupBeforeNotePatterns {
+		var call, notes, result;
+		call = "Seq().tempo_(1.5);";
+		notes = "( // note patterns\nSeq().addMidiSequence(\\a, ~x, Pbind(\\dur, 1));\n)\n";
+		result = SequencerDocument.prTextWithTempo(notes, 1.5);
+		this.assertEquals(
+			result,
+			"\n( // setup\n" ++ call ++ "\n)\n\n" ++ notes,
+			"a missing setup section is created before note patterns"
+		);
+	}
+
+	test_prTextWithTempo_insertsAtStartOfExistingSetup {
+		var call, result, setup;
+		call = "Seq().tempo_(2);";
+		setup = "( // setup\nSynths(\\rev2).programChange(2, 26);\n)\n";
+		result = SequencerDocument.prTextWithTempo(setup, 2);
+		this.assertEquals(
+			result,
+			"( // setup\n" ++ call ++ "\nSynths(\\rev2).programChange(2, 26);\n)\n",
+			"a new tempo call is inserted at the start of the setup body"
+		);
+	}
+
+	test_prTextWithTempo_replacesTheLaterCallInsideTheSection {
+		var first, fresh, result, second, text;
+		first = "Seq().tempo_(1);";
+		second = "Seq().tempo_(2);";
+		fresh = "Seq().tempo_(3);";
+		text = "Seq().tempo_(1.25);\n\n( // setup\n" ++ first ++ "\n" ++ second ++ "\n)\n";
+		result = SequencerDocument.prTextWithTempo(text, 3);
+		this.assertEquals(
+			result,
+			"Seq().tempo_(1.25);\n\n( // setup\n" ++ first ++ "\n" ++ fresh ++ "\n)\n",
+			"the later call inside the section is replaced and a call outside is left in place"
+		);
+	}
+
+	test_prTextWithTempo_leavesACallOutsideTheSection {
+		var call, outside, result;
+		outside = "Seq().tempo_(1.25);\n";
+		call = "Seq().tempo_(2);";
+		result = SequencerDocument.prTextWithTempo(outside, 2);
+		this.assertEquals(
+			result,
+			outside ++ "\n( // setup\n" ++ call ++ "\n)\n",
+			"a tempo call outside the setup section is left in place"
+		);
+	}
 }

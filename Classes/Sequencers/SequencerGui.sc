@@ -13,6 +13,7 @@ SequencerGui {
 	var prWindow;
 	var prNotifier;
 	var prVisualise;
+	var prTempoKnob;
 
 	close {
 		if (prWindow.notNil, {
@@ -29,7 +30,7 @@ SequencerGui {
 	init {
 		|sequencer,devMode|
 		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumProgrammer, visualiseButton, notifier;
-		var tempoKnob, metronomeKnob, tunerKnob, writeFxButton, writeQueueButton;
+		var tempoKnob, metronomeKnob, tunerKnob, writeButton;
 		var totalMidiNoteCount = 0;
 		var renderButtonFunc;
 
@@ -145,8 +146,7 @@ SequencerGui {
 									.maxSize_(80@20)
 									.background_(prPalette.colour3)
 							),
-							writeFxButton = renderButtonFunc.value("Write FX", 120),
-							writeQueueButton = renderButtonFunc.value("Write Queue", 140),
+							writeButton = renderButtonFunc.value("Write", 100),
 							[nil, s: 1]
 						),
 						[nil, s: 1]
@@ -167,14 +167,12 @@ SequencerGui {
 		visualiseButton.mouseUpAction_({
 			this.prShowPage(5, \visualise);
 		});
-		{
-			var initialTempo = prSequencer.tempo.clip(1, 4);
-			prSequencer.tempo_(initialTempo);
-			tempoKnob.value_(initialTempo.explin(1, 4, 0, 1));
-		}.value;
+		prTempoKnob = tempoKnob;
+		tempoKnob.value_(prSequencer.tempo.explin(Sequencer.tempoMin, Sequencer.tempoMax, 0, 1));
+		prSynthDesk.tempo_(prSequencer.tempo);
 		this.prApplyStoredFxChains;
 		tempoKnob.action_({ |knob|
-			prSequencer.tempo_(knob.value.linexp(0, 1, 1, 4));
+			prSequencer.tempo_(knob.value.linexp(0, 1, Sequencer.tempoMin, Sequencer.tempoMax));
 		});
 		metronomeKnob.value_(Metronome.volume);
 		metronomeKnob.action_({ |knob|
@@ -184,11 +182,8 @@ SequencerGui {
 		tunerKnob.action_({ |knob|
 			Tuner.volume_(knob.value);
 		});
-		writeFxButton.mouseUpAction_({
-			this.prWriteFxChains;
-		});
-		writeQueueButton.mouseUpAction_({
-			this.prWriteQueue;
+		writeButton.mouseUpAction_({
+			this.prWrite;
 		});
 		settingsButton.mouseUpAction_({
 			this.prShowPage(2, \settings);
@@ -263,6 +258,9 @@ SequencerGui {
 		});
 		if (what == \tempo, {
 			prSynthDesk.tempo_(id);
+			if (prTempoKnob.notNil, {
+				prTempoKnob.value_(id.explin(Sequencer.tempoMin, Sequencer.tempoMax, 0, 1));
+			});
 		});
 		if (what == \fxChain, {
 			this.prApplyFxChain(id);
@@ -299,6 +297,16 @@ SequencerGui {
 		prStackLayout.index_(index);
 		prKeyRouter.activeContext_(context);
 		prVisualise.showing_(index == 5);
+	}
+
+	prWrite {
+		if (prDocument.isNil, {
+			warn("SequencerGui: there is no document to write into.");
+			^this;
+		});
+		prDocument.writeTempo(prSequencer.tempo);
+		this.prWriteFxChains;
+		this.prWriteQueue;
 	}
 
 	prWriteQueue {

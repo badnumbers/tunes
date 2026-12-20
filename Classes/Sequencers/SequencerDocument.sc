@@ -5,6 +5,7 @@ SequencerDocument {
 	classvar prSectionNames = #["setup", "note patterns", "composed patterns", "queue", "fx"];
 	classvar prSetFxChainRegexp = "Seq\\(\\)\\.setFxChain";
 	classvar prQueueRegexp = "Seq\\(\\)\\.queue";
+	classvar prTempoRegexp = "Seq\\(\\)\\.tempo_";
 
 	var prDocument;
 
@@ -329,6 +330,19 @@ SequencerDocument {
 		});
 		text = prDocument.getText ? "";
 		next = this.class.prTextWithQueue(text, items);
+		if (next != text, {
+			prDocument.selectRange(0, text.size);
+			prDocument.selectedString_(next);
+		});
+		^this;
+	}
+
+	writeTempo {
+		|tempo|
+		var next, text;
+		Validator.validateMethodParameterType(tempo, SimpleNumber, "tempo", "SequencerDocument", "writeTempo");
+		text = prDocument.getText ? "";
+		next = this.class.prTextWithTempo(text, tempo);
 		if (next != text, {
 			prDocument.selectRange(0, text.size);
 			prDocument.selectedString_(next);
@@ -801,5 +815,48 @@ SequencerDocument {
 			^(this.prReplaceRange(text, range[0], range[1], source));
 		});
 		^(this.prTextAppendingInSection(text, section[0], closeIndex, source));
+	}
+
+	*prTempoCall {
+		|tempo|
+		^("Seq().tempo_(" ++ this.prFormatFxNumber(tempo.round(0.001)) ++ ");");
+	}
+
+	*prTempoCallRangeIn {
+		|text, bodyStart, closeIndex|
+		var end, matches, range, slice, start;
+		if (closeIndex <= bodyStart, { ^nil });
+		slice = text.copyRange(bodyStart, closeIndex - 1);
+		matches = slice.findRegexp(prTempoRegexp);
+		if (matches.isNil or: { matches.size == 0 }, { ^nil });
+		start = matches.last[0];
+		end = this.prEndOfCall(slice, start + matches.last[1].size);
+		range = [start + bodyStart, end + bodyStart];
+		^range;
+	}
+
+	*prTextWithTempo {
+		|text, tempo|
+		var bodyStart, closeIndex, range, section, source;
+		if (text.isNil, { text = "" });
+		source = this.prTempoCall(tempo);
+		section = this.prSectionRange(text, "setup");
+		if (section.isNil, {
+			text = this.prTextWithNewSection(text, "setup");
+			section = this.prSectionRange(text, "setup");
+		});
+		bodyStart = this.prSectionBodyStart(text, section[0]);
+		closeIndex = section[1];
+		range = this.prTempoCallRangeIn(text, bodyStart, closeIndex);
+		if (range.notNil, {
+			if ((source.size == 0 or: { source.last != $\n }) and: { range[1] < text.size } and: { text[range[1]] == $) }, {
+				source = source ++ "\n";
+			});
+			^(this.prReplaceRange(text, range[0], range[1], source));
+		});
+		if (source.last != $\n, {
+			source = source ++ "\n";
+		});
+		^(this.prReplaceRange(text, bodyStart, bodyStart, source));
 	}
 }

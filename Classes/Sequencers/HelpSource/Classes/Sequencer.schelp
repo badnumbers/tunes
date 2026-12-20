@@ -23,6 +23,18 @@ A LINK::Classes/Sequencer::.
 DISCUSSION::
 Closing CODE::document:: stops playback, closes the GUI if it is open, and drops the binding. A later call for that document creates a new sequencer. An earlier CODE::onClose:: handler on the document runs after that. LINK::Classes/Seq#*new:: is the shortcut for CODE::Sequencer.new(Document.current)::.
 
+METHOD::tempoMin
+The lowest tempo LINK::#-tempo_:: will store. The current value is 1.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
+METHOD::tempoMax
+The highest tempo LINK::#-tempo_:: will store. The current value is 4.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
 INSTANCEMETHODS::
 
 METHOD::acquirePlaybackClock
@@ -159,7 +171,7 @@ METHOD::stop
 Stops pattern playback and sends note-offs for MIDI notes that are still sounding. Releases that pattern's hold on the shared clock. When it was the last holder, the clock is stopped and discarded. Dependants are notified with CODE::\playing:: and CODE::nil:: when a sequence was playing. When the queue was playing, dependants are also notified with CODE::\queuePlaying:: and CODE::nil::.
 
 METHOD::tempo
-The transport tempo in beats per second. Defaults to 2. CODE::tempo_:: stores a positive LINK::Classes/SimpleNumber:: and applies it to the shared clock when one exists. Dependants are notified with CODE::\tempo:: and the new tempo.
+The transport tempo in beats per second. Defaults to 2. CODE::tempo_:: stores a positive LINK::Classes/SimpleNumber::, clipped to LINK::#*tempoMin:: through LINK::#*tempoMax::, and applies it to the shared clock when one exists. Dependants are notified with CODE::\tempo:: and the stored tempo. Clipping happens whether or not the GUI is open.
 
 METHOD::compose
 Stores a composition under CODE::id::. The pattern is not given a synth id. Replacing an existing id warns and still notifies dependants with CODE::\midiSequenceAdded::.

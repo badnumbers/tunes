@@ -237,6 +237,19 @@ SequencerUnitTests : BNUnitTest {
 		sequencer.removeDependant(dependant);
 	}
 
+	test_tempo__clipsToLimits {
+		var sequencer;
+		sequencer = Sequencer();
+		sequencer.tempo_(0.5);
+		this.assertEquals(sequencer.tempo, Sequencer.tempoMin, "a tempo below the minimum is clipped to the minimum");
+		sequencer.tempo_(8);
+		this.assertEquals(sequencer.tempo, Sequencer.tempoMax, "a tempo above the maximum is clipped to the maximum");
+		sequencer.tempo_(1.75);
+		this.assertEquals(sequencer.tempo, 1.75, "a tempo inside the limits is stored as it is");
+		this.assertEquals(Sequencer.tempoMin, 1, "the minimum tempo is 1");
+		this.assertEquals(Sequencer.tempoMax, 4, "the maximum tempo is 4");
+	}
+
 	test_compose_storesCompositionAndNotifies {
 		var dependant, sequencer;
 		sequencer = Sequencer();

@@ -135,6 +135,14 @@ Sequencer {
 		prEmbedStacks = IdentityDictionary.new;
 	}
 
+	*tempoMin {
+		^1;
+	}
+
+	*tempoMax {
+		^4;
+	}
+
 	*new {
 		|document, devMode=false|
 		var existing;
@@ -365,7 +373,7 @@ Sequencer {
 		if (newTempo <= 0, {
 			Error(format("The newTempo parameter provided to Sequencer.tempo_ must be greater than 0. The value % was provided.", newTempo)).throw;
 		});
-		prTempo = newTempo;
+		prTempo = newTempo.clip(this.class.tempoMin, this.class.tempoMax);
 		if (prPlaybackClock.notNil, {
 			prPlaybackClock.tempo_(prTempo);
 		});

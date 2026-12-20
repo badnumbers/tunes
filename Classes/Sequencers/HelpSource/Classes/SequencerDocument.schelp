@@ -4,7 +4,7 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/Document, Classes/FxInsert, Classes/PianoRoll, Classes/SequencerGui, Classes/WriteCommand, Classes/PatternText
 
 DESCRIPTION::
-TELETYPE::SequencerDocument:: composes a LINK::Classes/Document:: and is the place that knows how sequencer source is laid out: how to find MIDI parts and CODE::Seq().compose:: calls, where to write new pattern text, where to write the arranger's CODE::Seq().arrange:: call, where to write the playback queue, and where to write CODE::Seq().setFxChain:: calls. Pattern text, the queue, and FX chains are written into labelled sections. The section order is setup, note patterns, composed patterns, queue, then fx.
+TELETYPE::SequencerDocument:: composes a LINK::Classes/Document:: and is the place that knows how sequencer source is laid out: how to find MIDI parts and CODE::Seq().compose:: calls, where to write new pattern text, where to write the arranger's CODE::Seq().arrange:: call, where to write the playback queue, where to write CODE::Seq().setFxChain:: calls, and where to write CODE::Seq().tempo_::. Pattern text, the queue, FX chains, and tempo are written into labelled sections. The section order is setup, note patterns, composed patterns, queue, then fx.
 
 LINK::Classes/PianoRoll::, LINK::Classes/SequencerGui::, and LINK::Classes/WriteCommand:: talk to this class rather than to LINK::Classes/Document:: directly. Callers of LINK::#-insertPattern:: do not choose the insertion point; TELETYPE::SequencerDocument:: owns that policy.
 
@@ -81,4 +81,13 @@ An LINK::Classes/Array:: of LINK::Classes/Dictionary:: or LINK::Classes/Event:: 
 RETURNS::
 This instance.
 
-PRIVATE:: init, prAdjacentSectionName, prArrangeCall, prArrangeCallRange, prArrangeTrailer, prCallMatches, prEndOfCall, prEndsHeader, prFormatFxNumber, prFxChainCall, prFxChainCallRange, prFxChainRangeIn, prFxInsertText, prIsIdentChar, prIsWhitespace, prLastPatternRangeIn, prMatchingClose, prPatternCallRange, prPatternId, prPatternNotFoundWarning, prQueueCall, prQueueCallRangeIn, prReadSymbol, prReplaceRange, prSectionBodyStart, prSectionOpen, prSectionRange, prSymbolText, prTextAppendingInSection, prTextInsertingSectionAfter, prTextInsertingSectionBefore, prTextWithChipOrigins, prTextWithFxChain, prTextWithNewSection, prTextWithPattern, prTextWithQueue, prTextWithoutFxChain, prTrimTrailingWhitespace
+METHOD:: writeTempo
+Writes one CODE::Seq().tempo_:: call into the CODE::setup:: section. The section is created when it is missing: before note patterns when that section exists, otherwise before the next existing section, otherwise at the end. Neighbouring sections are separated by one blank line. The later tempo call inside that section is replaced. A call outside the section is left where it is. A new call is inserted at the start of the setup body. The number is rounded to 3 decimal places. The text is not evaluated.
+
+ARGUMENT:: tempo
+A LINK::Classes/SimpleNumber::.
+
+RETURNS::
+This instance.
+
+PRIVATE:: init, prAdjacentSectionName, prArrangeCall, prArrangeCallRange, prArrangeTrailer, prCallMatches, prEndOfCall, prEndsHeader, prFormatFxNumber, prFxChainCall, prFxChainCallRange, prFxChainRangeIn, prFxInsertText, prIsIdentChar, prIsWhitespace, prLastPatternRangeIn, prMatchingClose, prPatternCallRange, prPatternId, prPatternNotFoundWarning, prQueueCall, prQueueCallRangeIn, prReadSymbol, prReplaceRange, prSectionBodyStart, prSectionOpen, prSectionRange, prSymbolText, prTempoCall, prTempoCallRangeIn, prTextAppendingInSection, prTextInsertingSectionAfter, prTextInsertingSectionBefore, prTextWithChipOrigins, prTextWithFxChain, prTextWithNewSection, prTextWithPattern, prTextWithQueue, prTextWithTempo, prTextWithoutFxChain, prTrimTrailingWhitespace
