@@ -30,6 +30,15 @@ The pattern source text to insert.
 RETURNS::
 This instance.
 
+METHOD:: removeFxChain
+Removes the later CODE::Seq().setFxChain:: call for CODE::synthId:: inside the CODE::fx:: section. A call outside the section is left where it is. An empty section is left in place. When the section or the call is missing, the text is unchanged.
+
+ARGUMENT:: synthId
+A LINK::Classes/Symbol::.
+
+RETURNS::
+This instance.
+
 METHOD:: selectPattern
 Selects the last CODE::Seq().addMidiSequence:: or CODE::Seq().compose:: call whose first argument is CODE::id::. When both kinds of call name that id, the later call in the text is selected. The selection is made in this document and the document is left where it is. When no such call is in the text, posts a warning naming that id.
 
@@ -59,15 +68,6 @@ An LINK::Classes/Array:: of LINK::Classes/FxInsert::.
 
 ARGUMENT:: enabled
 A LINK::Classes/Boolean::, or CODE::nil:: to omit the argument.
-
-RETURNS::
-This instance.
-
-METHOD:: removeFxChain
-Removes the later CODE::Seq().setFxChain:: call for CODE::synthId:: inside the CODE::fx:: section. A call outside the section is left where it is. An empty section is left in place. When the section or the call is missing, the text is unchanged.
-
-ARGUMENT:: synthId
-A LINK::Classes/Symbol::.
 
 RETURNS::
 This instance.

@@ -1,17 +1,18 @@
 SequencerUnitTests : BNUnitTest {
-	setUp {
-		Setup.testMode = true;
-	}
-
-	tearDown {
-		Setup.testMode = false;
-	}
 
 	prCloseFixture {
 		|document|
 		if (document.onClose.notNil, {
 			document.onClose.value(document);
 		});
+	}
+
+	setUp {
+		Setup.testMode = true;
+	}
+
+	tearDown {
+		Setup.testMode = false;
 	}
 
 	test_acquirePlaybackClock_sharesClockUntilLastHolderReleases {
@@ -69,6 +70,19 @@ SequencerUnitTests : BNUnitTest {
 		this.assertEquals(sequencer.chipOrigin(\arp), 10@20, "the stored point stays in place");
 	}
 
+	test_compose_storesCompositionAndNotifies {
+		var dependant, sequencer;
+		sequencer = Sequencer();
+		dependant = SequencerSequenceDependant();
+		sequencer.addDependant(dependant);
+		sequencer.compose(\song, Pseq([Pbind(\dur, 1)]));
+		this.assert(sequencer.sequenceIds.includes(\song), "compose stores the id");
+		this.assertEquals(dependant.receivedWhat, \midiSequenceAdded, "compose notifies dependants");
+		this.assertEquals(dependant.receivedId, \song, "the notification carries the id");
+		this.assertEquals(sequencer.patternStructure(\missing), nil, "a missing id has no structure");
+		sequencer.removeDependant(dependant);
+	}
+
 	test_documentOnClose_removesSequencerAndRunsPreviousHandler {
 		var document, first, previousRan, second;
 		document = SequencerDocumentFixture.new;
@@ -121,146 +135,6 @@ SequencerUnitTests : BNUnitTest {
 		sequencer = Sequencer();
 		this.assertEquals(sequencer.document, nil, "an unregistered sequencer has no document");
 		this.assertEquals(Sequencer.prAt(document), nil, "Sequencer() is not stored for a document");
-	}
-
-	test_placeChip_roundsAndLeavesOtherIds {
-		var sequencer;
-		sequencer = Sequencer();
-		sequencer.arrange((\arp: 1@2, \verse: 30@40));
-		sequencer.placeChip(\arp, 10.6@20.2);
-		this.assertEquals(sequencer.chipOrigin(\arp), 11@20, "placeChip rounds each coordinate to an integer");
-		this.assertEquals(sequencer.chipOrigin(\verse), 30@40, "placeChip leaves other ids in place");
-	}
-
-	test_play_sharesClockWithRealTimePlayerUntilLastStops {
-		var clock, player, probe, seen, sequencer;
-		sequencer = Sequencer();
-		probe = ();
-		sequencer.play(\arp);
-		seen = sequencer.acquirePlaybackClock(probe);
-		clock = seen.clock;
-		// The pattern is scheduled immediately. Move it into the future so this test can stop it before the sequence is read.
-		clock.beats_(clock.beats - 100000);
-		sequencer.releasePlaybackClock(probe);
-		player = RealTimePlayer(midiOut: (), sequencer: sequencer);
-		player.sequence_([]);
-		player.play(startNow: true);
-		seen = sequencer.acquirePlaybackClock(probe);
-		this.assert(seen.clock === clock, "pattern playback and the player share one clock");
-		this.assertEquals(seen.isTransportStart, false, "the player joins the pattern clock");
-		sequencer.releasePlaybackClock(probe);
-		sequencer.stop;
-		seen = sequencer.acquirePlaybackClock(probe);
-		this.assert(seen.clock === clock, "stopping the pattern keeps the clock while the player holds it");
-		this.assertEquals(clock.isRunning, true, "the clock keeps running after the pattern stops");
-		sequencer.releasePlaybackClock(probe);
-		player.stop;
-		0.25.wait;
-		this.assertEquals(clock.isRunning, false, "the clock stops when the player releases it");
-	}
-
-	test_play_stop_releasesSharedClock {
-		var clock, probe, seen, sequencer;
-		sequencer = Sequencer();
-		probe = ();
-		sequencer.play(\arp);
-		seen = sequencer.acquirePlaybackClock(probe);
-		clock = seen.clock;
-		// The pattern is scheduled immediately. Move it into the future so this test can stop it before the sequence is read.
-		clock.beats_(clock.beats - 100000);
-		this.assertEquals(seen.isTransportStart, false, "pattern playback creates the shared clock");
-		this.assert(clock.isKindOf(TempoClock), "pattern playback uses a TempoClock");
-		sequencer.releasePlaybackClock(probe);
-		sequencer.stop;
-		0.05.wait;
-		this.assertEquals(clock.isRunning, false, "stopping pattern playback releases the clock");
-	}
-
-	test_seq_new_nilDocumentCurrent_throws {
-		var previous;
-		previous = Document.current;
-		protect {
-			Document.current = nil;
-			this.assertException({
-				Seq();
-			}, Error);
-		} {
-			Document.current = previous;
-		};
-	}
-
-	test_seq_new_usesDocumentCurrent {
-		var document, previous, sequencer;
-		document = SequencerDocumentFixture.new;
-		previous = Document.current;
-		protect {
-			Document.current = document;
-			sequencer = Seq();
-			this.assert(sequencer === Sequencer.new(document), "Seq() is the sequencer for Document.current");
-		} {
-			Document.current = previous;
-			this.prCloseFixture(document);
-		};
-	}
-
-	test_stop_noteOffsSoundingMidiNotes {
-		var log, sequencer;
-		log = SequencerNoteOffLog();
-		sequencer = Sequencer();
-		sequencer.prTrackMidiEvent((
-			midicmd: \noteOn,
-			midiout: log,
-			chan: 2,
-			midinote: [60, 64],
-			amp: 1,
-			sustain: 10,
-			dur: 1
-		));
-		sequencer.stop;
-		this.assertEquals(log.messages.size, 2, "stop sends a note-off for each sounding note");
-		this.assertEquals(log.messages[0], [2, 60, 127], "the first note-off matches the first sounding note");
-		this.assertEquals(log.messages[1], [2, 64, 127], "the second note-off matches the second sounding note");
-	}
-
-	test_tempo__notifiesDependants {
-		var dependant, sequencer;
-		sequencer = Sequencer();
-		dependant = SequencerTempoDependant();
-		sequencer.addDependant(dependant);
-		sequencer.tempo_(2);
-		this.assertEquals(dependant.receivedWhat, \tempo, "writing the current tempo still notifies");
-		this.assertEquals(dependant.receivedTempo, 2, "the notification carries the current tempo");
-		sequencer.tempo_(3);
-		this.assertEquals(dependant.receivedWhat, \tempo, "a changed tempo notifies");
-		this.assertEquals(dependant.receivedTempo, 3, "the notification carries the new tempo");
-		this.assertEquals(sequencer.tempo, 3, "the sequencer stores the new tempo");
-		sequencer.removeDependant(dependant);
-	}
-
-	test_tempo__clipsToLimits {
-		var sequencer;
-		sequencer = Sequencer();
-		sequencer.tempo_(0.5);
-		this.assertEquals(sequencer.tempo, Sequencer.tempoMin, "a tempo below the minimum is clipped to the minimum");
-		sequencer.tempo_(8);
-		this.assertEquals(sequencer.tempo, Sequencer.tempoMax, "a tempo above the maximum is clipped to the maximum");
-		sequencer.tempo_(1.75);
-		this.assertEquals(sequencer.tempo, 1.75, "a tempo inside the limits is stored as it is");
-		this.assertEquals(Sequencer.tempoMin, 1, "the minimum tempo is 1");
-		this.assertEquals(Sequencer.tempoMax, 4, "the maximum tempo is 4");
-	}
-
-	test_compose_storesCompositionAndNotifies {
-		var dependant, sequencer;
-		sequencer = Sequencer();
-		dependant = SequencerSequenceDependant();
-		sequencer.addDependant(dependant);
-		sequencer.compose(\song, Pseq([Pbind(\dur, 1)]));
-		this.assert(sequencer.sequenceIds.includes(\song), "compose stores the id");
-		this.assertEquals(dependant.receivedWhat, \midiSequenceAdded, "compose notifies dependants");
-		this.assertEquals(dependant.receivedId, \song, "the notification carries the id");
-		this.assertEquals(sequencer.patternStructure(\missing), nil, "a missing id has no structure");
-		sequencer.removeDependant(dependant);
 	}
 
 	test_pat_cycleThrows {
@@ -322,6 +196,14 @@ SequencerUnitTests : BNUnitTest {
 		this.assertEquals(songEvent[\midinote], 60, "a composed leaf plays the stored pattern");
 	}
 
+	test_pat_missingIdThrows {
+		var sequencer;
+		sequencer = Sequencer();
+		this.assertException({
+			sequencer.pat(\missing).embedInStream(Event.new);
+		}, Error, "a missing id throws");
+	}
+
 	test_pat_notifyingMidiOutSkipsDrumMachines {
 		var drumConfig, event, melodicConfig, port, sequencer, wrapper;
 		drumConfig = Config.hardwareSynthesizers.detect({ |item|
@@ -356,20 +238,67 @@ SequencerUnitTests : BNUnitTest {
 		};
 	}
 
-	test_pat_missingIdThrows {
-		var sequencer;
-		sequencer = Sequencer();
-		this.assertException({
-			sequencer.pat(\missing).embedInStream(Event.new);
-		}, Error, "a missing id throws");
-	}
-
 	test_pat_returnsSeqPat {
 		var pat, sequencer;
 		sequencer = Sequencer();
 		pat = sequencer.pat(\drums);
 		this.assert(pat.isKindOf(SeqPat), "pat returns a SeqPat");
 		this.assertEquals(pat.id, \drums, "the SeqPat stores the id");
+	}
+
+	test_placeChip_roundsAndLeavesOtherIds {
+		var sequencer;
+		sequencer = Sequencer();
+		sequencer.arrange((\arp: 1@2, \verse: 30@40));
+		sequencer.placeChip(\arp, 10.6@20.2);
+		this.assertEquals(sequencer.chipOrigin(\arp), 11@20, "placeChip rounds each coordinate to an integer");
+		this.assertEquals(sequencer.chipOrigin(\verse), 30@40, "placeChip leaves other ids in place");
+	}
+
+	test_playQueue_emptyQueueDoesNotPlay {
+		var sequencer;
+		sequencer = Sequencer();
+		sequencer.playQueue;
+		this.assertEquals(sequencer.playingId, nil, "an empty queue does not start playback");
+		this.assertEquals(sequencer.queuePlayingIndex, nil, "an empty queue leaves the queue index clear");
+	}
+
+	test_playQueue_startsAtIndexAndStopCancels {
+		var clock, probe, sequencer;
+		sequencer = Sequencer();
+		sequencer.compose(\arp, Pbind(\dur, 1));
+		sequencer.compose(\verse, Pbind(\dur, 1));
+		sequencer.queue([(id: \arp, repeats: 1), (id: \verse, repeats: 2)]);
+		probe = ();
+		sequencer.playQueue(1);
+		this.assertEquals(sequencer.playingId, \verse, "playQueue starts at the given index");
+		this.assertEquals(sequencer.queuePlayingIndex, 1, "playQueue records the queue index");
+		clock = sequencer.acquirePlaybackClock(probe).clock;
+		clock.beats_(clock.beats - 100000);
+		sequencer.releasePlaybackClock(probe);
+		sequencer.stop;
+		this.assertEquals(sequencer.playingId, nil, "stop clears the playing id");
+		this.assertEquals(sequencer.queuePlayingIndex, nil, "stop clears the queue index");
+		0.05.wait;
+	}
+
+	test_play_clearsQueuePlayback {
+		var clock, probe, sequencer;
+		sequencer = Sequencer();
+		sequencer.compose(\arp, Pbind(\dur, 1));
+		sequencer.compose(\verse, Pbind(\dur, 1));
+		sequencer.queue([(id: \arp, repeats: 1)]);
+		probe = ();
+		sequencer.playQueue;
+		clock = sequencer.acquirePlaybackClock(probe).clock;
+		clock.beats_(clock.beats - 100000);
+		sequencer.play(\verse);
+		clock.beats_(clock.beats - 100000);
+		this.assertEquals(sequencer.playingId, \verse, "play replaces queue playback");
+		this.assertEquals(sequencer.queuePlayingIndex, nil, "play clears the queue index");
+		sequencer.releasePlaybackClock(probe);
+		sequencer.stop;
+		0.05.wait;
 	}
 
 	test_play_setsPlayingIdUntilStop {
@@ -385,6 +314,64 @@ SequencerUnitTests : BNUnitTest {
 		sequencer.stop;
 		this.assertEquals(sequencer.playingId, nil, "stop clears the id");
 		0.05.wait;
+	}
+
+	test_play_sharesClockWithRealTimePlayerUntilLastStops {
+		var clock, player, probe, seen, sequencer;
+		sequencer = Sequencer();
+		probe = ();
+		sequencer.play(\arp);
+		seen = sequencer.acquirePlaybackClock(probe);
+		clock = seen.clock;
+		// The pattern is scheduled immediately. Move it into the future so this test can stop it before the sequence is read.
+		clock.beats_(clock.beats - 100000);
+		sequencer.releasePlaybackClock(probe);
+		player = RealTimePlayer(midiOut: (), sequencer: sequencer);
+		player.sequence_([]);
+		player.play(startNow: true);
+		seen = sequencer.acquirePlaybackClock(probe);
+		this.assert(seen.clock === clock, "pattern playback and the player share one clock");
+		this.assertEquals(seen.isTransportStart, false, "the player joins the pattern clock");
+		sequencer.releasePlaybackClock(probe);
+		sequencer.stop;
+		seen = sequencer.acquirePlaybackClock(probe);
+		this.assert(seen.clock === clock, "stopping the pattern keeps the clock while the player holds it");
+		this.assertEquals(clock.isRunning, true, "the clock keeps running after the pattern stops");
+		sequencer.releasePlaybackClock(probe);
+		player.stop;
+		0.25.wait;
+		this.assertEquals(clock.isRunning, false, "the clock stops when the player releases it");
+	}
+
+	test_play_stop_releasesSharedClock {
+		var clock, probe, seen, sequencer;
+		sequencer = Sequencer();
+		probe = ();
+		sequencer.play(\arp);
+		seen = sequencer.acquirePlaybackClock(probe);
+		clock = seen.clock;
+		// The pattern is scheduled immediately. Move it into the future so this test can stop it before the sequence is read.
+		clock.beats_(clock.beats - 100000);
+		this.assertEquals(seen.isTransportStart, false, "pattern playback creates the shared clock");
+		this.assert(clock.isKindOf(TempoClock), "pattern playback uses a TempoClock");
+		sequencer.releasePlaybackClock(probe);
+		sequencer.stop;
+		0.05.wait;
+		this.assertEquals(clock.isRunning, false, "stopping pattern playback releases the clock");
+	}
+
+	test_queue_rejectsInvalidItems {
+		var sequencer;
+		sequencer = Sequencer();
+		this.assertException({
+			sequencer.queue([(id: \arp, repeats: 0)]);
+		}, Error, "a repeat count below 1 throws");
+		this.assertException({
+			sequencer.queue([(id: \arp, repeats: 1.5)]);
+		}, Error, "a non-integer repeat count throws");
+		this.assertException({
+			sequencer.queue([(repeats: 1)]);
+		}, Error, "a missing id throws");
 	}
 
 	test_queue_storesCopyAndNotifies {
@@ -408,64 +395,31 @@ SequencerUnitTests : BNUnitTest {
 		sequencer.removeDependant(dependant);
 	}
 
-	test_queue_rejectsInvalidItems {
-		var sequencer;
-		sequencer = Sequencer();
-		this.assertException({
-			sequencer.queue([(id: \arp, repeats: 0)]);
-		}, Error, "a repeat count below 1 throws");
-		this.assertException({
-			sequencer.queue([(id: \arp, repeats: 1.5)]);
-		}, Error, "a non-integer repeat count throws");
-		this.assertException({
-			sequencer.queue([(repeats: 1)]);
-		}, Error, "a missing id throws");
+	test_seq_new_nilDocumentCurrent_throws {
+		var previous;
+		previous = Document.current;
+		protect {
+			Document.current = nil;
+			this.assertException({
+				Seq();
+			}, Error);
+		} {
+			Document.current = previous;
+		};
 	}
 
-	test_playQueue_startsAtIndexAndStopCancels {
-		var clock, probe, sequencer;
-		sequencer = Sequencer();
-		sequencer.compose(\arp, Pbind(\dur, 1));
-		sequencer.compose(\verse, Pbind(\dur, 1));
-		sequencer.queue([(id: \arp, repeats: 1), (id: \verse, repeats: 2)]);
-		probe = ();
-		sequencer.playQueue(1);
-		this.assertEquals(sequencer.playingId, \verse, "playQueue starts at the given index");
-		this.assertEquals(sequencer.queuePlayingIndex, 1, "playQueue records the queue index");
-		clock = sequencer.acquirePlaybackClock(probe).clock;
-		clock.beats_(clock.beats - 100000);
-		sequencer.releasePlaybackClock(probe);
-		sequencer.stop;
-		this.assertEquals(sequencer.playingId, nil, "stop clears the playing id");
-		this.assertEquals(sequencer.queuePlayingIndex, nil, "stop clears the queue index");
-		0.05.wait;
-	}
-
-	test_playQueue_emptyQueueDoesNotPlay {
-		var sequencer;
-		sequencer = Sequencer();
-		sequencer.playQueue;
-		this.assertEquals(sequencer.playingId, nil, "an empty queue does not start playback");
-		this.assertEquals(sequencer.queuePlayingIndex, nil, "an empty queue leaves the queue index clear");
-	}
-
-	test_play_clearsQueuePlayback {
-		var clock, probe, sequencer;
-		sequencer = Sequencer();
-		sequencer.compose(\arp, Pbind(\dur, 1));
-		sequencer.compose(\verse, Pbind(\dur, 1));
-		sequencer.queue([(id: \arp, repeats: 1)]);
-		probe = ();
-		sequencer.playQueue;
-		clock = sequencer.acquirePlaybackClock(probe).clock;
-		clock.beats_(clock.beats - 100000);
-		sequencer.play(\verse);
-		clock.beats_(clock.beats - 100000);
-		this.assertEquals(sequencer.playingId, \verse, "play replaces queue playback");
-		this.assertEquals(sequencer.queuePlayingIndex, nil, "play clears the queue index");
-		sequencer.releasePlaybackClock(probe);
-		sequencer.stop;
-		0.05.wait;
+	test_seq_new_usesDocumentCurrent {
+		var document, previous, sequencer;
+		document = SequencerDocumentFixture.new;
+		previous = Document.current;
+		protect {
+			Document.current = document;
+			sequencer = Seq();
+			this.assert(sequencer === Sequencer.new(document), "Seq() is the sequencer for Document.current");
+		} {
+			Document.current = previous;
+			this.prCloseFixture(document);
+		};
 	}
 
 	test_setFxChain_storesAndNotifies {
@@ -491,9 +445,57 @@ SequencerUnitTests : BNUnitTest {
 		this.assertEquals(stored.inserts[0].values[\decay], 5, "the replacement keeps its synth value");
 		sequencer.removeDependant(dependant);
 	}
+
+	test_stop_noteOffsSoundingMidiNotes {
+		var log, sequencer;
+		log = SequencerNoteOffLog();
+		sequencer = Sequencer();
+		sequencer.prTrackMidiEvent((
+			midicmd: \noteOn,
+			midiout: log,
+			chan: 2,
+			midinote: [60, 64],
+			amp: 1,
+			sustain: 10,
+			dur: 1
+		));
+		sequencer.stop;
+		this.assertEquals(log.messages.size, 2, "stop sends a note-off for each sounding note");
+		this.assertEquals(log.messages[0], [2, 60, 127], "the first note-off matches the first sounding note");
+		this.assertEquals(log.messages[1], [2, 64, 127], "the second note-off matches the second sounding note");
+	}
+
+	test_tempo__clipsToLimits {
+		var sequencer;
+		sequencer = Sequencer();
+		sequencer.tempo_(0.5);
+		this.assertEquals(sequencer.tempo, Sequencer.tempoMin, "a tempo below the minimum is clipped to the minimum");
+		sequencer.tempo_(8);
+		this.assertEquals(sequencer.tempo, Sequencer.tempoMax, "a tempo above the maximum is clipped to the maximum");
+		sequencer.tempo_(1.75);
+		this.assertEquals(sequencer.tempo, 1.75, "a tempo inside the limits is stored as it is");
+		this.assertEquals(Sequencer.tempoMin, 1, "the minimum tempo is 1");
+		this.assertEquals(Sequencer.tempoMax, 4, "the maximum tempo is 4");
+	}
+
+	test_tempo__notifiesDependants {
+		var dependant, sequencer;
+		sequencer = Sequencer();
+		dependant = SequencerTempoDependant();
+		sequencer.addDependant(dependant);
+		sequencer.tempo_(2);
+		this.assertEquals(dependant.receivedWhat, \tempo, "writing the current tempo still notifies");
+		this.assertEquals(dependant.receivedTempo, 2, "the notification carries the current tempo");
+		sequencer.tempo_(3);
+		this.assertEquals(dependant.receivedWhat, \tempo, "a changed tempo notifies");
+		this.assertEquals(dependant.receivedTempo, 3, "the notification carries the new tempo");
+		this.assertEquals(sequencer.tempo, 3, "the sequencer stores the new tempo");
+		sequencer.removeDependant(dependant);
+	}
 }
 
 SequencerNoteOffLog {
+
 	var <messages;
 
 	init {
@@ -511,6 +513,7 @@ SequencerNoteOffLog {
 }
 
 SequencerTempoDependant {
+
 	var <receivedTempo;
 	var <receivedWhat;
 
@@ -522,6 +525,7 @@ SequencerTempoDependant {
 }
 
 SequencerSequenceDependant {
+
 	var <receivedId;
 	var <receivedWhat;
 
@@ -533,6 +537,7 @@ SequencerSequenceDependant {
 }
 
 SequencerArrangementDependant {
+
 	var <receivedOrigins;
 	var <receivedWhat;
 
@@ -544,6 +549,7 @@ SequencerArrangementDependant {
 }
 
 SequencerQueueDependant {
+
 	var <receivedItems;
 	var <receivedWhat;
 
@@ -555,6 +561,7 @@ SequencerQueueDependant {
 }
 
 SequencerDocumentFixture : Document {
+
 	*new {
 		^super.prNew;
 	}

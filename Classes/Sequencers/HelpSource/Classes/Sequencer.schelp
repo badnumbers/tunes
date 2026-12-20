@@ -23,14 +23,14 @@ A LINK::Classes/Sequencer::.
 DISCUSSION::
 Closing CODE::document:: stops playback, closes the GUI if it is open, and drops the binding. A later call for that document creates a new sequencer. An earlier CODE::onClose:: handler on the document runs after that. LINK::Classes/Seq#*new:: is the shortcut for CODE::Sequencer.new(Document.current)::.
 
-METHOD::tempoMin
-The lowest tempo LINK::#-tempo_:: will store. The current value is 1.
+METHOD::tempoMax
+The highest tempo LINK::#-tempo_:: will store. The current value is 4.
 
 RETURNS::
 A LINK::Classes/SimpleNumber::.
 
-METHOD::tempoMax
-The highest tempo LINK::#-tempo_:: will store. The current value is 4.
+METHOD::tempoMin
+The lowest tempo LINK::#-tempo_:: will store. The current value is 1.
 
 RETURNS::
 A LINK::Classes/SimpleNumber::.
@@ -128,51 +128,6 @@ A copy of the chip-origin map. Changing the copy does not change the sequencer.
 RETURNS::
 A LINK::Classes/Dictionary:: of LINK::Classes/Symbol:: to LINK::Classes/Point::.
 
-METHOD::document
-The LINK::Classes/Document:: this sequencer is bound to, or CODE::nil:: when it was created with no document. CODE::nil:: after that document has closed.
-
-RETURNS::
-A LINK::Classes/Document:: or CODE::nil::.
-
-METHOD::placeChip
-Stores one chip origin and leaves every other id in place. Each coordinate is rounded to an integer. Dependants are notified with CODE::\arrangement:: and a copy of the map.
-
-ARGUMENT::id
-A LINK::Classes/Symbol::.
-
-ARGUMENT::origin
-A LINK::Classes/Point::, the parent-relative top-left.
-
-METHOD::play
-Plays the specified sequence on the shared playback clock by embedding LINK::#-pat:: for that id. A MIDI sequence and the same sequence reached from LINK::#-compose:: are wrapped by the same pre-keys, post-keys, and MIDI route. A composition is not wrapped itself. When this play creates the clock, that clock is at beat 0. When another holder already has the clock, this play joins it. The pattern's hold is released when playback stops. When a pattern ends on its own, the hold lasts until its sounding notes have received their note-offs. CODE::TempoClock.default:: is not used. Dependants are notified with CODE::\playing:: and the id. This stops queue playback if the queue is playing.
-
-ARGUMENT::sequenceId
-A LINK::Classes/Symbol:: which is the ID of the sequence to play (see (see LINK::#-addMidiSequence::).
-
-ARGUMENT::loop
-Whether or not the sequence should be looped indefinitely.
-
-METHOD::releasePlaybackClock
-Removes a holder from the shared playback clock. When the last holder releases, LINK::Classes/Metronome:: is told that the clock has stopped, then the clock is stopped and discarded. The metronome does not stop the clock. CODE::TempoClock.default:: is not stopped.
-
-ARGUMENT::holder
-The same object passed to LINK::#-acquirePlaybackClock::. Must not be CODE::nil::. Releasing a holder that is not currently acquired leaves an existing clock running.
-
-METHOD::sequenceIds
-The ids of sequences stored by LINK::#-addMidiSequence:: and LINK::#-compose::.
-
-RETURNS::
-An LINK::Classes/Array:: of LINK::Classes/Symbol::s.
-
-METHOD::showGui
-Opens an instance of LINK::Classes/SequencerGui:: for this sequencer. The GUI writes into LINK::#-document::. A second call brings the existing window to the front. Closing the window leaves this sequencer in place. Closing the document closes the window.
-
-METHOD::stop
-Stops pattern playback and sends note-offs for MIDI notes that are still sounding. Releases that pattern's hold on the shared clock. When it was the last holder, the clock is stopped and discarded. Dependants are notified with CODE::\playing:: and CODE::nil:: when a sequence was playing. When the queue was playing, dependants are also notified with CODE::\queuePlaying:: and CODE::nil::.
-
-METHOD::tempo
-The transport tempo in beats per second. Defaults to 2. CODE::tempo_:: stores a positive LINK::Classes/SimpleNumber::, clipped to LINK::#*tempoMin:: through LINK::#*tempoMax::, and applies it to the shared clock when one exists. Dependants are notified with CODE::\tempo:: and the stored tempo. Clipping happens whether or not the GUI is open.
-
 METHOD::compose
 Stores a composition under CODE::id::. The pattern is not given a synth id. Replacing an existing id warns and still notifies dependants with CODE::\midiSequenceAdded::.
 
@@ -181,6 +136,42 @@ A LINK::Classes/Symbol::.
 
 ARGUMENT::pattern
 A LINK::Classes/Pattern::, usually a LINK::Classes/Pseq::, LINK::Classes/Ppar::, or LINK::Classes/Prand:: containing LINK::#-pat:: calls.
+
+METHOD::document
+The LINK::Classes/Document:: this sequencer is bound to, or CODE::nil:: when it was created with no document. CODE::nil:: after that document has closed.
+
+RETURNS::
+A LINK::Classes/Document:: or CODE::nil::.
+
+METHOD:: fxChain
+The chain stored for CODE::synthId::, or CODE::nil:: when none has been stored. The returned event has CODE::\inserts:: and CODE::\enabled::. CODE::\inserts:: is a copy.
+
+ARGUMENT:: synthId
+A LINK::Classes/Symbol::.
+
+RETURNS::
+An LINK::Classes/Event::, or CODE::nil::.
+
+METHOD:: fxChainIds
+The synth ids passed to LINK::#-setFxChain::.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/Symbol::s.
+
+METHOD::midiChannelFor
+The MIDI channel of the synthesizer for a MIDI sequence. Playback of that sequence uses this channel, and opening the sequence in a piano roll stores it on that roll's player. A missing sequence, and a sequence with no synth, return CODE::nil::.
+
+ARGUMENT::id
+A LINK::Classes/Symbol::.
+
+RETURNS::
+An LINK::Classes/Integer::, or CODE::nil::.
+
+METHOD:: notifyingMidiOut_
+The port used when a MIDI sequence is wrapped for playback. A sequence whose synth class returns CODE::true:: from CODE::isDrumMachine:: is sent on CODE::midiOut.midiOut::, the inner port, and does not call the listener. Any other MIDI sequence, including one whose synth class is CODE::nil::, uses CODE::midiOut:: itself, so the listener hears each note. CODE::nil:: restores the synth's own port for every sequence. The GUI sets a LINK::Classes/NotifyingMidiOut:: while its window is open and clears it on close.
+
+ARGUMENT:: midiOut
+A LINK::Classes/NotifyingMidiOut::, or CODE::nil::.
 
 METHOD::pat
 Returns a LINK::Classes/SeqPat:: that plays CODE::id:: when it is embedded. The sequence is looked up at that time, not when this method is called.
@@ -200,62 +191,35 @@ A LINK::Classes/Symbol::.
 RETURNS::
 A LINK::Classes/PatternStructure::, or CODE::nil::.
 
+METHOD::placeChip
+Stores one chip origin and leaves every other id in place. Each coordinate is rounded to an integer. Dependants are notified with CODE::\arrangement:: and a copy of the map.
+
+ARGUMENT::id
+A LINK::Classes/Symbol::.
+
+ARGUMENT::origin
+A LINK::Classes/Point::, the parent-relative top-left.
+
+METHOD::play
+Plays the specified sequence on the shared playback clock by embedding LINK::#-pat:: for that id. A MIDI sequence and the same sequence reached from LINK::#-compose:: are wrapped by the same pre-keys, post-keys, and MIDI route. A composition is not wrapped itself. When this play creates the clock, that clock is at beat 0. When another holder already has the clock, this play joins it. The pattern's hold is released when playback stops. When a pattern ends on its own, the hold lasts until its sounding notes have received their note-offs. CODE::TempoClock.default:: is not used. Dependants are notified with CODE::\playing:: and the id. This stops queue playback if the queue is playing.
+
+ARGUMENT::sequenceId
+A LINK::Classes/Symbol:: which is the ID of the sequence to play (see (see LINK::#-addMidiSequence::).
+
+ARGUMENT::loop
+Whether or not the sequence should be looped indefinitely.
+
+METHOD:: playQueue
+Plays the queue from CODE::fromIndex:: through the last item. Each item is played CODE::repeats:: times by embedding LINK::#-pat:: for that id. Playback then advances to the next item. An empty queue posts a warning and does not play. This stops any current pattern play first. When the last item ends, playing state is cleared and sounding notes may finish. A sequence that never ends does not advance the queue. Dependants are notified with CODE::\playing:: and the current id, and with CODE::\queuePlaying:: and the current index.
+
+ARGUMENT:: fromIndex
+An LINK::Classes/Integer:: index into the queue. The default is 0.
+
 METHOD::playingId
 The id of the sequence currently playing from LINK::#-play:: or LINK::#-playQueue::, or CODE::nil:: when nothing is playing.
 
 RETURNS::
 A LINK::Classes/Symbol:: or CODE::nil::.
-
-METHOD::midiChannelFor
-The MIDI channel of the synthesizer for a MIDI sequence. Playback of that sequence uses this channel, and opening the sequence in a piano roll stores it on that roll's player. A missing sequence, and a sequence with no synth, return CODE::nil::.
-
-ARGUMENT::id
-A LINK::Classes/Symbol::.
-
-RETURNS::
-An LINK::Classes/Integer::, or CODE::nil::.
-
-METHOD::synthesizerClassFor
-The synthesizer class configured for a MIDI sequence. Opening that sequence asks this class whether it is a drum machine. A missing sequence, a sequence with no synth, and an id that is no longer in the configuration return CODE::nil::. This does not construct the synthesizer.
-
-ARGUMENT::id
-A LINK::Classes/Symbol::.
-
-RETURNS::
-A LINK::Classes/Class::, or CODE::nil::.
-
-METHOD:: notifyingMidiOut_
-The port used when a MIDI sequence is wrapped for playback. A sequence whose synth class returns CODE::true:: from CODE::isDrumMachine:: is sent on CODE::midiOut.midiOut::, the inner port, and does not call the listener. Any other MIDI sequence, including one whose synth class is CODE::nil::, uses CODE::midiOut:: itself, so the listener hears each note. CODE::nil:: restores the synth's own port for every sequence. The GUI sets a LINK::Classes/NotifyingMidiOut:: while its window is open and clears it on close.
-
-ARGUMENT:: midiOut
-A LINK::Classes/NotifyingMidiOut::, or CODE::nil::.
-
-METHOD:: fxChain
-The chain stored for CODE::synthId::, or CODE::nil:: when none has been stored. The returned event has CODE::\inserts:: and CODE::\enabled::. CODE::\inserts:: is a copy.
-
-ARGUMENT:: synthId
-A LINK::Classes/Symbol::.
-
-RETURNS::
-An LINK::Classes/Event::, or CODE::nil::.
-
-METHOD:: fxChainIds
-The synth ids passed to LINK::#-setFxChain::.
-
-RETURNS::
-An LINK::Classes/Array:: of LINK::Classes/Symbol::s.
-
-METHOD:: setFxChain
-Stores a chain for CODE::synthId:: and notifies dependants with CODE::\fxChain:: and that id. A later call for the same id replaces the stored chain. CODE::enabled:: defaults to CODE::true::. Tempo is not part of the call. The GUI applies the chain to the desk, and new inserts use the tempo the desk already has. CODE::enabled: false:: on the master chain warns when the desk applies it, and the master chain stays on.
-
-ARGUMENT:: synthId
-A LINK::Classes/Symbol::. CODE::\master:: is the master chain.
-
-ARGUMENT:: inserts
-An LINK::Classes/Array:: of LINK::Classes/FxInsert::.
-
-ARGUMENT:: enabled
-A LINK::Classes/Boolean::. The default is CODE::true::.
 
 METHOD:: queue
 Replaces the playback queue. Each item is a LINK::Classes/Dictionary:: or LINK::Classes/Event:: with CODE::\id:: and CODE::\repeats::. CODE::\id:: is a LINK::Classes/Symbol::. CODE::\repeats:: is an LINK::Classes/Integer:: of at least 1. The same id may appear more than once. Dependants are notified with CODE::\queue:: and a copy of the list. Evaluating CODE::Seq().queue(...):: restores the queue when the document is loaded.
@@ -275,11 +239,47 @@ The queue index currently playing, or CODE::nil:: when the queue is not playing.
 RETURNS::
 An LINK::Classes/Integer:: or CODE::nil::.
 
-METHOD:: playQueue
-Plays the queue from CODE::fromIndex:: through the last item. Each item is played CODE::repeats:: times by embedding LINK::#-pat:: for that id. Playback then advances to the next item. An empty queue posts a warning and does not play. This stops any current pattern play first. When the last item ends, playing state is cleared and sounding notes may finish. A sequence that never ends does not advance the queue. Dependants are notified with CODE::\playing:: and the current id, and with CODE::\queuePlaying:: and the current index.
+METHOD::releasePlaybackClock
+Removes a holder from the shared playback clock. When the last holder releases, LINK::Classes/Metronome:: is told that the clock has stopped, then the clock is stopped and discarded. The metronome does not stop the clock. CODE::TempoClock.default:: is not stopped.
 
-ARGUMENT:: fromIndex
-An LINK::Classes/Integer:: index into the queue. The default is 0.
+ARGUMENT::holder
+The same object passed to LINK::#-acquirePlaybackClock::. Must not be CODE::nil::. Releasing a holder that is not currently acquired leaves an existing clock running.
+
+METHOD::sequenceIds
+The ids of sequences stored by LINK::#-addMidiSequence:: and LINK::#-compose::.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/Symbol::s.
+
+METHOD:: setFxChain
+Stores a chain for CODE::synthId:: and notifies dependants with CODE::\fxChain:: and that id. A later call for the same id replaces the stored chain. CODE::enabled:: defaults to CODE::true::. Tempo is not part of the call. The GUI applies the chain to the desk, and new inserts use the tempo the desk already has. CODE::enabled: false:: on the master chain warns when the desk applies it, and the master chain stays on.
+
+ARGUMENT:: synthId
+A LINK::Classes/Symbol::. CODE::\master:: is the master chain.
+
+ARGUMENT:: inserts
+An LINK::Classes/Array:: of LINK::Classes/FxInsert::.
+
+ARGUMENT:: enabled
+A LINK::Classes/Boolean::. The default is CODE::true::.
+
+METHOD::showGui
+Opens an instance of LINK::Classes/SequencerGui:: for this sequencer. The GUI writes into LINK::#-document::. A second call brings the existing window to the front. Closing the window leaves this sequencer in place. Closing the document closes the window.
+
+METHOD::stop
+Stops pattern playback and sends note-offs for MIDI notes that are still sounding. Releases that pattern's hold on the shared clock. When it was the last holder, the clock is stopped and discarded. Dependants are notified with CODE::\playing:: and CODE::nil:: when a sequence was playing. When the queue was playing, dependants are also notified with CODE::\queuePlaying:: and CODE::nil::.
+
+METHOD::synthesizerClassFor
+The synthesizer class configured for a MIDI sequence. Opening that sequence asks this class whether it is a drum machine. A missing sequence, a sequence with no synth, and an id that is no longer in the configuration return CODE::nil::. This does not construct the synthesizer.
+
+ARGUMENT::id
+A LINK::Classes/Symbol::.
+
+RETURNS::
+A LINK::Classes/Class::, or CODE::nil::.
+
+METHOD::tempo
+The transport tempo in beats per second. Defaults to 2. CODE::tempo_:: stores a positive LINK::Classes/SimpleNumber::, clipped to LINK::#*tempoMin:: through LINK::#*tempoMax::, and applies it to the shared clock when one exists. Dependants are notified with CODE::\tempo:: and the stored tempo. Clipping happens whether or not the GUI is open.
 
 PRIVATE:: prAddKeySet, prAt, prBeginQueueItem, prBindDocument, prCloseWithDocument, prCopyQueue, prEmbedNamed, prGuiClosed, prQueuePlaybackFinished, prReleaseSoundingNotes, prSequenceAt, prTrackMidiEvent, prValidatedQueue, prWrapSequence
 

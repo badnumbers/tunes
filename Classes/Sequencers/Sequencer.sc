@@ -1,4 +1,5 @@
 Sequencer {
+
 	classvar prByDocument;
 	classvar prEmbedStacks;
 
@@ -10,21 +11,21 @@ Sequencer {
 	var prGui;
 	var prHolders;
 	var prNoteOffGeneration = 0;
+	var prNotifyingMidiOut;
 	var prPatternFinished = false;
 	var prPatternHolder;
 	var prPlaybackClock;
+	var prPlayingId;
+	var prPlayingQueueIndex;
 	var prPostKeySets;
 	var prPreKeySets;
 	var prPreviousOnClose;
-	var prSequences;
-	var prSoundingNotes;
-	var prTempo = 2;
-	var prPlayingId;
-	var prNotifyingMidiOut;
-	var prPlayingQueueIndex;
 	var prQueue;
 	var prQueueGeneration = 0;
 	var prQueuePlaying = false;
+	var prSequences;
+	var prSoundingNotes;
+	var prTempo = 2;
 
 	acquirePlaybackClock {
 		|holder|
@@ -104,8 +105,32 @@ Sequencer {
 		^prChipOrigins.copy;
 	}
 
+	compose {
+		|id, pattern|
+		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "compose");
+		Validator.validateMethodParameterType(pattern, Pattern, "pattern", "Sequencer", "compose");
+		if (prSequences.includesKey(id), {
+			warn(format("Overwrote sequence %.", id));
+		});
+		prSequences.put(id, Sequence(id, pattern, \composition, nil));
+		this.changed(\midiSequenceAdded, id);
+	}
+
 	document {
 		^prDocument;
+	}
+
+	fxChain {
+		|synthId|
+		var stored;
+		Validator.validateMethodParameterType(synthId, Symbol, "synthId", "Sequencer", "fxChain");
+		stored = prFxChains[synthId];
+		if (stored.isNil, { ^nil });
+		^(inserts: stored.inserts.copy, enabled: stored.enabled);
+	}
+
+	fxChainIds {
+		^prFxChains.keys.asArray;
 	}
 
 	init {
@@ -135,12 +160,13 @@ Sequencer {
 		prEmbedStacks = IdentityDictionary.new;
 	}
 
-	*tempoMin {
-		^1;
-	}
-
-	*tempoMax {
-		^4;
+	midiChannelFor {
+		|id|
+		var sequence;
+		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "midiChannelFor");
+		sequence = prSequences[id];
+		if (sequence.isNil or: { sequence.synthId.isNil }, { ^nil });
+		^Synths(sequence.synthId).midiChannel;
 	}
 
 	*new {
@@ -161,6 +187,29 @@ Sequencer {
 		existing = super.new.init(devMode);
 		existing.prBindDocument(document);
 		^existing;
+	}
+
+	notifyingMidiOut_ {
+		|midiOut|
+		Validator.validateMethodParameterType(midiOut, NotifyingMidiOut, "midiOut", "Sequencer", "notifyingMidiOut_", allowNil: true);
+		prNotifyingMidiOut = midiOut;
+	}
+
+	pat {
+		|id|
+		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "pat");
+		^SeqPat(this, id);
+	}
+
+	patternStructure {
+		|id|
+		var sequence;
+		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "patternStructure");
+		sequence = prSequences[id];
+		if (sequence.isNil or: { sequence.type != \composition }, {
+			^nil;
+		});
+		^(PatternStructure.from(sequence.pattern, this, id));
 	}
 
 	placeChip {
@@ -207,6 +256,60 @@ Sequencer {
 		).play(acquired.clock);
 	}
 
+	playQueue {
+		|fromIndex=0|
+		var acquired, first, generation, items, sequencer, startIndex;
+		Validator.validateMethodParameterType(fromIndex, Integer, "fromIndex", "Sequencer", "playQueue");
+		if (prQueue.isEmpty, {
+			warn("The playback queue is empty.");
+			^this;
+		});
+		if ((fromIndex < 0) or: { fromIndex >= prQueue.size }, {
+			Error(format("The fromIndex parameter of Sequencer.playQueue() must be between 0 and %. The value % was provided.", prQueue.size - 1, fromIndex)).throw;
+		});
+		this.stop;
+		items = this.prCopyQueue(prQueue).copyRange(fromIndex, prQueue.size - 1);
+		startIndex = fromIndex;
+		first = items[0];
+		prPatternFinished = false;
+		prQueuePlaying = true;
+		prPlayingQueueIndex = startIndex;
+		prPlayingId = first.id;
+		this.changed(\playing, first.id);
+		this.changed(\queuePlaying, startIndex);
+		sequencer = this;
+		generation = prQueueGeneration;
+		acquired = this.acquirePlaybackClock(prPatternHolder);
+		prEventStreamPlayer = Pfset(
+			{},
+			Pspawner({
+				|sp|
+				items.do({
+					|item, offset|
+					var index;
+					index = startIndex + offset;
+					if (offset > 0, {
+						sequencer.prBeginQueueItem(generation, index, item.id);
+					});
+					item.repeats.do({
+						sp.seq(sequencer.pat(item.id));
+					});
+				});
+			}),
+			{
+				prPatternFinished = true;
+				sequencer.prQueuePlaybackFinished(generation);
+				if (prSoundingNotes.isEmpty, {
+					sequencer.releasePlaybackClock(prPatternHolder);
+				});
+			}
+		).play(acquired.clock);
+	}
+
+	playingId {
+		^prPlayingId;
+	}
+
 	prAddKeySet {
 		|existingkeysets,newkeyset|
 		existingkeysets.do({
@@ -224,6 +327,20 @@ Sequencer {
 		|document|
 		if (prByDocument.isNil, { ^nil });
 		^prByDocument[document];
+	}
+
+	prBeginQueueItem {
+		|generation, index, id|
+		if (generation != prQueueGeneration, { ^this });
+		if (prQueuePlaying.not, { ^this });
+		prPlayingQueueIndex = index;
+		prPlayingId = id;
+		{
+			if (generation == prQueueGeneration and: { prQueuePlaying }, {
+				this.changed(\playing, id);
+				this.changed(\queuePlaying, index);
+			});
+		}.defer;
 	}
 
 	prBindDocument {
@@ -262,180 +379,12 @@ Sequencer {
 		});
 	}
 
-	prGuiClosed {
-		|gui|
-		if (prGui === gui, {
-			prGui = nil;
+	prCopyQueue {
+		|items|
+		^items.collect({
+			|item|
+			(id: item.id, repeats: item.repeats);
 		});
-	}
-
-	prReleaseSoundingNotes {
-		var notes;
-		prNoteOffGeneration = prNoteOffGeneration + 1;
-		notes = prSoundingNotes.asArray;
-		prSoundingNotes.clear;
-		notes.do({ |note|
-			note.midiout.noteOff(note.chan, note.midinote, note.veloc);
-		});
-	}
-
-	prTrackMidiEvent {
-		|event|
-		var amps, chan, clock, generation, lag, midiout, notes, sustain;
-		if (event.isRest, { ^nil });
-		if ((event.midicmd ? \noteOn) != \noteOn, { ^nil });
-		midiout = event.midiout;
-		chan = event.chan ? 0;
-		notes = event.midinote.asArray;
-		amps = event.amp.asArray;
-		sustain = event.sustain ? 0;
-		lag = event.lag;
-		generation = prNoteOffGeneration;
-		clock = thisThread.clock;
-		notes.do({ |midinote, index|
-			var amp, noteSustain, sounding, veloc;
-			amp = if (amps.size == 1, { amps[0] }, { amps.wrapAt(index) });
-			veloc = (amp * 127).clip(0, 127).asInteger;
-			noteSustain = if (sustain.isSequenceableCollection, { sustain.wrapAt(index) }, { sustain });
-			if (lag.isNumber, { noteSustain = noteSustain + lag });
-			sounding = (midiout: midiout, chan: chan, midinote: midinote, veloc: veloc);
-			prSoundingNotes.add(sounding);
-			clock.sched(noteSustain, {
-				if (generation == prNoteOffGeneration, {
-					midiout.noteOff(chan, midinote, veloc);
-					prSoundingNotes.remove(sounding);
-					if (prPatternFinished and: { prSoundingNotes.isEmpty }, {
-						this.releasePlaybackClock(prPatternHolder);
-					});
-				});
-				nil
-			});
-		});
-	}
-
-	releasePlaybackClock {
-		|holder|
-		var clock;
-		if (holder.isNil, {
-			Error("The 'holder' parameter of Sequencer.releasePlaybackClock() must not be nil.").throw;
-		});
-		prHolders.remove(holder);
-		if (prHolders.isEmpty && { prPlaybackClock.notNil }, {
-			clock = prPlaybackClock;
-			prPlaybackClock = nil;
-			Metronome.clockStopped(clock);
-			{ if (clock.isRunning, { clock.stop }); nil }.defer;
-		});
-	}
-
-	sequenceIds {
-		^prSequences.keys.asArray;
-	}
-
-	showGui {
-		if (prGui.notNil, {
-			prGui.front;
-			^this;
-		});
-		prGui = SequencerGui(this, prDevMode);
-		^this;
-	}
-
-	stop {
-		var wasPlaying, wasQueuePlaying;
-		wasPlaying = prPlayingId.notNil;
-		wasQueuePlaying = prQueuePlaying;
-		prQueueGeneration = prQueueGeneration + 1;
-		prQueuePlaying = false;
-		this.prReleaseSoundingNotes;
-		if (prEventStreamPlayer.isMemberOf(EventStreamPlayer), {
-			prEventStreamPlayer.stop;
-			prEventStreamPlayer = nil;
-		});
-		this.releasePlaybackClock(prPatternHolder);
-		prPlayingId = nil;
-		prPlayingQueueIndex = nil;
-		if (wasPlaying, {
-			this.changed(\playing, nil);
-		});
-		if (wasQueuePlaying, {
-			this.changed(\queuePlaying, nil);
-		});
-	}
-
-	tempo {
-		^prTempo;
-	}
-
-	tempo_ {
-		|newTempo|
-		Validator.validateMethodParameterType(newTempo, SimpleNumber, "newTempo", "Sequencer", "tempo_");
-		if (newTempo <= 0, {
-			Error(format("The newTempo parameter provided to Sequencer.tempo_ must be greater than 0. The value % was provided.", newTempo)).throw;
-		});
-		prTempo = newTempo.clip(this.class.tempoMin, this.class.tempoMax);
-		if (prPlaybackClock.notNil, {
-			prPlaybackClock.tempo_(prTempo);
-		});
-		this.changed(\tempo, prTempo);
-	}
-
-	compose {
-		|id, pattern|
-		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "compose");
-		Validator.validateMethodParameterType(pattern, Pattern, "pattern", "Sequencer", "compose");
-		if (prSequences.includesKey(id), {
-			warn(format("Overwrote sequence %.", id));
-		});
-		prSequences.put(id, Sequence(id, pattern, \composition, nil));
-		this.changed(\midiSequenceAdded, id);
-	}
-
-	pat {
-		|id|
-		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "pat");
-		^SeqPat(this, id);
-	}
-
-	patternStructure {
-		|id|
-		var sequence;
-		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "patternStructure");
-		sequence = prSequences[id];
-		if (sequence.isNil or: { sequence.type != \composition }, {
-			^nil;
-		});
-		^(PatternStructure.from(sequence.pattern, this, id));
-	}
-
-	playingId {
-		^prPlayingId;
-	}
-
-	midiChannelFor {
-		|id|
-		var sequence;
-		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "midiChannelFor");
-		sequence = prSequences[id];
-		if (sequence.isNil or: { sequence.synthId.isNil }, { ^nil });
-		^Synths(sequence.synthId).midiChannel;
-	}
-
-	synthesizerClassFor {
-		|id|
-		var config, sequence;
-		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "synthesizerClassFor");
-		sequence = prSequences[id];
-		if (sequence.isNil or: { sequence.synthId.isNil }, { ^nil });
-		config = Config.hardwareSynthesizers[sequence.synthId];
-		if (config.isNil, { ^nil });
-		^config.synthesizerClass;
-	}
-
-	notifyingMidiOut_ {
-		|midiOut|
-		Validator.validateMethodParameterType(midiOut, NotifyingMidiOut, "midiOut", "Sequencer", "notifyingMidiOut_", allowNil: true);
-		prNotifyingMidiOut = midiOut;
 	}
 
 	prEmbedNamed {
@@ -472,9 +421,97 @@ Sequencer {
 		^inval;
 	}
 
+	prGuiClosed {
+		|gui|
+		if (prGui === gui, {
+			prGui = nil;
+		});
+	}
+
+	prQueuePlaybackFinished {
+		|generation|
+		if (generation != prQueueGeneration, { ^this });
+		if (prQueuePlaying.not, { ^this });
+		prQueuePlaying = false;
+		prPlayingId = nil;
+		prPlayingQueueIndex = nil;
+		prEventStreamPlayer = nil;
+		{
+			if (generation == prQueueGeneration, {
+				this.changed(\playing, nil);
+				this.changed(\queuePlaying, nil);
+			});
+		}.defer;
+	}
+
+	prReleaseSoundingNotes {
+		var notes;
+		prNoteOffGeneration = prNoteOffGeneration + 1;
+		notes = prSoundingNotes.asArray;
+		prSoundingNotes.clear;
+		notes.do({ |note|
+			note.midiout.noteOff(note.chan, note.midinote, note.veloc);
+		});
+	}
+
 	prSequenceAt {
 		|id|
 		^prSequences[id];
+	}
+
+	prTrackMidiEvent {
+		|event|
+		var amps, chan, clock, generation, lag, midiout, notes, sustain;
+		if (event.isRest, { ^nil });
+		if ((event.midicmd ? \noteOn) != \noteOn, { ^nil });
+		midiout = event.midiout;
+		chan = event.chan ? 0;
+		notes = event.midinote.asArray;
+		amps = event.amp.asArray;
+		sustain = event.sustain ? 0;
+		lag = event.lag;
+		generation = prNoteOffGeneration;
+		clock = thisThread.clock;
+		notes.do({ |midinote, index|
+			var amp, noteSustain, sounding, veloc;
+			amp = if (amps.size == 1, { amps[0] }, { amps.wrapAt(index) });
+			veloc = (amp * 127).clip(0, 127).asInteger;
+			noteSustain = if (sustain.isSequenceableCollection, { sustain.wrapAt(index) }, { sustain });
+			if (lag.isNumber, { noteSustain = noteSustain + lag });
+			sounding = (midiout: midiout, chan: chan, midinote: midinote, veloc: veloc);
+			prSoundingNotes.add(sounding);
+			clock.sched(noteSustain, {
+				if (generation == prNoteOffGeneration, {
+					midiout.noteOff(chan, midinote, veloc);
+					prSoundingNotes.remove(sounding);
+					if (prPatternFinished and: { prSoundingNotes.isEmpty }, {
+						this.releasePlaybackClock(prPatternHolder);
+					});
+				});
+				nil
+			});
+		});
+	}
+
+	prValidatedQueue {
+		|items|
+		var copy;
+		Validator.validateMethodParameterType(items, Array, "items", "Sequencer", "queue");
+		copy = [];
+		items.do({
+			|item|
+			var id, repeats;
+			Validator.validateMethodParameterType(item, Dictionary, "items", "Sequencer", "queue");
+			id = item.id;
+			repeats = item.repeats;
+			Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "queue");
+			Validator.validateMethodParameterType(repeats, Integer, "repeats", "Sequencer", "queue");
+			if (repeats < 1, {
+				Error(format("The repeats value of Sequencer.queue() must be at least 1. The value % was provided.", repeats)).throw;
+			});
+			copy = copy.add((id: id, repeats: repeats));
+		});
+		^copy;
 	}
 
 	prWrapSequence {
@@ -579,17 +616,37 @@ Sequencer {
 		);
 	}
 
-	fxChain {
-		|synthId|
-		var stored;
-		Validator.validateMethodParameterType(synthId, Symbol, "synthId", "Sequencer", "fxChain");
-		stored = prFxChains[synthId];
-		if (stored.isNil, { ^nil });
-		^(inserts: stored.inserts.copy, enabled: stored.enabled);
+	queue {
+		|items|
+		prQueue = this.prValidatedQueue(items);
+		this.changed(\queue, this.queueItems);
 	}
 
-	fxChainIds {
-		^prFxChains.keys.asArray;
+	queueItems {
+		^this.prCopyQueue(prQueue);
+	}
+
+	queuePlayingIndex {
+		^prPlayingQueueIndex;
+	}
+
+	releasePlaybackClock {
+		|holder|
+		var clock;
+		if (holder.isNil, {
+			Error("The 'holder' parameter of Sequencer.releasePlaybackClock() must not be nil.").throw;
+		});
+		prHolders.remove(holder);
+		if (prHolders.isEmpty && { prPlaybackClock.notNil }, {
+			clock = prPlaybackClock;
+			prPlaybackClock = nil;
+			Metronome.clockStopped(clock);
+			{ if (clock.isRunning, { clock.stop }); nil }.defer;
+		});
+	}
+
+	sequenceIds {
+		^prSequences.keys.asArray;
 	}
 
 	setFxChain {
@@ -605,126 +662,70 @@ Sequencer {
 		this.changed(\fxChain, synthId);
 	}
 
-	queue {
-		|items|
-		prQueue = this.prValidatedQueue(items);
-		this.changed(\queue, this.queueItems);
-	}
-
-	queueItems {
-		^this.prCopyQueue(prQueue);
-	}
-
-	queuePlayingIndex {
-		^prPlayingQueueIndex;
-	}
-
-	playQueue {
-		|fromIndex=0|
-		var acquired, first, generation, items, sequencer, startIndex;
-		Validator.validateMethodParameterType(fromIndex, Integer, "fromIndex", "Sequencer", "playQueue");
-		if (prQueue.isEmpty, {
-			warn("The playback queue is empty.");
+	showGui {
+		if (prGui.notNil, {
+			prGui.front;
 			^this;
 		});
-		if ((fromIndex < 0) or: { fromIndex >= prQueue.size }, {
-			Error(format("The fromIndex parameter of Sequencer.playQueue() must be between 0 and %. The value % was provided.", prQueue.size - 1, fromIndex)).throw;
-		});
-		this.stop;
-		items = this.prCopyQueue(prQueue).copyRange(fromIndex, prQueue.size - 1);
-		startIndex = fromIndex;
-		first = items[0];
-		prPatternFinished = false;
-		prQueuePlaying = true;
-		prPlayingQueueIndex = startIndex;
-		prPlayingId = first.id;
-		this.changed(\playing, first.id);
-		this.changed(\queuePlaying, startIndex);
-		sequencer = this;
-		generation = prQueueGeneration;
-		acquired = this.acquirePlaybackClock(prPatternHolder);
-		prEventStreamPlayer = Pfset(
-			{},
-			Pspawner({
-				|sp|
-				items.do({
-					|item, offset|
-					var index;
-					index = startIndex + offset;
-					if (offset > 0, {
-						sequencer.prBeginQueueItem(generation, index, item.id);
-					});
-					item.repeats.do({
-						sp.seq(sequencer.pat(item.id));
-					});
-				});
-			}),
-			{
-				prPatternFinished = true;
-				sequencer.prQueuePlaybackFinished(generation);
-				if (prSoundingNotes.isEmpty, {
-					sequencer.releasePlaybackClock(prPatternHolder);
-				});
-			}
-		).play(acquired.clock);
+		prGui = SequencerGui(this, prDevMode);
+		^this;
 	}
 
-	prBeginQueueItem {
-		|generation, index, id|
-		if (generation != prQueueGeneration, { ^this });
-		if (prQueuePlaying.not, { ^this });
-		prPlayingQueueIndex = index;
-		prPlayingId = id;
-		{
-			if (generation == prQueueGeneration and: { prQueuePlaying }, {
-				this.changed(\playing, id);
-				this.changed(\queuePlaying, index);
-			});
-		}.defer;
-	}
-
-	prCopyQueue {
-		|items|
-		^items.collect({
-			|item|
-			(id: item.id, repeats: item.repeats);
-		});
-	}
-
-	prQueuePlaybackFinished {
-		|generation|
-		if (generation != prQueueGeneration, { ^this });
-		if (prQueuePlaying.not, { ^this });
+	stop {
+		var wasPlaying, wasQueuePlaying;
+		wasPlaying = prPlayingId.notNil;
+		wasQueuePlaying = prQueuePlaying;
+		prQueueGeneration = prQueueGeneration + 1;
 		prQueuePlaying = false;
+		this.prReleaseSoundingNotes;
+		if (prEventStreamPlayer.isMemberOf(EventStreamPlayer), {
+			prEventStreamPlayer.stop;
+			prEventStreamPlayer = nil;
+		});
+		this.releasePlaybackClock(prPatternHolder);
 		prPlayingId = nil;
 		prPlayingQueueIndex = nil;
-		prEventStreamPlayer = nil;
-		{
-			if (generation == prQueueGeneration, {
-				this.changed(\playing, nil);
-				this.changed(\queuePlaying, nil);
-			});
-		}.defer;
+		if (wasPlaying, {
+			this.changed(\playing, nil);
+		});
+		if (wasQueuePlaying, {
+			this.changed(\queuePlaying, nil);
+		});
 	}
 
-	prValidatedQueue {
-		|items|
-		var copy;
-		Validator.validateMethodParameterType(items, Array, "items", "Sequencer", "queue");
-		copy = [];
-		items.do({
-			|item|
-			var id, repeats;
-			Validator.validateMethodParameterType(item, Dictionary, "items", "Sequencer", "queue");
-			id = item.id;
-			repeats = item.repeats;
-			Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "queue");
-			Validator.validateMethodParameterType(repeats, Integer, "repeats", "Sequencer", "queue");
-			if (repeats < 1, {
-				Error(format("The repeats value of Sequencer.queue() must be at least 1. The value % was provided.", repeats)).throw;
-			});
-			copy = copy.add((id: id, repeats: repeats));
+	synthesizerClassFor {
+		|id|
+		var config, sequence;
+		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "synthesizerClassFor");
+		sequence = prSequences[id];
+		if (sequence.isNil or: { sequence.synthId.isNil }, { ^nil });
+		config = Config.hardwareSynthesizers[sequence.synthId];
+		if (config.isNil, { ^nil });
+		^config.synthesizerClass;
+	}
+
+	tempo {
+		^prTempo;
+	}
+
+	*tempoMax {
+		^4;
+	}
+
+	*tempoMin {
+		^1;
+	}
+
+	tempo_ {
+		|newTempo|
+		Validator.validateMethodParameterType(newTempo, SimpleNumber, "newTempo", "Sequencer", "tempo_");
+		if (newTempo <= 0, {
+			Error(format("The newTempo parameter provided to Sequencer.tempo_ must be greater than 0. The value % was provided.", newTempo)).throw;
 		});
-		^copy;
+		prTempo = newTempo.clip(this.class.tempoMin, this.class.tempoMax);
+		if (prPlaybackClock.notNil, {
+			prPlaybackClock.tempo_(prTempo);
+		});
+		this.changed(\tempo, prTempo);
 	}
 }

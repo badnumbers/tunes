@@ -1,19 +1,20 @@
 SequencerGui {
+
 	var prArranger;
 	var prDocument;
 	var prKeyRouter;
 	var prMainHeader;
-	var prPalette;
-	var prSequencer;
-	var prRecordPage;
-	var prSequencerData;
-	var prStackLayout;
-	var prSettingsView;
-	var prSynthDesk;
-	var prWindow;
 	var prNotifier;
-	var prVisualise;
+	var prPalette;
+	var prRecordPage;
+	var prSequencer;
+	var prSequencerData;
+	var prSettingsView;
+	var prStackLayout;
+	var prSynthDesk;
 	var prTempoKnob;
+	var prVisualise;
+	var prWindow;
 
 	close {
 		if (prWindow.notNil, {
@@ -248,34 +249,6 @@ SequencerGui {
 		^super.new.init(sequencer,devMode);
 	}
 
-	update {
-		|theChanged, what, id|
-		if (what == \midiSequenceAdded, {
-			prArranger.addSequence(id);
-		});
-		if (what == \arrangement, {
-			prArranger.applyOrigins;
-		});
-		if (what == \tempo, {
-			prSynthDesk.tempo_(id);
-			if (prTempoKnob.notNil, {
-				prTempoKnob.value_(id.explin(Sequencer.tempoMin, Sequencer.tempoMax, 0, 1));
-			});
-		});
-		if (what == \fxChain, {
-			this.prApplyFxChain(id);
-		});
-		if (what == \playing, {
-			prArranger.applyPlaying(id);
-		});
-		if (what == \queue, {
-			prArranger.applyQueue;
-		});
-		if (what == \queuePlaying, {
-			prArranger.applyPlaying(prSequencer.playingId);
-		});
-	}
-
 	prApplyFxChain {
 		|synthId|
 		var stored;
@@ -309,14 +282,6 @@ SequencerGui {
 		this.prWriteQueue;
 	}
 
-	prWriteQueue {
-		if (prDocument.isNil, {
-			warn("SequencerGui: there is no document to write the queue into.");
-			^this;
-		});
-		prDocument.writeQueue(prSequencer.queueItems);
-	}
-
 	prWriteFxChains {
 		if (prDocument.isNil, {
 			warn("SequencerGui: there is no document to write FX chains into.");
@@ -339,6 +304,42 @@ SequencerGui {
 					prDocument.writeFxChain(chain.id, inserts, chain.chainEnabled);
 				});
 			});
+		});
+	}
+
+	prWriteQueue {
+		if (prDocument.isNil, {
+			warn("SequencerGui: there is no document to write the queue into.");
+			^this;
+		});
+		prDocument.writeQueue(prSequencer.queueItems);
+	}
+
+	update {
+		|theChanged, what, id|
+		if (what == \midiSequenceAdded, {
+			prArranger.addSequence(id);
+		});
+		if (what == \arrangement, {
+			prArranger.applyOrigins;
+		});
+		if (what == \tempo, {
+			prSynthDesk.tempo_(id);
+			if (prTempoKnob.notNil, {
+				prTempoKnob.value_(id.explin(Sequencer.tempoMin, Sequencer.tempoMax, 0, 1));
+			});
+		});
+		if (what == \fxChain, {
+			this.prApplyFxChain(id);
+		});
+		if (what == \playing, {
+			prArranger.applyPlaying(id);
+		});
+		if (what == \queue, {
+			prArranger.applyQueue;
+		});
+		if (what == \queuePlaying, {
+			prArranger.applyPlaying(prSequencer.playingId);
 		});
 	}
 }
