@@ -4,7 +4,7 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/PianoRoll, Classes/PianoRollTimeline
 
 DESCRIPTION::
-TELETYPE::PianoRollLoopMarkers:: holds three one-pixel-wide LINK::Classes/View:: lines on the roll: loop start and loop end (LINK::Classes/GuiPalette#-colour5::) and a playback head (LINK::Classes/GuiPalette#-colour3::). The playback head defaults to beat zero and is moved with LINK::#-playheadTime_::. LINK::Classes/PianoRoll#-stopRecording:: applies the recorded note range by calling LINK::#-loopStart_::, then LINK::#-playheadTime_:: with the same unsnapped beat argument as LINK::#-loopStart_::, then LINK::#-loopEnd_:: (snapping and ordering rules of those setters). LINK::#-setExactLoop:: places both bounds and the playhead without that snap. A left click on the timeline sets the loop start through LINK::#-loopStart_::. A right click sets the loop end through LINK::#-loopEnd_::. The timeline selection is separate and does not move these lines.
+TELETYPE::PianoRollLoopMarkers:: holds three one-pixel-wide LINK::Classes/View:: lines on the roll: loop start and loop end (LINK::Classes/GuiPalette#-colour5::) and a playback head (LINK::Classes/GuiPalette#-colour3::). The playback head defaults to beat zero and is moved with LINK::#-playheadTime_::. The playback line stays hidden until LINK::#-playheadVisible_:: shows it. LINK::Classes/PianoRoll:: shows that line only while the roll is recording or playing a loop. LINK::Classes/PianoRoll#-stopRecording:: applies the recorded note range on a fresh roll by calling LINK::#-loopStart_::, then LINK::#-playheadTime_:: with the same unsnapped beat argument as LINK::#-loopStart_::, then LINK::#-loopEnd_:: (snapping and ordering rules of those setters). A used roll keeps its existing markers. LINK::#-setExactLoop:: places both bounds and the playhead without that snap. A left click on the timeline sets the loop start through LINK::#-loopStart_::. A right click sets the loop end through LINK::#-loopEnd_::. The timeline selection is separate and does not move these lines.
 
 Snap resolution for LINK::#-loopStart_::, LINK::#-loopEnd_::, and LINK::#-playheadTime_:: is stored in the instance variable CODE::prSnapResolutionBeats:: (beats between snap grid points; default one sixteenth note). The single-bound setters snap with rounding before the start/end ordering rules are applied.
 
@@ -84,8 +84,14 @@ The stored playback position in beats. This is 0 until LINK::#-playheadTime_:: i
 RETURNS::
 The current playback position in beats.
 
+METHOD:: playheadVisible_
+Shows or hides the playback line. The stored playhead time is unchanged. Construction leaves the line hidden. LINK::Classes/PianoRoll:: shows it while recording or loop playback is active, and hides it when neither is active.
+
+ARGUMENT:: visible
+CODE::true:: to show the playback line; CODE::false:: to hide it.
+
 METHOD:: playheadTime_
-Stores the playback position and refreshes all three marker LINK::Classes/View::s using the same internal update as LINK::#-loopStart_:: and LINK::#-loopEnd_:: (so the playback line is created even when the loop bounds have not been set yet). When CODE::snap:: is true, snaps the given beat the same way as LINK::#-loopStart_:: (using CODE::prSnapResolutionBeats::).
+Stores the playback position and refreshes all three marker LINK::Classes/View::s using the same internal update as LINK::#-loopStart_:: and LINK::#-loopEnd_:: (so the playback line is created even when the loop bounds have not been set yet). When CODE::snap:: is true, snaps the given beat the same way as LINK::#-loopStart_:: (using CODE::prSnapResolutionBeats::). The playback line keeps the visibility last set with LINK::#-playheadVisible_::.
 
 ARGUMENT:: rawBeat
 Unsnapped playback position in beats.

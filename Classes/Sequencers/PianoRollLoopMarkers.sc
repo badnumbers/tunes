@@ -9,6 +9,7 @@ PianoRollLoopMarkers {
 	var prPlaybackLine;
 	var prPlaybackLineColour;
 	var prPlayheadTime;
+	var prPlayheadVisible = false;
 	var prRollHeight;
 	var prSnapResolutionBeats;
 	var prStartBeat;
@@ -122,6 +123,15 @@ PianoRollLoopMarkers {
 		^prPlayheadTime;
 	}
 
+	playheadVisible_ {
+		|visible|
+		Validator.validateMethodParameterType(visible, Boolean, "visible", "PianoRollLoopMarkers", "playheadVisible_");
+		prPlayheadVisible = visible;
+		if (prPlaybackLine.notNil, {
+			prPlaybackLine.visible_(prPlayheadVisible);
+		});
+	}
+
 	setExactLoop {
 		|start, end|
 		Validator.validateMethodParameterType(start, Number, "start", "PianoRollLoopMarkers", "setExactLoop");
@@ -170,5 +180,6 @@ PianoRollLoopMarkers {
 			prStopLine.bounds_(Rect(stopX, 0, 1, prRollHeight));
 			prPlaybackLine.bounds_(Rect(playX, 0, 1, prRollHeight));
 		});
+		prPlaybackLine.visible_(prPlayheadVisible);
 	}
 }
