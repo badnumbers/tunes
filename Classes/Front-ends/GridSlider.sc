@@ -90,7 +90,8 @@ GridSlider : SCViewHolder {
 
 	prLayoutTop {
 		var barHeight, barTop, bounds, innerHeight, innerWidth, inset;
-		if (this.view.isNil, { ^this });
+		// A queued resize event can arrive after the view is destroyed, when its bounds are nil.
+		if (this.isClosed, { ^this });
 		bounds = this.view.bounds;
 		inset = prBorderView.borderWidth;
 		innerWidth = (bounds.width - (inset * 2)).max(0);
