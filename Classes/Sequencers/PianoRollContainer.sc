@@ -59,7 +59,7 @@ PianoRollContainer : SCViewHolder {
 		roll = this.prMakeRoll;
 		prRolls = prRolls.add(roll);
 		prTabset.addTab(name, roll);
-		roll.loadPattern(pattern, midiChannel);
+		roll.loadPattern(pattern, midiChannel, name.asSymbol);
 		index = prRolls.size - 1;
 		prTabset.prSelectTab(index);
 		^true;

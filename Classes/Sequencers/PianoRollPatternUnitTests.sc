@@ -186,6 +186,30 @@ PianoRollPatternUnitTests : BNUnitTest {
 		);
 	}
 
+	test_from_numbersPrandsInSourceOrder {
+		var children, leaf, placed;
+		leaf = { |noteNumber, dur| Pbind(\midinote, Pseq([noteNumber], 1), \dur, dur) };
+		placed = PianoRollPattern.from(Pseq([
+			Prand([
+				leaf.value(60, 2),
+				Pseq([leaf.value(61, 1), Prand([leaf.value(62, 1), leaf.value(63, 1)], 1)], 1)
+			], 1),
+			Prand([leaf.value(64, 1), leaf.value(65, 1)], 1)
+		], 2));
+		children = placed.structure[\children];
+		this.assertEquals(
+			children.collect({ |child| child[\choice][\sourceIndex] }),
+			[0, 2, 0, 2],
+			"a nested Prand is counted before the next sibling, and a repeat keeps its number"
+		);
+		this.assertEquals(
+			children[0][\choice][\options][1][\children][0][\choice][\sourceIndex],
+			1,
+			"the nested Prand is second"
+		);
+		this.assertEquals(children[0][\choice][\sourceCount], 3, "each Prand is counted once");
+	}
+
 	test_from_prandShowsTheFirstOption {
 		var placed;
 		placed = PianoRollPattern.from(Prand([

@@ -59,7 +59,7 @@ SequencerGui {
 		prArranger.openAction_({
 			|id, placed, midiChannel|
 			if (placed.isKindOf(DrumPattern), {
-				if (drumProgrammer.loadPattern(placed, midiChannel, prSequencer.synthesizerClassFor(id).drumMappings), {
+				if (drumProgrammer.loadPattern(placed, midiChannel, prSequencer.synthesizerClassFor(id).drumMappings, id), {
 					this.prShowPage(4, \drums);
 				});
 			}, {

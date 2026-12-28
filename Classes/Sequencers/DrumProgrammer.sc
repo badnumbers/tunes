@@ -562,6 +562,14 @@ DrumProgrammer : SCViewHolder {
 		this.prLayoutCanvas;
 	}
 
+	prSelectChoiceSource {
+		|choice|
+		var source;
+		source = choice.source;
+		if (prSequencerDocument.isNil or: { source.isNil }, { ^this });
+		prSequencerDocument.selectChoice(source[\id], source[\index], source[\count]);
+	}
+
 	prSelectRow {
 		|rowView|
 		var previous, wasSelected;
@@ -647,24 +655,27 @@ DrumProgrammer : SCViewHolder {
 	}
 
 	prInstallChoice {
-		|node, origin, parent|
+		|node, origin, parent, id|
 		var choice;
 		choice = PianoRollChoice(origin, origin + node[\duration]);
+		if (id.notNil, {
+			choice.source_((id: id, index: node[\sourceIndex], count: node[\sourceCount]));
+		});
 		node[\options].do({
 			|optionNode|
 			var option;
 			option = PianoRollOption();
 			choice.addOption(option);
-			this.prInstallStructure(optionNode, origin, option);
+			this.prInstallStructure(optionNode, origin, option, id);
 		});
 		choice.showingIndex_(0);
 		parent.addChoice(choice);
 	}
 
 	prInstallStructure {
-		|node, origin, option|
+		|node, origin, option, id|
 		if (node[\kind] == \choice, {
-			this.prInstallChoice(node, origin, option);
+			this.prInstallChoice(node, origin, option, id);
 			^this;
 		});
 		node[\notes].do({
@@ -673,7 +684,7 @@ DrumProgrammer : SCViewHolder {
 		});
 		node[\children].do({
 			|child|
-			this.prInstallChoice(child[\choice], origin + child[\at], option);
+			this.prInstallChoice(child[\choice], origin + child[\at], option, id);
 		});
 	}
 
@@ -751,7 +762,8 @@ DrumProgrammer : SCViewHolder {
 							|index|
 							choice.showingIndex_(index);
 							AppClock.sched(0, { this.prRefreshFromTree; nil });
-						}
+						},
+						clickAction: { this.prSelectChoiceSource(choice) }
 					));
 				});
 			});
@@ -822,10 +834,11 @@ DrumProgrammer : SCViewHolder {
 	}
 
 	loadPattern {
-		|pattern, midiChannel, drumMappings|
+		|pattern, midiChannel, drumMappings, id|
 		Validator.validateMethodParameterType(pattern, DrumPattern, "pattern", "DrumProgrammer", "loadPattern");
 		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "DrumProgrammer", "loadPattern", allowNil: true);
 		Validator.validateMethodParameterType(drumMappings, Dictionary, "drumMappings", "DrumProgrammer", "loadPattern");
+		Validator.validateMethodParameterType(id, Symbol, "id", "DrumProgrammer", "loadPattern", allowNil: true);
 		this.prStop;
 		this.prClearColumnHighlight;
 		if (midiChannel.notNil, {
@@ -834,7 +847,7 @@ DrumProgrammer : SCViewHolder {
 		prUndoHistory = UndoHistory.new;
 		this.prResetTree;
 		if (pattern.structure.notNil, {
-			this.prInstallStructure(pattern.structure, 0, prChoiceTree.root);
+			this.prInstallStructure(pattern.structure, 0, prChoiceTree.root, id);
 		}, {
 			pattern.notes.do({
 				|note|

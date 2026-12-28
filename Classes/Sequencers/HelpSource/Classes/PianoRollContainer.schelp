@@ -38,7 +38,7 @@ METHOD:: openPattern
 Adds a tab named CODE::name::, loads CODE::pattern:: into a fresh roll, and selects that tab. CODE::midiChannel:: is passed to that roll. Returns false, and posts a warning, when the selected roll is recording.
 
 ARGUMENT:: name
-A LINK::Classes/String:: used as the tab title.
+A LINK::Classes/String:: used as the tab title. As a symbol, it is also the sequence id passed to LINK::Classes/PianoRoll#-loadPattern::, so it has to be the sequence's name in the document.
 
 ARGUMENT:: pattern
 A LINK::Classes/PianoRollPattern::.

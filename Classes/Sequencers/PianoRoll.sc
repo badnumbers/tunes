@@ -533,10 +533,11 @@ PianoRoll : SCViewHolder {
 	}
 
 	loadPattern {
-		|pattern, midiChannel|
+		|pattern, midiChannel, id|
 		var channel, channels, end, latest, margin, start;
 		Validator.validateMethodParameterType(pattern, PianoRollPattern, "pattern", "PianoRoll", "loadPattern");
 		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "PianoRoll", "loadPattern", allowNil: true);
+		Validator.validateMethodParameterType(id, Symbol, "id", "PianoRoll", "loadPattern", allowNil: true);
 		channel = midiChannel;
 		channels = pattern.notes.collect({
 			|note|
@@ -559,7 +560,7 @@ PianoRoll : SCViewHolder {
 		if (pattern.structure.notNil, {
 			latest = max(latest, margin + this.prStructureEnd(pattern.structure, 0));
 			this.prEnsureBeats(latest);
-			this.prInstallStructure(pattern.structure, margin, prChoiceTree.root);
+			this.prInstallStructure(pattern.structure, margin, prChoiceTree.root, id);
 		}, {
 			pattern.notes.do({
 				|note|
@@ -753,24 +754,27 @@ PianoRoll : SCViewHolder {
 	}
 
 	prInstallChoice {
-		|node, origin, parent|
+		|node, origin, parent, id|
 		var choice;
 		choice = PianoRollChoice(origin, origin + node[\duration]);
+		if (id.notNil, {
+			choice.source_((id: id, index: node[\sourceIndex], count: node[\sourceCount]));
+		});
 		node[\options].do({
 			|optionNode|
 			var option;
 			option = PianoRollOption();
 			choice.addOption(option);
-			this.prInstallStructure(optionNode, origin, option);
+			this.prInstallStructure(optionNode, origin, option, id);
 		});
 		choice.showingIndex_(0);
 		parent.addChoice(choice);
 	}
 
 	prInstallStructure {
-		|node, origin, option|
+		|node, origin, option, id|
 		if (node[\kind] == \choice, {
-			this.prInstallChoice(node, origin, option);
+			this.prInstallChoice(node, origin, option, id);
 			^this;
 		});
 		node[\notes].do({
@@ -779,7 +783,7 @@ PianoRoll : SCViewHolder {
 		});
 		node[\children].do({
 			|child|
-			this.prInstallChoice(child[\choice], origin + child[\at], option);
+			this.prInstallChoice(child[\choice], origin + child[\at], option, id);
 		});
 	}
 
@@ -995,7 +999,8 @@ PianoRoll : SCViewHolder {
 						|index|
 						choice.showingIndex_(index);
 						AppClock.sched(0, { this.prRefreshScore; nil });
-					}
+					},
+					clickAction: { this.prSelectChoiceSource(choice) }
 				)
 			})
 		});
@@ -1057,6 +1062,14 @@ PianoRoll : SCViewHolder {
 			loopLength = if (prLoopMarkers.notNil, { prLoopMarkers.loopLength }, { nil });
 			prSidebar.refresh(loopLength, note);
 		});
+	}
+
+	prSelectChoiceSource {
+		|choice|
+		var source;
+		source = choice.source;
+		if (prSequencerDocument.isNil or: { source.isNil }, { ^this });
+		prSequencerDocument.selectChoice(source[\id], source[\index], source[\count]);
 	}
 
 	prSelectedNotes {

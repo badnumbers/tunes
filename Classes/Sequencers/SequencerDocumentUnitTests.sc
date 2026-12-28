@@ -1,5 +1,30 @@
 SequencerDocumentUnitTests : BNUnitTest {
 
+	test_prChoiceRange_countsPrandsInsideTheNamedCall {
+		var inner, last, other, outer, select, text;
+		other = "Seq().addMidiSequence(\\other, \\x, Prand([Pbind(), Pbind()]));";
+		inner = "Prand([Pbind(), Pbind()])";
+		outer = "Prand([\n\t\tPbind(\\dur, 1), // Prand([\n\t\tPseq([" ++ inner ++ "])\n\t])";
+		last = "Prand([Pbind(\\midinote, Pseq([\\])), Pbind()])";
+		text = other ++ "\nSeq().addMidiSequence(\\drums, \\x, Pseq([\n\t" ++ outer ++ ",\n\t" ++ last ++ "\n]));";
+		select = {
+			|index|
+			var range;
+			range = SequencerDocument.prChoiceRange(text, \drums, index, 3);
+			text.copyRange(range[0], range[1] - 1);
+		};
+		this.assertEquals(select.value(0), outer, "the first Prand includes the one nested in it");
+		this.assertEquals(select.value(1), inner, "a nested Prand comes before the next sibling, and a comment is not counted");
+		this.assertEquals(select.value(2), last, "the sibling is last");
+	}
+
+	test_prChoiceRange_isNilWhenTheTextDoesNotMatch {
+		var text;
+		text = "Seq().addMidiSequence(\\drums, \\x, Prand([Pbind(), Pbind()]));";
+		this.assertEquals(SequencerDocument.prChoiceRange(text, \drums, 0, 2), nil, "a different number of Prands has no range");
+		this.assertEquals(SequencerDocument.prChoiceRange(text, \missing, 0, 1), nil, "an unknown id has no range");
+	}
+
 	test_prFormatFxNumber_printsIntegersAndDecimals {
 		this.assertEquals(SequencerDocument.prFormatFxNumber(1), "1", "a whole number has no decimal");
 		this.assertEquals(SequencerDocument.prFormatFxNumber(1.5), "1.5", "a decimal keeps its digits");

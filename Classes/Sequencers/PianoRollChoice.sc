@@ -3,6 +3,7 @@ PianoRollChoice {
 	var prOptions;
 	var prParentOption;
 	var prShowingIndex;
+	var prSource;
 	var prStart;
 
 	addOption {
@@ -82,6 +83,16 @@ PianoRollChoice {
 
 	showingOption {
 		^prOptions[prShowingIndex];
+	}
+
+	source {
+		^prSource;
+	}
+
+	source_ {
+		|source|
+		Validator.validateMethodParameterType(source, Event, "source", "PianoRollChoice", "source_", allowNil: true);
+		prSource = source;
 	}
 
 	start {

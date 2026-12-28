@@ -204,6 +204,11 @@ PianoRollTimeline : SCViewHolder {
 					|view|
 					if (spec[\action].notNil, { spec[\action].value(view.value) });
 				};
+				menu.mouseDownAction_({
+					|view, x, y, modifiers, buttonNumber, clickCount|
+					if ((buttonNumber == 0) && { spec[\clickAction].notNil }, { spec[\clickAction].value });
+					nil;
+				});
 				prMenuViews = prMenuViews.add(menu);
 			});
 		});

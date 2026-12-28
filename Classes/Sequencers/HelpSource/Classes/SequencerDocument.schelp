@@ -39,6 +39,21 @@ A LINK::Classes/Symbol::.
 RETURNS::
 This instance.
 
+METHOD:: selectChoice
+Selects one CODE::Prand:: inside the call LINK::#-selectPattern:: would select. Prands are counted in the order they appear in that call, so a nested one comes before the next sibling. Comments and strings are not counted. When the call does not hold CODE::count:: Prands, the text no longer matches the choice, so the whole call is selected and a warning is posted.
+
+ARGUMENT:: id
+A LINK::Classes/Symbol::.
+
+ARGUMENT:: index
+An LINK::Classes/Integer::. The first Prand is 0.
+
+ARGUMENT:: count
+An LINK::Classes/Integer::. The number of Prands the call is expected to hold.
+
+RETURNS::
+This instance.
+
 METHOD:: selectPattern
 Selects the last CODE::Seq().addMidiSequence:: or CODE::Seq().compose:: call whose first argument is CODE::id::. When both kinds of call name that id, the later call in the text is selected. The selection is made in this document and the document is left where it is. When no such call is in the text, posts a warning naming that id.
 
@@ -90,4 +105,4 @@ A LINK::Classes/SimpleNumber::.
 RETURNS::
 This instance.
 
-PRIVATE:: init, prAdjacentSectionName, prArrangeCall, prArrangeCallRange, prArrangeTrailer, prCallMatches, prEndOfCall, prEndsHeader, prFormatFxNumber, prFxChainCall, prFxChainCallRange, prFxChainRangeIn, prFxInsertText, prIsIdentChar, prIsWhitespace, prLastPatternRangeIn, prMatchingClose, prPatternCallRange, prPatternId, prPatternNotFoundWarning, prQueueCall, prQueueCallRangeIn, prReadSymbol, prReplaceRange, prSectionBodyStart, prSectionOpen, prSectionRange, prSymbolText, prTempoCall, prTempoCallRangeIn, prTextAppendingInSection, prTextInsertingSectionAfter, prTextInsertingSectionBefore, prTextWithChipOrigins, prTextWithFxChain, prTextWithNewSection, prTextWithPattern, prTextWithQueue, prTextWithTempo, prTextWithoutFxChain, prTrimTrailingWhitespace
+PRIVATE:: init, prAdjacentSectionName, prArrangeCall, prArrangeCallRange, prArrangeTrailer, prCallMatches, prChoiceRange, prEndOfCall, prEndsHeader, prFormatFxNumber, prFxChainCall, prFxChainCallRange, prFxChainRangeIn, prFxInsertText, prIsIdentChar, prIsWhitespace, prLastPatternRangeIn, prMatchingClose, prPatternCallRange, prPatternId, prPatternNotFoundWarning, prPrandRanges, prQueueCall, prQueueCallRangeIn, prReadSymbol, prReplaceRange, prSectionBodyStart, prSectionOpen, prSectionRange, prSymbolText, prTempoCall, prTempoCallRangeIn, prTextAppendingInSection, prTextInsertingSectionAfter, prTextInsertingSectionBefore, prTextWithChipOrigins, prTextWithFxChain, prTextWithNewSection, prTextWithPattern, prTextWithQueue, prTextWithTempo, prTextWithoutFxChain, prTrimTrailingWhitespace

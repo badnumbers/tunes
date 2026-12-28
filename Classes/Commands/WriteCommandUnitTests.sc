@@ -490,6 +490,25 @@ WriteCommandUnitTests : BNUnitTest {
 		);
 	}
 
+	test_execute_storesTheSourceOfEachWrittenChoice {
+		var args, choices, cmd, config, tree;
+		config = this.prSynth;
+		tree = PianoRollChoiceTree();
+		4.do({ |beat| tree.root.addNote(this.prChoiceNote(beat, 74)) });
+		tree.applySpan(2, 3);
+		tree.applySpan(0, 1);
+		choices = tree.root.choices.copy.sort({ |a, b| a.start < b.start });
+		cmd = this.prCommand(WriteCommandTestDocument.new);
+		args = (name: "plank", allNotes: tree.allNotes, midiChannel: config.midiChannels[0], loopStart: 0, loopEnd: 4, root: tree.root);
+		cmd.execute(args);
+		this.assertEquals(choices[0].source, (id: \plank, index: 0, count: 2), "the earlier choice is the first Prand");
+		this.assertEquals(choices[1].source, (id: \plank, index: 1, count: 2), "the later choice is the second Prand");
+		args[\loopEnd] = 2;
+		cmd.execute(args);
+		this.assertEquals(choices[0].source, (id: \plank, index: 0, count: 1), "a shorter loop writes one Prand");
+		this.assertEquals(choices[1].source, nil, "a choice left out of the text has no source");
+	}
+
 	test_execute_drumChoiceClippedByTheLoop {
 		var channel, cmd, config, document, placed, tree;
 		config = this.prSynth;

@@ -44,8 +44,10 @@ PianoRollPattern {
 
 	*prBuild {
 		|pattern|
-		var node;
-		node = this.prBuildNode(pattern, 1);
+		var node, prands;
+		prands = List.new;
+		this.prCollectPrands(pattern, prands);
+		node = this.prBuildNode(pattern, 1, prands);
 		^(
 			duration: node[\duration],
 			notes: this.prFlattenShowing(node, 0),
@@ -212,7 +214,7 @@ PianoRollPattern {
 	}
 
 	*prBuildNode {
-		|pattern, partNumber|
+		|pattern, partNumber, prands|
 		if (pattern.class == Pbind, {
 			^this.prSpanFromPbind(pattern, partNumber);
 		});
@@ -220,17 +222,23 @@ PianoRollPattern {
 			^this.prSpanFromPpar(pattern);
 		});
 		if (pattern.class == Pseq, {
-			^this.prSpanFromPseq(pattern, partNumber);
+			^this.prSpanFromPseq(pattern, partNumber, prands);
 		});
-		^this.prChoiceFromPrand(pattern, partNumber);
+		^this.prChoiceFromPrand(pattern, partNumber, prands);
 	}
 
 	*prChoiceFromPrand {
-		|pattern, partNumber|
+		|pattern, partNumber, prands|
 		var children, choice, duration, options;
-		options = pattern.list.collect({ |child| this.prBuildNode(child, partNumber) });
+		options = pattern.list.collect({ |child| this.prBuildNode(child, partNumber, prands) });
 		duration = options[0][\duration];
-		choice = (kind: \choice, duration: duration, options: options);
+		choice = (
+			kind: \choice,
+			duration: duration,
+			options: options,
+			sourceIndex: prands.indexOf(pattern),
+			sourceCount: prands.size
+		);
 		if (pattern.repeats == 1, { ^choice });
 		children = List.new;
 		pattern.repeats.do({
@@ -238,6 +246,17 @@ PianoRollPattern {
 			children.add((at: duration * index, choice: choice));
 		});
 		^(kind: \span, duration: duration * pattern.repeats, notes: [], children: children.asArray);
+	}
+
+	// Lists each Prand once, in the order the source text names them.
+	*prCollectPrands {
+		|pattern, prands|
+		if (pattern.isKindOf(ListPattern).not, { ^this });
+		if (pattern.class == Prand, {
+			if (prands.includes(pattern), { ^this });
+			prands.add(pattern);
+		});
+		pattern.list.do({ |child| this.prCollectPrands(child, prands) });
 	}
 
 	*prFlattenShowing {
@@ -288,7 +307,7 @@ PianoRollPattern {
 	}
 
 	*prSpanFromPseq {
-		|pattern, partNumber|
+		|pattern, partNumber, prands|
 		var children, cursor, notes;
 		children = List.new;
 		notes = List.new;
@@ -297,7 +316,7 @@ PianoRollPattern {
 			pattern.list.do({
 				|child|
 				var built;
-				built = this.prBuildNode(child, partNumber);
+				built = this.prBuildNode(child, partNumber, prands);
 				if (built[\kind] == \choice, {
 					children.add((at: cursor, choice: built));
 				}, {

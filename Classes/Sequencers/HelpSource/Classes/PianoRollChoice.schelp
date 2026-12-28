@@ -73,6 +73,18 @@ The option named by LINK::#-showingIndex::.
 RETURNS::
 A LINK::Classes/PianoRollOption::.
 
+METHOD:: source
+Where this choice's CODE::Prand:: is in the document, or CODE::nil:: when the choice has not been written. CODE::\id:: is the sequence, CODE::\index:: is the Prand's position in that sequence's call, and CODE::\count:: is the number of Prands in the call. These are the arguments of LINK::Classes/SequencerDocument#-selectChoice::.
+
+RETURNS::
+An LINK::Classes/Event::, or CODE::nil::.
+
+METHOD:: source_
+Stores the source. Loading a pattern and LINK::Classes/WriteCommand:: both set it.
+
+ARGUMENT:: source
+An LINK::Classes/Event:: with CODE::\id::, CODE::\index::, and CODE::\count::, or CODE::nil::.
+
 METHOD:: start
 The first beat of the span.
 

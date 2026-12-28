@@ -101,6 +101,16 @@ SequencerDocument {
 		});
 	}
 
+	*prChoiceRange {
+		|text, id, index, count|
+		var call, ranges;
+		call = this.prPatternCallRange(text, id);
+		if (call.isNil, { ^nil });
+		ranges = this.prPrandRanges(text, call[0], call[1]);
+		if (ranges.size != count, { ^nil });
+		^ranges[index];
+	}
+
 	*prEndOfCall {
 		|text, index|
 		var bracketIndent, ch, inComment, inMultiLineComment, inSingleLineComment, lastIndex, prev;
@@ -393,6 +403,74 @@ SequencerDocument {
 	*prPatternNotFoundWarning {
 		|id|
 		^format("The pattern with ID % was not found in the sequencer's document.", id);
+	}
+
+	*prPrandRanges {
+		|text, start, end|
+		var ch, close, index, next, open, ranges, read, wordEnd;
+		ranges = [];
+		index = start;
+		while ({ index < end }, {
+			ch = text[index];
+			next = text[index + 1];
+			case
+			{ (ch == $/) and: { next == $/ } } {
+				index = text.find("\n", false, index) ? end;
+			}
+			{ (ch == $/) and: { next == $* } } {
+				index = (text.find("*/", false, index + 2) ? end) + 2;
+			}
+			{ ch == $" } {
+				index = index + 1;
+				while ({
+					(index < end) and: { text[index] != $" }
+				}, {
+					if (text[index] == $\\, {
+						index = index + 1;
+					});
+					index = index + 1;
+				});
+				index = index + 1;
+			}
+			{ ch == $$ } {
+				index = index + 2;
+			}
+			{ (ch == $\\) or: { ch == $' } } {
+				read = this.prReadSymbol(text, index);
+				if (read.isNil, {
+					index = index + 1;
+				}, {
+					index = read[1];
+				});
+			}
+			{ this.prIsIdentChar(ch) } {
+				wordEnd = index;
+				while ({
+					(wordEnd < end) and: { this.prIsIdentChar(text[wordEnd]) }
+				}, {
+					wordEnd = wordEnd + 1;
+				});
+				if (text.copyRange(index, wordEnd - 1) == "Prand", {
+					open = wordEnd;
+					while ({
+						(open < end) and: { this.prIsWhitespace(text[open]) }
+					}, {
+						open = open + 1;
+					});
+					if ((open < end) and: { text[open] == $( }, {
+						close = this.prMatchingClose(text, open);
+						if (close.notNil, {
+							ranges = ranges.add([index, close + 1]);
+						});
+					});
+				});
+				index = wordEnd;
+			}
+			{ true } {
+				index = index + 1;
+			};
+		});
+		^ranges;
 	}
 
 	*prQueueCall {
@@ -780,6 +858,24 @@ SequencerDocument {
 			prDocument.selectedString_(next);
 		});
 		^this;
+	}
+
+	selectChoice {
+		|id, index, count|
+		var range, text;
+		Validator.validateMethodParameterType(id, Symbol, "id", "SequencerDocument", "selectChoice");
+		Validator.validateMethodParameterType(index, Integer, "index", "SequencerDocument", "selectChoice");
+		Validator.validateMethodParameterType(count, Integer, "count", "SequencerDocument", "selectChoice");
+		text = prDocument.getText ? "";
+		range = this.class.prChoiceRange(text, id, index, count);
+		if (range.notNil, {
+			prDocument.selectRange(range[0], range[1] - range[0]);
+			^this;
+		});
+		if (this.class.prPatternCallRange(text, id).notNil, {
+			warn(format("The Prands of the pattern with ID % do not match the document, so the whole pattern was selected.", id));
+		});
+		this.selectPattern(id);
 	}
 
 	selectPattern {

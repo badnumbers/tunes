@@ -35,7 +35,7 @@ ARGUMENT:: notes
 An LINK::Classes/Array:: of LINK::Classes/Event::s. Each event has CODE::startTime::, CODE::stopTime::, CODE::noteNumber::, CODE::velocity::, CODE::partNumber::, CODE::amp::, CODE::legato::, and CODE::eventKeys::.
 
 ARGUMENT:: structure
-The choice tree, or CODE::nil::. LINK::#*from:: passes the tree it built. A choice has CODE::\kind:: CODE::\choice::, CODE::\duration::, and CODE::\options::. A plain span has CODE::\kind:: CODE::\span::, CODE::\duration::, CODE::\notes::, and CODE::\children::. A child choice is stored as CODE::\at:: and CODE::\choice::.
+The choice tree, or CODE::nil::. LINK::#*from:: passes the tree it built. A choice has CODE::\kind:: CODE::\choice::, CODE::\duration::, CODE::\options::, CODE::\sourceIndex::, and CODE::\sourceCount::. CODE::\sourceIndex:: is the position of its CODE::Prand:: among the pattern's Prands, in source order, and CODE::\sourceCount:: is how many there are. A plain span has CODE::\kind:: CODE::\span::, CODE::\duration::, CODE::\notes::, and CODE::\children::. A child choice is stored as CODE::\at:: and CODE::\choice::.
 
 INSTANCEMETHODS::
 
@@ -57,4 +57,4 @@ The tree LINK::#*from:: built, or CODE::nil:: when the pattern was constructed f
 RETURNS::
 An LINK::Classes/Event::, or CODE::nil::.
 
-PRIVATE:: init, prBuild, prBuildNode, prChoiceFromPrand, prChordValue, prEmit, prFiniteLength, prFlattenShowing, prNotesForPbind, prPitches, prShiftNote, prSpanFromPbind, prSpanFromPpar, prSpanFromPseq, prStepIsRest, prStreams, prValueAt
+PRIVATE:: init, prBuild, prBuildNode, prChoiceFromPrand, prChordValue, prCollectPrands, prEmit, prFiniteLength, prFlattenShowing, prNotesForPbind, prPitches, prShiftNote, prSpanFromPbind, prSpanFromPpar, prSpanFromPseq, prStepIsRest, prStreams, prValueAt

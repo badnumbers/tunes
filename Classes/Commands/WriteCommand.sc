@@ -1,6 +1,7 @@
 WriteCommand : Command {
 	var prSequencer;
 	var prSequencerDocument;
+	var prWrittenChoices;
 
 	execute {
 		|args|
@@ -21,6 +22,7 @@ WriteCommand : Command {
 		if (synth.isNil, {
 			Error(format("WriteCommand.execute found no HardwareSynthesizerConfig whose first MIDI channel is %.", midiChannel)).throw;
 		});
+		prWrittenChoices = List.new;
 		if (args[\root].notNil && { this.prRootHasChoice(args[\root], loopStart, loopEnd) }, {
 			pattern = this.prOptionText(args[\root], loopStart, loopEnd, "", loopEnd);
 		}, {
@@ -32,6 +34,9 @@ WriteCommand : Command {
 		});
 		line = format("Seq().addMidiSequence(%,%,%);", this.prSymbolText(name), this.prSymbolText(synth.id), pattern);
 		prSequencerDocument.insertPattern(line);
+		if (args[\root].notNil, {
+			this.prStoreChoiceSources(args[\root], name.asSymbol);
+		});
 		if (prSequencer.notNil, {
 			prSequencer.addMidiSequence(name.asSymbol, synth.id, pattern.interpret);
 		});
@@ -264,11 +269,33 @@ WriteCommand : Command {
 	prChoiceText {
 		|choice, cutStart, cutEnd, indent, loopEnd|
 		var blocks;
+		// Added before the options are written, so the list follows the order of the Prands in the text.
+		prWrittenChoices.add(choice);
 		blocks = choice.options.collect({
 			|option|
 			this.prOptionText(option, cutStart, cutEnd, indent ++ "\t", loopEnd);
 		});
 		^indent ++ "Prand([\n" ++ blocks.join(",\n") ++ "\n" ++ indent ++ "])";
+	}
+
+	prClearChoiceSources {
+		|option, id|
+		option.choices.do({
+			|choice|
+			if (choice.source.notNil and: { choice.source[\id] == id }, {
+				choice.source_(nil);
+			});
+			choice.options.do({ |child| this.prClearChoiceSources(child, id) });
+		});
+	}
+
+	prStoreChoiceSources {
+		|root, id|
+		this.prClearChoiceSources(root, id);
+		prWrittenChoices.do({
+			|choice, index|
+			choice.source_((id: id, index: index, count: prWrittenChoices.size));
+		});
 	}
 
 	prIndentedPpar {
