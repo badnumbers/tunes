@@ -35,10 +35,22 @@ The lowest tempo LINK::#-tempo_:: will store. The current value is 1.
 RETURNS::
 A LINK::Classes/SimpleNumber::.
 
+METHOD::subTempoMax
+The highest sub tempo LINK::#-subTempo_:: will store. The current value is 1.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
+METHOD::subTempoMin
+The lowest sub tempo LINK::#-subTempo_:: will store. The current value is 0.1.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
 INSTANCEMETHODS::
 
 METHOD::acquirePlaybackClock
-Returns the shared playback LINK::Classes/TempoClock::, creating it when no holder is using it. A new clock is set to beat 0 before it is returned. A later call while that clock exists returns the same clock and does not reset it. When this call creates the clock, LINK::Classes/Metronome:: is told that the clock has started. The metronome is not a holder.
+Returns the shared playback LINK::Classes/TempoClock::, creating it when no holder is using it. A new clock is set to beat 0 before it is returned, at LINK::#-tempo:: multiplied by LINK::#-subTempo::. A later call while that clock exists returns the same clock and does not reset it. When this call creates the clock, LINK::Classes/Metronome:: is told that the clock has started. The metronome is not a holder.
 
 ARGUMENT::holder
 The object that needs the clock. Must not be CODE::nil::. A playing LINK::Classes/RealTimePlayer:: passes itself. A recording LINK::Classes/PianoRoll:: passes itself, so recording and playback on the same roll can overlap. Passing the same holder again does not create another clock.
@@ -279,9 +291,12 @@ RETURNS::
 A LINK::Classes/Class::, or CODE::nil::.
 
 METHOD::tempo
-The transport tempo in beats per second. Defaults to 2. CODE::tempo_:: stores a positive LINK::Classes/SimpleNumber::, clipped to LINK::#*tempoMin:: through LINK::#*tempoMax::, and applies it to the shared clock when one exists. Dependants are notified with CODE::\tempo:: and the stored tempo. Clipping happens whether or not the GUI is open.
+The transport tempo in beats per second. Defaults to 2. CODE::tempo_:: stores a positive LINK::Classes/SimpleNumber::, clipped to LINK::#*tempoMin:: through LINK::#*tempoMax::, and applies LINK::#-tempo:: multiplied by LINK::#-subTempo:: to the shared clock when one exists. Dependants are notified with CODE::\tempo:: and the stored tempo. Clipping happens whether or not the GUI is open.
 
-PRIVATE:: prAddKeySet, prAt, prBeginQueueItem, prBindDocument, prCloseWithDocument, prCopyQueue, prEmbedNamed, prGuiClosed, prQueuePlaybackFinished, prReleaseSoundingNotes, prSequenceAt, prTrackMidiEvent, prValidatedQueue, prWrapSequence
+METHOD::subTempo
+The sub tempo multiplier. Defaults to 1. CODE::subTempo_:: stores a positive LINK::Classes/SimpleNumber::, clipped to LINK::#*subTempoMin:: through LINK::#*subTempoMax::, and applies LINK::#-tempo:: multiplied by LINK::#-subTempo:: to the shared clock when one exists. Dependants are notified with CODE::\subTempo:: and the stored sub tempo. Clipping happens whether or not the GUI is open. The stored value is not written by the sequencer GUI Write button.
+
+PRIVATE:: prAddKeySet, prApplyClockTempo, prAt, prBeginQueueItem, prBindDocument, prClockTempo, prCloseWithDocument, prCopyQueue, prEmbedNamed, prGuiClosed, prQueuePlaybackFinished, prReleaseSoundingNotes, prSequenceAt, prTrackMidiEvent, prValidatedQueue, prWrapSequence
 
 EXAMPLES::
 

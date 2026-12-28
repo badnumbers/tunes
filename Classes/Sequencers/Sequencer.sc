@@ -25,6 +25,7 @@ Sequencer {
 	var prQueuePlaying = false;
 	var prSequences;
 	var prSoundingNotes;
+	var prSubTempo = 1;
 	var prTempo = 2;
 
 	acquirePlaybackClock {
@@ -38,7 +39,7 @@ Sequencer {
 		});
 		isTransportStart = prPlaybackClock.isNil;
 		if (isTransportStart, {
-			prPlaybackClock = TempoClock.new(prTempo);
+			prPlaybackClock = TempoClock.new(this.prClockTempo);
 			prPlaybackClock.beats_(0);
 		});
 		prHolders.add(holder);
@@ -723,9 +724,40 @@ Sequencer {
 			Error(format("The newTempo parameter provided to Sequencer.tempo_ must be greater than 0. The value % was provided.", newTempo)).throw;
 		});
 		prTempo = newTempo.clip(this.class.tempoMin, this.class.tempoMax);
-		if (prPlaybackClock.notNil, {
-			prPlaybackClock.tempo_(prTempo);
-		});
+		this.prApplyClockTempo;
 		this.changed(\tempo, prTempo);
+	}
+
+	subTempo {
+		^prSubTempo;
+	}
+
+	*subTempoMax {
+		^1;
+	}
+
+	*subTempoMin {
+		^0.1;
+	}
+
+	subTempo_ {
+		|newSubTempo|
+		Validator.validateMethodParameterType(newSubTempo, SimpleNumber, "newSubTempo", "Sequencer", "subTempo_");
+		if (newSubTempo <= 0, {
+			Error(format("The newSubTempo parameter provided to Sequencer.subTempo_ must be greater than 0. The value % was provided.", newSubTempo)).throw;
+		});
+		prSubTempo = newSubTempo.clip(this.class.subTempoMin, this.class.subTempoMax);
+		this.prApplyClockTempo;
+		this.changed(\subTempo, prSubTempo);
+	}
+
+	prClockTempo {
+		^(prTempo * prSubTempo);
+	}
+
+	prApplyClockTempo {
+		if (prPlaybackClock.notNil, {
+			prPlaybackClock.tempo_(this.prClockTempo);
+		});
 	}
 }

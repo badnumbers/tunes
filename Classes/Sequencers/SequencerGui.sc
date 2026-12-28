@@ -11,6 +11,7 @@ SequencerGui {
 	var prSequencerData;
 	var prSettingsView;
 	var prStackLayout;
+	var prSubTempoKnob;
 	var prSynthDesk;
 	var prTempoKnob;
 	var prVisualise;
@@ -31,7 +32,7 @@ SequencerGui {
 	init {
 		|sequencer,devMode|
 		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumProgrammer, visualiseButton, notifier;
-		var tempoKnob, metronomeKnob, tunerKnob, writeButton;
+		var tempoKnob, subTempoKnob, metronomeKnob, tunerKnob, writeButton;
 		var totalMidiNoteCount = 0;
 		var renderButtonFunc;
 
@@ -122,6 +123,19 @@ SequencerGui {
 									.background_(prPalette.colour3)
 							),
 							VLayout(
+								subTempoKnob = Knob()
+									.mode_(\vert)
+									.minSize_(80@80)
+									.maxSize_(80@80),
+								StaticText()
+									.string_("Sub Tempo")
+									.align_(\center)
+									.stringColor_(prPalette.extreme2)
+									.minSize_(80@20)
+									.maxSize_(80@20)
+									.background_(prPalette.colour3)
+							),
+							VLayout(
 								metronomeKnob = Knob()
 									.mode_(\vert)
 									.minSize_(80@80)
@@ -169,11 +183,16 @@ SequencerGui {
 			this.prShowPage(5, \visualise);
 		});
 		prTempoKnob = tempoKnob;
+		prSubTempoKnob = subTempoKnob;
 		tempoKnob.value_(prSequencer.tempo.explin(Sequencer.tempoMin, Sequencer.tempoMax, 0, 1));
-		prSynthDesk.tempo_(prSequencer.tempo);
+		subTempoKnob.value_(prSequencer.subTempo.linlin(Sequencer.subTempoMin, Sequencer.subTempoMax, 0, 1));
+		this.prApplyDeskTempo;
 		this.prApplyStoredFxChains;
 		tempoKnob.action_({ |knob|
 			prSequencer.tempo_(knob.value.linexp(0, 1, Sequencer.tempoMin, Sequencer.tempoMax));
+		});
+		subTempoKnob.action_({ |knob|
+			prSequencer.subTempo_(knob.value.linlin(0, 1, Sequencer.subTempoMin, Sequencer.subTempoMax));
 		});
 		metronomeKnob.value_(Metronome.volume);
 		metronomeKnob.action_({ |knob|
@@ -247,6 +266,12 @@ SequencerGui {
 		Validator.validateMethodParameterType(sequencer, Sequencer, "sequencer", "SequencerGui", "new");
 		Validator.validateMethodParameterType(devMode,Boolean,"devMode","SequencerGui","new");
 		^super.new.init(sequencer,devMode);
+	}
+
+	prApplyDeskTempo {
+		if (prSynthDesk.notNil, {
+			prSynthDesk.tempo_(prSequencer.tempo * prSequencer.subTempo);
+		});
 	}
 
 	prApplyFxChain {
@@ -324,9 +349,15 @@ SequencerGui {
 			prArranger.applyOrigins;
 		});
 		if (what == \tempo, {
-			prSynthDesk.tempo_(id);
+			this.prApplyDeskTempo;
 			if (prTempoKnob.notNil, {
 				prTempoKnob.value_(id.explin(Sequencer.tempoMin, Sequencer.tempoMax, 0, 1));
+			});
+		});
+		if (what == \subTempo, {
+			this.prApplyDeskTempo;
+			if (prSubTempoKnob.notNil, {
+				prSubTempoKnob.value_(id.linlin(Sequencer.subTempoMin, Sequencer.subTempoMax, 0, 1));
 			});
 		});
 		if (what == \fxChain, {
