@@ -31,7 +31,7 @@ SequencerGui {
 	}
 
 	init {
-		|sequencer,devMode|
+		|sequencer|
 		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumPage, visualiseButton, notifier;
 		var tempoKnob, subTempoKnob, metronomeKnob, tunerKnob, writeButton;
 		var totalMidiNoteCount = 0;
@@ -77,20 +77,18 @@ SequencerGui {
 		prArranger.applyQueue;
 		prArranger.applyPlaying(prSequencer.playingId);
 
-		prVisualise = Visualise(devMode);
-		if (devMode.not, {
-			notifier = NotifyingMidiOut(Setup.midi, { |cmd, note|
-				if (cmd == \noteOn, {
-					prVisualise.noteOn(note);
-				}, {
-					prVisualise.noteOff(note);
-				});
+		prVisualise = Visualise();
+		notifier = NotifyingMidiOut(Setup.midi, { |cmd, note|
+			if (cmd == \noteOn, {
+				prVisualise.noteOn(note);
+			}, {
+				prVisualise.noteOff(note);
 			});
-			prNotifier = notifier;
-			prSequencer.notifyingMidiOut_(notifier);
 		});
+		prNotifier = notifier;
+		prSequencer.notifyingMidiOut_(notifier);
 		prWindow = Window("Sequencer").background_(prPalette.colour1).front;
-		prRecordPage = PianoRollContainer(palette: prPalette, sequencer: prSequencer, devMode: devMode, keyRouter: prKeyRouter, sequencerDocument: prDocument, midiOut: notifier);
+		prRecordPage = PianoRollContainer(palette: prPalette, sequencer: prSequencer, keyRouter: prKeyRouter, sequencerDocument: prDocument, midiOut: notifier);
 		recordPage = prRecordPage;
 		prDrumPage = DrumProgrammerContainer(prSequencer, prDocument, prKeyRouter);
 		drumPage = prDrumPage;
@@ -265,10 +263,9 @@ SequencerGui {
 	}
 
 	*new {
-		|sequencer,devMode=false|
+		|sequencer|
 		Validator.validateMethodParameterType(sequencer, Sequencer, "sequencer", "SequencerGui", "new");
-		Validator.validateMethodParameterType(devMode,Boolean,"devMode","SequencerGui","new");
-		^super.new.init(sequencer,devMode);
+		^super.new.init(sequencer);
 	}
 
 	prApplyDeskTempo {

@@ -36,4 +36,12 @@ BNUnitTest : UnitTest {
 			this.report
 		}
 	}
+
+	setUp {
+		Setup.testMode = true;
+	}
+
+	tearDown {
+		Setup.testMode = false;
+	}
 }

@@ -4,7 +4,7 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/MIDIdef, Classes/NotifyingMidiOut, Classes/PianoRoll, Classes/PianoRollPattern, Classes/Sequencer, Classes/SequencerDocument, Classes/SequencerGui, Classes/SequencerKeyRouter, Classes/Tabset
 
 DESCRIPTION::
-TELETYPE::PianoRollContainer:: is a LINK::Classes/SCViewHolder:: whose view is a LINK::Classes/Tabset:: of LINK::Classes/PianoRoll::s. The first roll is created by calling the tabset's LINK::Classes/Tabset#-addViewFunc::, and the CODE::+:: tab uses that same function. Every roll created that way is named CODE::sequence:: plus an incrementing count, starting at CODE::sequence1::. LINK::#-openPattern:: adds a tab under a caller-supplied name, loads a LINK::Classes/PianoRollPattern:: into a fresh roll, and selects that tab. It posts a warning and returns false while the selected roll is recording. Clicking CODE::x:: on a tab calls LINK::Classes/PianoRoll#-destroy:: on that roll, drops the container's reference to it, and removes the tab. Destroy stops recording and loop playback so the roll releases its hold on the shared clock. The last tab can be closed; CODE::+:: then opens a new roll. The container registers the record-context actions CODE::\assignPart1:: through CODE::\assignPart9::, CODE::\delete::, CODE::\focusCommandPrompt::, CODE::\redo::, CODE::\redoY::, and CODE::\undo:: once on the shared LINK::Classes/SequencerKeyRouter::, and those actions call the selected roll. It subscribes to that roll. When the roll announces CODE::\isRecording:: as CODE::true::, the container sets the tabset's LINK::Classes/Tabset#-canSwitchTab:: to CODE::false::, so neither another tab nor CODE::+:: can be selected until recording stops. Unless dev mode is on, it also installs CODE::recordMidi_noteOn:: and CODE::recordMidi_noteOff:: and forwards each message to LINK::Classes/PianoRoll#-receiveRecordingMidi::. When recording stops, it frees those defs and allows tab switching again. Loops that are already playing are left running. LINK::#-stopAll:: stops the loop and recording on every roll.
+TELETYPE::PianoRollContainer:: is a LINK::Classes/SCViewHolder:: whose view is a LINK::Classes/Tabset:: of LINK::Classes/PianoRoll::s. The first roll is created by calling the tabset's LINK::Classes/Tabset#-addViewFunc::, and the CODE::+:: tab uses that same function. Every roll created that way is named CODE::sequence:: plus an incrementing count, starting at CODE::sequence1::. LINK::#-openPattern:: adds a tab under a caller-supplied name, loads a LINK::Classes/PianoRollPattern:: into a fresh roll, and selects that tab. It posts a warning and returns false while the selected roll is recording. Clicking CODE::x:: on a tab calls LINK::Classes/PianoRoll#-destroy:: on that roll, drops the container's reference to it, and removes the tab. Destroy stops recording and loop playback so the roll releases its hold on the shared clock. The last tab can be closed; CODE::+:: then opens a new roll. The container registers the record-context actions CODE::\assignPart1:: through CODE::\assignPart9::, CODE::\delete::, CODE::\focusCommandPrompt::, CODE::\redo::, CODE::\redoY::, and CODE::\undo:: once on the shared LINK::Classes/SequencerKeyRouter::, and those actions call the selected roll. It subscribes to that roll. When the roll announces CODE::\isRecording:: as CODE::true::, the container sets the tabset's LINK::Classes/Tabset#-canSwitchTab:: to CODE::false::, so neither another tab nor CODE::+:: can be selected until recording stops. It also installs CODE::recordMidi_noteOn:: and CODE::recordMidi_noteOff:: and forwards each message to LINK::Classes/PianoRoll#-receiveRecordingMidi::. When recording stops, it frees those defs and allows tab switching again. Loops that are already playing are left running. LINK::#-stopAll:: stops the loop and recording on every roll.
 
 CLASSMETHODS::
 
@@ -16,9 +16,6 @@ The LINK::Classes/GuiPalette:: passed to every LINK::Classes/PianoRoll::.
 
 ARGUMENT:: sequencer
 The LINK::Classes/Sequencer:: passed to every LINK::Classes/PianoRoll::.
-
-ARGUMENT:: devMode
-When CODE::true::, recording does not install MIDI input. The default is CODE::false::.
 
 ARGUMENT:: keyRouter
 The LINK::Classes/SequencerKeyRouter:: whose record-context actions this container registers.
@@ -53,7 +50,7 @@ METHOD:: stopAll
 Stops the loop and recording on every LINK::Classes/PianoRoll:: in the tabset, and frees any recording LINK::Classes/MIDIdef::s this container installed.
 
 METHOD:: update
-Receives LINK::Classes/PianoRoll:: notifications. CODE::\isRecording:: with CODE::true:: blocks tab switching and, unless dev mode is on, installs the recording LINK::Classes/MIDIdef::s. CODE::false:: frees those defs and allows tab switching again.
+Receives LINK::Classes/PianoRoll:: notifications. CODE::\isRecording:: with CODE::true:: blocks tab switching and installs the recording LINK::Classes/MIDIdef::s. CODE::false:: frees those defs and allows tab switching again.
 
 ARGUMENT:: theChanged
 The LINK::Classes/PianoRoll:: that changed.

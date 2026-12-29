@@ -7,14 +7,6 @@ SequencerUnitTests : BNUnitTest {
 		});
 	}
 
-	setUp {
-		Setup.testMode = true;
-	}
-
-	tearDown {
-		Setup.testMode = false;
-	}
-
 	test_acquirePlaybackClock_sharesClockUntilLastHolderReleases {
 		var sequencer, player, recording, first, second, kept, fresh;
 		sequencer = Sequencer();
@@ -106,7 +98,7 @@ SequencerUnitTests : BNUnitTest {
 		document = SequencerDocumentFixture.new;
 		protect {
 			first = Sequencer.new(document);
-			second = Sequencer.new(document, true);
+			second = Sequencer.new(document);
 			this.assert(first === second, "the same document returns the stored sequencer");
 			this.assertEquals(first.document, document, "the sequencer keeps that document");
 			this.assert(Sequencer.prAt(document) === first, "the dictionary holds that sequencer");

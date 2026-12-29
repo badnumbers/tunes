@@ -6,7 +6,6 @@ PianoRoll : SCViewHolder {
 	var prBeatLineViews;
 	var prChoiceTree;
 	var prCommandPrompt;
-	var prDevMode;
 	var prDrawNote;
 	var prIsRecording = false;
 	var prKeyRouter;
@@ -125,7 +124,7 @@ PianoRoll : SCViewHolder {
 	}
 
 	init {
-		|parent,bounds,palette,sequencer,devMode,keyRouter,sequencerDocument,midiOut|
+		|parent,bounds,palette,sequencer,keyRouter,sequencerDocument,midiOut|
 		var beatAtX;
 		var contentLayoutView;
 		var dragOrigin;
@@ -144,7 +143,6 @@ PianoRoll : SCViewHolder {
 		var zoomLevels = [5, 10, 20, 40, 80, 160];
 		var pianoRollHeight,pianoRollWidth;
 
-		prDevMode = devMode;
 		prKeyRouter = keyRouter;
 		prPalette = palette;
 		prSequencer = sequencer;
@@ -276,10 +274,8 @@ PianoRoll : SCViewHolder {
 		prPianoRollHeight = (128 + 10) * prNoteViewScale[\vertical];
 		prPianoRollWidth = prBeatCount * prNoteViewScale[\horizontal];
 
-		if (prDevMode == false,{
-			Setup.midi;
-			Setup.server;
-		});
+		Setup.midi;
+		Setup.server;
 
 		prRealTimePlayer = RealTimePlayer(midiOut: midiOut ? Setup.midi, sequencer: prSequencer).onPlayheadMove_({
 			|newPosition|
@@ -612,14 +608,13 @@ PianoRoll : SCViewHolder {
 	}
 
 	*new {
-		|parent,bounds,palette,sequencer,devMode=false,keyRouter,sequencerDocument,midiOut|
+		|parent,bounds,palette,sequencer,keyRouter,sequencerDocument,midiOut|
 		Validator.validateMethodParameterType(palette, GuiPalette, "palette", "PianoRoll", "new");
 		Validator.validateMethodParameterType(sequencer, Sequencer, "sequencer", "PianoRoll", "new");
-		Validator.validateMethodParameterType(devMode,Boolean,"devMode","PianoRoll","new");
 		Validator.validateMethodParameterType(keyRouter, SequencerKeyRouter, "keyRouter", "PianoRoll", "new");
 		Validator.validateMethodParameterType(sequencerDocument, SequencerDocument, "sequencerDocument", "PianoRoll", "new", allowNil: true);
 		Validator.validateMethodParameterType(midiOut, [MIDIOut, NotifyingMidiOut, SetupTestMidiOut], "midiOut", "PianoRoll", "new", allowNil: true);
-		^super.new.init(parent,bounds,palette,sequencer,devMode,keyRouter,sequencerDocument,midiOut);
+		^super.new.init(parent,bounds,palette,sequencer,keyRouter,sequencerDocument,midiOut);
 	}
 
 	playLoop {
@@ -1249,9 +1244,7 @@ PianoRoll : SCViewHolder {
 		prRecordingWraps = false;
 		startedPlayback = false;
 
-		if (prDevMode.not, {
-			Setup.server;
-		});
+		Setup.server;
 		this.changed(\isRecording, prIsRecording);
 		this.prUpdateLoopControls;
 		this.prRefreshPlayheadVisibility;

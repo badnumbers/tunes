@@ -2,12 +2,8 @@ ViewablePatternUnitTests : BNUnitTest {
 	var prSequencer;
 
 	setUp {
-		Setup.testMode = true;
+		super.setUp;
 		prSequencer = Sequencer();
-	}
-
-	tearDown {
-		Setup.testMode = false;
 	}
 
 	prRefusal {

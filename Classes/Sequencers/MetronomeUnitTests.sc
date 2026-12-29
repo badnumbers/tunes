@@ -4,6 +4,7 @@ MetronomeUnitTests : BNUnitTest {
 	var prSequencer;
 
 	setUp {
+		super.setUp;
 		Metronome.volume_(0);
 	}
 
@@ -22,6 +23,7 @@ MetronomeUnitTests : BNUnitTest {
 		prHolder = nil;
 		prSequencer = nil;
 		0.05.wait;
+		super.tearDown;
 	}
 
 	test_clockStarted_outsideAppClock_returns {

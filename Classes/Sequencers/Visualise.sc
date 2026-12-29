@@ -30,7 +30,6 @@ Visualise : SCViewHolder {
 	}
 
 	init {
-		|devMode|
 		var sidebar;
 		prHeld = Array.fill(this.prNoteCount, 0);
 		prShowing = false;
@@ -63,13 +62,11 @@ Visualise : SCViewHolder {
 				prUserView.refresh;
 			});
 		});
-		if (devMode.not, {
-			prNoteOnDef = MIDIdef.noteOn(\visualiseNoteOn, { |veloc, note|
-				this.noteOn(note);
-			});
-			prNoteOffDef = MIDIdef.noteOff(\visualiseNoteOff, { |veloc, note|
-				this.noteOff(note);
-			});
+		prNoteOnDef = MIDIdef.noteOn(\visualiseNoteOn, { |veloc, note|
+			this.noteOn(note);
+		});
+		prNoteOffDef = MIDIdef.noteOff(\visualiseNoteOff, { |veloc, note|
+			this.noteOff(note);
 		});
 	}
 
@@ -81,10 +78,8 @@ Visualise : SCViewHolder {
 	}
 
 	*new {
-		|devMode = false|
-		Validator.validateMethodParameterType(devMode, Boolean, "devMode", "Visualise", "new");
 		this.prValidateConfiguration;
-		^super.new.init(devMode);
+		^super.new.init;
 	}
 
 	noteOff {

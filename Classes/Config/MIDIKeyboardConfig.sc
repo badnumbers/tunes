@@ -1,11 +1,11 @@
 MIDIKeyboardConfig {
 	var prName;
-	var prPort;
+	var prPortName;
 
 	init {
-		|name, port|
+		|name, portName|
 		prName = name;
-		prPort = port;
+		prPortName = portName;
 	}
 
 	name {
@@ -13,14 +13,14 @@ MIDIKeyboardConfig {
 	}
 
 	*new {
-		|name, port|
+		|name, portName|
 		Validator.validateMethodParameterType(name, String, "name", "MIDIKeyboardConfig", "new");
-		Validator.validateMethodParameterType(port, Integer, "port", "MIDIKeyboardConfig", "new");
+		Validator.validateMethodParameterType(portName, String, "portName", "MIDIKeyboardConfig", "new");
 
-		^super.new.init(name, port);
+		^super.new.init(name, portName);
 	}
 
-	port {
-		^prPort;
+	portName {
+		^prPortName;
 	}
 }

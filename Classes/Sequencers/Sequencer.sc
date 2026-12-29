@@ -4,7 +4,6 @@ Sequencer {
 	classvar prEmbedStacks;
 
 	var prChipOrigins;
-	var prDevMode;
 	var prDocument;
 	var prEventStreamPlayer;
 	var prFxChains;
@@ -135,8 +134,6 @@ Sequencer {
 	}
 
 	init {
-		|devMode|
-		prDevMode = devMode;
 		prPreKeySets = List();
 		prPostKeySets = List();
 		prSequences = Dictionary();
@@ -154,6 +151,9 @@ Sequencer {
 		prPlayingQueueIndex = nil;
 		prQueuePlaying = false;
 		prQueueGeneration = 0;
+		Setup.midi;
+		PipeWire.connectMidiKeyboards;
+		Setup.server;
 	}
 
 	*initClass {
@@ -171,12 +171,11 @@ Sequencer {
 	}
 
 	*new {
-		|document, devMode=false|
+		|document|
 		var existing;
 		Validator.validateMethodParameterType(document, Document, "document", "Sequencer", "new", allowNil: true);
-		Validator.validateMethodParameterType(devMode, Boolean, "devMode", "Sequencer", "new");
 		if (document.isNil, {
-			^super.new.init(devMode);
+			^super.new.init;
 		});
 		if (prByDocument.isNil, {
 			prByDocument = IdentityDictionary.new;
@@ -185,7 +184,7 @@ Sequencer {
 		if (existing.notNil, {
 			^existing;
 		});
-		existing = super.new.init(devMode);
+		existing = super.new.init;
 		existing.prBindDocument(document);
 		^existing;
 	}
@@ -668,7 +667,7 @@ Sequencer {
 			prGui.front;
 			^this;
 		});
-		prGui = SequencerGui(this, prDevMode);
+		prGui = SequencerGui(this);
 		^this;
 	}
 

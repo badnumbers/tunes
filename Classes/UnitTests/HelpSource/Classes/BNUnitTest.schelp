@@ -1,10 +1,10 @@
 TITLE:: BNUnitTest
 SUMMARY:: Project UnitTest subclass with helpers and a runner for all of its test suites.
 CATEGORIES:: Testing
-RELATED:: Classes/UnitTest
+RELATED:: Classes/UnitTest, Classes/Setup
 
 DESCRIPTION::
-TELETYPE::BNUnitTest:: is the base class for this project's unit tests. It adds assertion and ordinal helpers used by several suites. LINK::#*runAll:: sets CODE::UnitTest.reportPasses_(false):: and runs every direct or nested subclass of TELETYPE::BNUnitTest::. LINK::Classes/UnitTest#*runAll:: cannot be used for this: it only runs when called on LINK::Classes/UnitTest:: itself.
+TELETYPE::BNUnitTest:: is the base class for this project's unit tests. It adds assertion and ordinal helpers used by several suites. LINK::#-setUp:: turns LINK::Classes/Setup#*testMode:: on so tests do not open MIDI devices, boot the server, or change ALSA keyboard subscriptions. LINK::#-tearDown:: turns test mode off again. A subclass that overrides LINK::Classes/UnitTest#-setUp:: or LINK::Classes/UnitTest#-tearDown:: must call the superclass method. LINK::#*runAll:: sets CODE::UnitTest.reportPasses_(false):: and runs every direct or nested subclass of TELETYPE::BNUnitTest::. LINK::Classes/UnitTest#*runAll:: cannot be used for this: it only runs when called on LINK::Classes/UnitTest:: itself.
 
 Suites that subclass LINK::Classes/UnitTest:: directly (for example CODE::PlayableNoteUnitTests:: and CODE::ArrayedCollectionUnitTests::) are not included.
 
@@ -44,6 +44,12 @@ When CODE::true:: (the default), CODE::number:: is treated as a zero-based index
 
 RETURNS::
 A LINK::Classes/String::.
+
+METHOD:: setUp
+Turns LINK::Classes/Setup#*testMode:: on before each test.
+
+METHOD:: tearDown
+Turns LINK::Classes/Setup#*testMode:: off after each test.
 
 EXAMPLES::
 

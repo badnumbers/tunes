@@ -12,7 +12,11 @@ Setup {
 			^prTestMidiOut;
 		});
 		if (prMidiOut.isMemberOf(MIDIOut) == false, {
-			MIDIClient.init;
+			if (MIDIClient.initialized, {
+				MIDIClient.list;
+			}, {
+				MIDIClient.init;
+			});
 			prMidiOut = MIDIOut.newByName(Config.midi.deviceName, Config.midi.portName).latency_(Server.default.latency);
 		});
 
@@ -24,6 +28,9 @@ Setup {
 		var numInputBusChannels = 2;
 		var numOutputBusChannels = 2;
 		var server = Server.default;
+		if (prTestMode, {
+			^this;
+		});
 		postln("STARTING SERVER");
 		if (Config.server.notNil, {
 			numInputBusChannels = Config.server.numInputBusChannels;

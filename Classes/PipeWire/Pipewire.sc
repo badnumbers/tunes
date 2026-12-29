@@ -51,30 +51,53 @@ PipeWire {
 	}
 
 	*connectMidiKeyboards {
-		var destination;
-		destination = Config.midi.deviceName;
+		var destinations;
+		if (Setup.testMode, {
+			^this;
+		});
+		this.prRefreshMidiEndpoints;
+		destinations = this.prMidiDestinations;
 		Config.midiKeyboards.do({
 			|keyboard|
-			this.prAconnect(keyboard, destination, false);
+			destinations.do({
+				|destination|
+				this.prAconnect(keyboard, destination, false);
+			});
 		});
 	}
 
 	*disconnectMidiKeyboards {
-		var destination;
-		destination = Config.midi.deviceName;
+		var destinations;
+		if (Setup.testMode, {
+			^this;
+		});
+		this.prRefreshMidiEndpoints;
+		destinations = this.prMidiDestinations;
 		Config.midiKeyboards.do({
 			|keyboard|
-			this.prAconnect(keyboard, destination, true);
+			destinations.do({
+				|destination|
+				this.prAconnect(keyboard, destination, true);
+			});
 		});
 	}
 
 	*prAconnect {
 		|keyboard, destination, disconnect|
-		var command, ignored, output;
+		var command, ignored, output, source, sourcePort, destinationPort;
+		source = MIDIIn.findPort(keyboard.name, keyboard.portName);
+		if (source.isNil, {
+			if (MIDIClient.sources.detect({ |endpoint| endpoint.device == keyboard.name }).notNil, {
+				warn(format("PipeWire could not find MIDI port '%' on '%'.", keyboard.portName, keyboard.name));
+			});
+			^this;
+		});
+		sourcePort = this.prAlsaPortIndex(source);
+		destinationPort = this.prAlsaPortIndex(destination);
 		if (disconnect, {
-			command = format("aconnect -d \"%:%\" \"%:0\" 2>&1", keyboard.name, keyboard.port, destination);
+			command = format("aconnect -d \"%:%\" \"%:%\" 2>&1", keyboard.name, sourcePort, destination.device, destinationPort);
 		}, {
-			command = format("aconnect \"%:%\" \"%:0\" 2>&1", keyboard.name, keyboard.port, destination);
+			command = format("aconnect \"%:%\" \"%:%\" 2>&1", keyboard.name, sourcePort, destination.device, destinationPort);
 		});
 		output = command.unixCmdGetStdOut;
 		// A missing keyboard, an existing subscription, and a disconnect of a subscription that is not there are all fine.
@@ -84,10 +107,50 @@ PipeWire {
 		if (disconnect and: { output.contains("No subscription is found") }, { ignored = true });
 		if (ignored.not, {
 			if (disconnect, {
-				warn(format("PipeWire could not disconnect % port % from %.\n%", keyboard.name, keyboard.port, destination, output));
+				warn(format("PipeWire could not disconnect % port '%' from % port '%'.\n%", keyboard.name, keyboard.portName, destination.device, destination.name, output));
 			}, {
-				warn(format("PipeWire could not connect % port % to %.\n%", keyboard.name, keyboard.port, destination, output));
+				warn(format("PipeWire could not connect % port '%' to % port '%'.\n%", keyboard.name, keyboard.portName, destination.device, destination.name, output));
 			});
+		});
+	}
+
+	*prAlsaPortIndex {
+		|endpoint|
+		^(endpoint.uid bitAnd: 16rFFFF);
+	}
+
+	*prMidiDestination {
+		var destination;
+		destination = MIDIOut.findPort(Config.midi.deviceName, Config.midi.portName);
+		if (destination.isNil, {
+			warn(format("PipeWire could not find MIDI port '%' on '%'.", Config.midi.portName, Config.midi.deviceName));
+		});
+		^destination;
+	}
+
+	*prMidiDestinations {
+		var destinations;
+		destinations = Array.new;
+		destinations = destinations.add(this.prMidiDestination);
+		destinations = destinations.add(this.prSuperColliderInput);
+		^destinations.reject(_.isNil);
+	}
+
+	*prSuperColliderInput {
+		var destination;
+		// SuperCollider's ALSA backend names the client "SuperCollider" and the first input "in0".
+		destination = MIDIOut.findPort("SuperCollider", "in0");
+		if (destination.isNil, {
+			warn("PipeWire could not find MIDI port 'in0' on 'SuperCollider'.");
+		});
+		^destination;
+	}
+
+	*prRefreshMidiEndpoints {
+		if (MIDIClient.initialized, {
+			MIDIClient.list;
+		}, {
+			MIDIClient.init(verbose: false);
 		});
 	}
 

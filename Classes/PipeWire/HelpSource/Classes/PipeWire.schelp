@@ -58,11 +58,15 @@ You may wish to use the Synths page in LINK::Classes/SequencerGui:: to help with
 ::
 
 METHOD:: connectMidiKeyboards
-Subscribes each keyboard in LINK::Classes/Config#*midiKeyboards:: to ALSA port CODE::0:: of the device name in LINK::Classes/Config#*midi::. The command is CODE::aconnect::, using the keyboard's client name and port index.
+When LINK::Classes/Setup#*testMode:: is CODE::true::, this returns without changing ALSA subscriptions.
+
+Otherwise, subscribes each keyboard in LINK::Classes/Config#*midiKeyboards:: to the MIDI interface named in LINK::Classes/Config#*midi::, and to SuperCollider's first MIDI input. The keyboard client name and port name, and the interface device name and port name, are looked up in LINK::Classes/MIDIClient::. SuperCollider's first input is the destination named CODE::"SuperCollider"::, CODE::"in0"::. The command is CODE::aconnect::, using those client names and the matching ALSA port indices.
 
 A keyboard that is not plugged in is skipped. A subscription that already exists is left in place. Any other failure posts a warning.
 
 METHOD:: disconnectMidiKeyboards
-Removes the subscriptions made by LINK::#*connectMidiKeyboards::. A keyboard that is not plugged in, or that was not subscribed, is skipped.
+When LINK::Classes/Setup#*testMode:: is CODE::true::, this returns without changing ALSA subscriptions.
 
-PRIVATE:: prAconnect, prLink, prUnlink
+Otherwise, removes the subscriptions made by LINK::#*connectMidiKeyboards::. A keyboard that is not plugged in, or that was not subscribed, is skipped.
+
+PRIVATE:: prAconnect, prAlsaPortIndex, prLink, prMidiDestination, prMidiDestinations, prRefreshMidiEndpoints, prSuperColliderInput, prUnlink

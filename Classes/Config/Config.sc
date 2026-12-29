@@ -157,13 +157,13 @@ Config {
 									warn(format("Item % in the 'MIDIKeyboards' section of the configuration file at % does not have a non-empty 'Name' property. This item will not be added to the configuration. See the help file for the Config class for guidance.", index + 1, Platform.userConfigDir +/+ configFileName));
 									addKeyboard = false;
 								});
-								if (item["Port"].isNil or: { item["Port"].isMemberOf(String).not } or: { Validator.stringIsInteger(item["Port"]).not } or: { item["Port"].asInteger < 0 }, {
-									warn(format("Item % in the 'MIDIKeyboards' section of the configuration file at % does not have a 'Port' property that is a whole number of 0 or more. This item will not be added to the configuration. See the help file for the Config class for guidance.", index + 1, Platform.userConfigDir +/+ configFileName));
+								if (item["PortName"].isNil or: { item["PortName"].isMemberOf(String).not } or: { item["PortName"].size == 0 }, {
+									warn(format("Item % in the 'MIDIKeyboards' section of the configuration file at % does not have a non-empty 'PortName' property. This item will not be added to the configuration. See the help file for the Config class for guidance.", index + 1, Platform.userConfigDir +/+ configFileName));
 									addKeyboard = false;
 								});
 							});
 							if (addKeyboard, {
-								prMidiKeyboards = prMidiKeyboards.add(MIDIKeyboardConfig(item["Name"], item["Port"].asInteger));
+								prMidiKeyboards = prMidiKeyboards.add(MIDIKeyboardConfig(item["Name"], item["PortName"]));
 							});
 						});
 					});

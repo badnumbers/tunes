@@ -9,7 +9,7 @@ A set of utility methods for setting SuperCollider up.
 CLASSMETHODS::
 
 METHOD:: midi
-When CODE::testMode:: is CODE::false::, the first call runs LINK::Classes/MIDIClient#*init:: and returns a LINK::Classes/MIDIOut:: for the device name and port name from LINK::Classes/Config#*midi::. The MIDI output latency matches CODE::Server.default.latency::. Later calls return that same LINK::Classes/MIDIOut::.
+When CODE::testMode:: is CODE::false::, the first call starts LINK::Classes/MIDIClient:: if it is not already running, otherwise refreshes the MIDI port list, and returns a LINK::Classes/MIDIOut:: for the device name and port name from LINK::Classes/Config#*midi::. The MIDI output latency matches CODE::Server.default.latency::. Later calls return that same LINK::Classes/MIDIOut::.
 
 When CODE::testMode:: is CODE::true::, this returns one LINK::Classes/SetupTestMidiOut:: and does not call LINK::Classes/MIDIClient#*init::. Messages such as CODE::noteOn::, CODE::noteOff::, and CODE::control:: are ignored. Every call returns that same LINK::Classes/SetupTestMidiOut::.
 
@@ -21,7 +21,9 @@ RETURNS::
 A LINK::Classes/MIDIOut::, or a LINK::Classes/SetupTestMidiOut:: when CODE::testMode:: is CODE::true::.
 
 METHOD:: server
-Sets the input and output channel counts on CODE::Server.default:: from LINK::Classes/Config#*server::, then boots the server if it is not already running. Once the server is running, soundcard buses are reserved so the next private bus is past the hardware outputs and inputs. A reservation made before boot is discarded, because booting builds a new allocator. An effects chain then cannot be given a hardware input as its output bus.
+When CODE::testMode:: is CODE::true::, this returns without changing channel counts, booting the server, or reserving buses.
+
+When CODE::testMode:: is CODE::false::, sets the input and output channel counts on CODE::Server.default:: from LINK::Classes/Config#*server::, then boots the server if it is not already running. Once the server is running, soundcard buses are reserved so the next private bus is past the hardware outputs and inputs. A reservation made before boot is discarded, because booting builds a new allocator. An effects chain then cannot be given a hardware input as its output bus.
 
 NOTE::
 If the STRONG::Configuration File:: is missing or does not contain a valid STRONG::Server:: section, then the CODE::Server:: will be booted with the default of 2 input and output bus channels.
@@ -31,7 +33,7 @@ ARGUMENT:: condition
 An instance of CODE::Condition:: used to synchronise the server boot with other activity. If CODE::nil:: is provided then no synchronisation will occur.
 
 METHOD:: testMode
-When CODE::true::, LINK::#*midi:: returns a stand-in port instead of opening a MIDI device. The default is CODE::false::. CODE::testMode_:: replaces it.
+When CODE::true::, LINK::#*midi:: returns a stand-in port instead of opening a MIDI device, LINK::#*server:: does not boot the server, and LINK::Classes/PipeWire#*connectMidiKeyboards:: and LINK::Classes/PipeWire#*disconnectMidiKeyboards:: do not change ALSA subscriptions. The default is CODE::false::. CODE::testMode_:: replaces it.
 
 ARGUMENT:: value
 The new value when setting. A LINK::Classes/Boolean::.

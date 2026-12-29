@@ -9,13 +9,10 @@ LINK::Classes/Sequencer:: is intended to cut down the amount of boilerplate code
 CLASSMETHODS::
 
 METHOD::new
-Returns the LINK::Classes/Sequencer:: bound to CODE::document::. The same document returns the same instance. CODE::nil:: returns a new sequencer that is not bound to a document.
+Returns the LINK::Classes/Sequencer:: bound to CODE::document::. The same document returns the same instance. CODE::nil:: returns a new sequencer that is not bound to a document. Creating a sequencer starts MIDI with LINK::Classes/Setup#*midi::, connects the configured keyboards with LINK::Classes/PipeWire#*connectMidiKeyboards::, and boots the server with LINK::Classes/Setup#*server::. Those calls do nothing to hardware while LINK::Classes/Setup#*testMode:: is CODE::true::.
 
 ARGUMENT::document
 The LINK::Classes/Document:: this sequencer belongs to. CODE::nil:: leaves the sequencer unregistered.
-
-ARGUMENT::devMode
-When CODE::true::, a newly created sequencer stores dev mode for LINK::#-showGui::. A sequencer that already exists for CODE::document:: is returned as it is, and this value is ignored.
 
 RETURNS::
 A LINK::Classes/Sequencer::.

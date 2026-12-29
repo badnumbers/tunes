@@ -1,7 +1,7 @@
 VisualiseUnitTests : BNUnitTest {
 	test_hidden_ignoresNoteOnAndClearsOnHide {
 		var view;
-		view = Visualise(true);
+		view = Visualise();
 		this.assertEquals(view.prHold(60), 0, "a new page is dark");
 		view.noteOn(60);
 		this.assertEquals(view.prHold(60), 0, "a hidden page ignores note-on");

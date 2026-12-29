@@ -40,9 +40,6 @@ A LINK::Classes/GuiPalette:: used for colours.
 ARGUMENT:: sequencer
 The LINK::Classes/Sequencer:: whose shared playback clock this roll uses for playback and recording.
 
-ARGUMENT:: devMode
-When true, skips MIDI and server setup.
-
 ARGUMENT:: keyRouter
 The LINK::Classes/SequencerKeyRouter:: used for Record-view keyboard shortcuts.
 

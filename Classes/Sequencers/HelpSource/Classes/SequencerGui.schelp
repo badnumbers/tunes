@@ -14,9 +14,6 @@ Creates an instance of LINK::Classes/SequencerGui::.
 ARGUMENT:: sequencer
 The LINK::Classes/Sequencer:: that this LINK::Classes/SequencerGui:: provides a visual representation of.
 
-ARGUMENT:: devMode
-When CODE::true::, the embedded LINK::Classes/PianoRoll:: skips MIDI and server setup, and LINK::Classes/Visualise:: does not install MIDIdefs. No LINK::Classes/NotifyingMidiOut:: is installed in that case.
-
 INSTANCEMETHODS::
 
 METHOD:: close

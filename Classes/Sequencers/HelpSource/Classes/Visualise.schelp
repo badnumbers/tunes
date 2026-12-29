@@ -12,15 +12,12 @@ A note lights only while the page is showing, and only when its note-on arrives 
 
 LINK::#-showing_:: with CODE::false:: clears every lit note and does no further drawing. Note-ons that arrive while the page is hidden do not light keys. Points for the selected drawing are built when the page is shown, when that drawing is chosen while the page is showing, and again on resize while it is still showing. The other two drawings are not measured. The draw function paints that cache.
 
-In dev mode the MIDIdefs are not installed. LINK::#-freeMidi:: frees them. LINK::Classes/SequencerGui:: calls that when the window closes.
+LINK::#-freeMidi:: frees the MIDIdefs. LINK::Classes/SequencerGui:: calls that when the window closes.
 
 CLASSMETHODS::
 
 METHOD:: new
-Creates the page with the grid selected. The MIDIdefs are installed unless CODE::devMode:: is CODE::true::.
-
-ARGUMENT:: devMode
-When CODE::true::, no LINK::Classes/MIDIdef:: is installed. The default is CODE::false::.
+Creates the page with the grid selected. The MIDIdefs are installed.
 
 RETURNS::
 A new TELETYPE::Visualise::.

@@ -28,9 +28,9 @@ HardwareSynthesizers:
       - 7
 MIDIKeyboards:
   - Name: "Keystation 61 MK3"
-    Port: 0
+    PortName: "Keystation 61 MK3(USB MIDI)"
   - Name: "KeyStep Pro"
-    Port: 0
+    PortName: "KeyStep Pro MIDI 1"
 MIDI:
   DeviceName: "Scarlett 18i8 USB"
   PortName: "Scarlett 18i8 USB MIDI 1"
@@ -79,7 +79,7 @@ If the STRONG::Configuration File:: does not contain the STRONG::MIDI:: section 
 METHOD:: midiKeyboards
 If the configuration has not been loaded yet, calls LINK::#*load::. Then returns an LINK::Classes/Array:: of LINK::Classes/MIDIKeyboardConfig:: read from the STRONG::MIDIKeyboards:: section of the STRONG::Configuration File::.
 
-Each entry's CODE::Name:: is the ALSA sequencer client name, and CODE::Port:: is that client's port index. Port CODE::0:: is the first port. These values are passed to CODE::aconnect:: by LINK::Classes/PipeWire#*connectMidiKeyboards::. The receiver is the device name from LINK::#*midi::, on its ALSA port CODE::0::.
+Each entry's CODE::Name:: is the ALSA sequencer client name, and CODE::PortName:: is that client's port name. These values are used by LINK::Classes/PipeWire#*connectMidiKeyboards::. Each keyboard is subscribed to the device name and port name from LINK::#*midi::, and to SuperCollider's first MIDI input.
 
 NOTE::
 If the STRONG::Configuration File:: does not contain the STRONG::MIDIKeyboards:: section, a warning is posted and an empty LINK::Classes/Array:: is returned.
