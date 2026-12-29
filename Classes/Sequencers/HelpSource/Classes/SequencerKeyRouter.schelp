@@ -1,10 +1,10 @@
 TITLE:: SequencerKeyRouter
 SUMMARY:: Context-aware keyboard router for the sequencer GUI.
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/SequencerGui, Classes/PianoRoll, Classes/ViewKeyModifier, Classes/ViewQtKey, Classes/ViewKeycode, Classes/ViewUnicode
+RELATED:: Classes/DrumProgrammer, Classes/DrumProgrammerContainer, Classes/SequencerGui, Classes/PianoRoll, Classes/PianoRollContainer, Classes/ViewKeyModifier, Classes/ViewQtKey, Classes/ViewKeycode, Classes/ViewUnicode
 
 DESCRIPTION::
-TELETYPE::SequencerKeyRouter:: matches key chords against a configurable binding table and invokes subscriber functions registered per UI context (for example CODE::\record::, CODE::\arrange::, CODE::\settings::). LINK::Classes/SequencerGui:: owns one instance, updates CODE::activeContext_:: when the user switches tabs, and passes the router to child views such as LINK::Classes/PianoRoll::.
+TELETYPE::SequencerKeyRouter:: matches key chords against a configurable binding table and invokes subscriber functions registered per UI context (for example CODE::\record::, CODE::\arrange::, CODE::\settings::). LINK::Classes/SequencerGui:: owns one instance, updates CODE::activeContext_:: when the user switches pages, and passes the router to child views such as LINK::Classes/PianoRoll:: and LINK::Classes/DrumProgrammer::. LINK::Classes/PianoRollContainer:: registers record-context actions and sends them to the selected roll. LINK::Classes/DrumProgrammerContainer:: registers drums-context undo and redo and sends them to the selected grid.
 
 Focused views install a thin CODE::keyDownAction:: / CODE::keyUpAction:: delegate that calls CODE::#-keyDownReturnValue:: and CODE::#-keyUpReturnValue:: so propagation (for example preventing LINK::Classes/ScrollView:: arrow scrolling when a chord is consumed) is applied on the view that has keyboard focus.
 

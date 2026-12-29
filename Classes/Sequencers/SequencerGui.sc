@@ -16,6 +16,7 @@ SequencerGui {
 	var prTempoKnob;
 	var prVisualise;
 	var prWindow;
+	var prDrumPage;
 
 	close {
 		if (prWindow.notNil, {
@@ -31,7 +32,7 @@ SequencerGui {
 
 	init {
 		|sequencer,devMode|
-		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumProgrammer, visualiseButton, notifier;
+		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumPage, visualiseButton, notifier;
 		var tempoKnob, subTempoKnob, metronomeKnob, tunerKnob, writeButton;
 		var totalMidiNoteCount = 0;
 		var renderButtonFunc;
@@ -59,7 +60,7 @@ SequencerGui {
 		prArranger.openAction_({
 			|id, placed, midiChannel|
 			if (placed.isKindOf(DrumPattern), {
-				if (drumProgrammer.loadPattern(placed, midiChannel, prSequencer.synthesizerClassFor(id).drumMappings, id), {
+				if (prDrumPage.openPattern(id.asString, placed, midiChannel, prSequencer.synthesizerClassFor(id).drumMappings), {
 					this.prShowPage(4, \drums);
 				});
 			}, {
@@ -91,6 +92,8 @@ SequencerGui {
 		prWindow = Window("Sequencer").background_(prPalette.colour1).front;
 		prRecordPage = PianoRollContainer(palette: prPalette, sequencer: prSequencer, devMode: devMode, keyRouter: prKeyRouter, sequencerDocument: prDocument, midiOut: notifier);
 		recordPage = prRecordPage;
+		prDrumPage = DrumProgrammerContainer(prSequencer, prDocument, prKeyRouter);
+		drumPage = prDrumPage;
 		prWindow.layout = VLayout(
 			prMainHeader = BorderView().background_(prPalette.colour2).minHeight_(100).maxHeight_(100).borderWidth_(0).layout_(HLayout(
 				StaticText().string_("Sequencer").stringColor_(prPalette.colour5).font_(Font(size:32)),
@@ -168,7 +171,7 @@ SequencerGui {
 					).margins_(25).spacing_(25)
 				),
 				prSynthDesk = SynthDesk(),
-				drumProgrammer = DrumProgrammer(prSequencer, prDocument, prKeyRouter),
+				drumPage,
 				prVisualise
 		)).margins_(20).spacing_(20);
 
@@ -245,7 +248,7 @@ SequencerGui {
 		prWindow.onClose_({
 			prSequencer.prGuiClosed(this);
 			recordPage.stopAll;
-			drumProgrammer.stop;
+			drumPage.stopAll;
 			prSequencer.stop;
 			prSequencer.removeDependant(this);
 			[\noteOn,\noteOff].do({

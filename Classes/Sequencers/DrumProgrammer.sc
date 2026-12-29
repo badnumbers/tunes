@@ -31,6 +31,7 @@ DrumProgrammer : SCViewHolder {
 	var prRowsHost;
 	var prScroll;
 	var prStrip;
+	var prClosed = false;
 
 	init {
 		|sequencer, sequencerDocument, keyRouter|
@@ -50,7 +51,9 @@ DrumProgrammer : SCViewHolder {
 		prRealTimePlayer.onPlayheadMove_({
 			|beat|
 			AppClock.sched(0.0, {
-				this.prHighlightColumn(beat);
+				if (prClosed.not, {
+					this.prHighlightColumn(beat);
+				});
 				nil
 			});
 		});
@@ -209,6 +212,7 @@ DrumProgrammer : SCViewHolder {
 
 	prClearColumnHighlight {
 		var columnIndex;
+		if (prClosed, { ^this });
 		columnIndex = prHighlightedColumn;
 		if (columnIndex.isNil, { ^this });
 		prHighlightedColumn = nil;
@@ -266,6 +270,7 @@ DrumProgrammer : SCViewHolder {
 	prHighlightColumn {
 		|beat|
 		var columnIndex;
+		if (prClosed, { ^this });
 		if (prIsPlaying.not, {
 			this.prClearColumnHighlight;
 			^this;
@@ -624,7 +629,9 @@ DrumProgrammer : SCViewHolder {
 
 	prStop {
 		if (prIsPlaying.not, { ^this });
-		prRealTimePlayer.stop;
+		if (prRealTimePlayer.notNil, {
+			prRealTimePlayer.stop;
+		});
 		prIsPlaying = false;
 		this.prClearColumnHighlight;
 	}
@@ -774,6 +781,7 @@ DrumProgrammer : SCViewHolder {
 	}
 
 	prRefreshFromTree {
+		if (prClosed, { ^this });
 		this.prRebindSquares;
 		this.prSyncVisibleNotes;
 		this.prSyncSequence;
@@ -870,5 +878,18 @@ DrumProgrammer : SCViewHolder {
 
 	undo {
 		prUndoHistory.undo;
+	}
+
+	destroy {
+		if (prClosed, { ^this });
+		this.prStop;
+		prClosed = true;
+		this.releaseDependants;
+		prNotes = Array.new;
+		prUndoHistory = UndoHistory.new;
+		prChoiceTree = nil;
+		prRowSteps = Array.new;
+		prRowViews = Array.new;
+		prRowNoteNumbers = Array.new;
 	}
 }

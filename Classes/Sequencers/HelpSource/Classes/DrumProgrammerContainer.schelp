@@ -1,0 +1,49 @@
+TITLE:: DrumProgrammerContainer
+SUMMARY:: Tabbed container that directs drum-grid keystrokes to one programmer.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/DrumPattern, Classes/DrumProgrammer, Classes/Sequencer, Classes/SequencerDocument, Classes/SequencerGui, Classes/SequencerKeyRouter, Classes/Tabset
+
+DESCRIPTION::
+TELETYPE::DrumProgrammerContainer:: is a LINK::Classes/SCViewHolder:: whose view is a LINK::Classes/Tabset:: of LINK::Classes/DrumProgrammer::s. The first grid is created by calling the tabset's LINK::Classes/Tabset#-addViewFunc::, and the CODE::+:: tab uses that same function. Every grid created that way is named CODE::drums:: plus an incrementing count, starting at CODE::drums1::. LINK::#-openPattern:: adds a tab under a caller-supplied name, loads a LINK::Classes/DrumPattern:: into a fresh grid, and selects that tab. Clicking CODE::x:: on a tab calls LINK::Classes/DrumProgrammer#-destroy:: on that grid, drops the container's reference to it, and removes the tab. Destroy stops playback so the grid releases its hold on the shared clock. The last tab can be closed; CODE::+:: then opens a new grid. The container registers the drums-context actions CODE::\undo::, CODE::\redo::, and CODE::\redoY:: on the shared LINK::Classes/SequencerKeyRouter::, and those actions call the selected grid. After each new grid is created, those handlers are registered again so the new grid cannot steal them. Switching tabs leaves playback on a hidden grid running. LINK::#-stopAll:: stops playback on every grid.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a TELETYPE::DrumProgrammerContainer:: with one drum grid already selected. That grid is produced by the tabset's LINK::Classes/Tabset#-addViewFunc::, so its name is CODE::drums1::.
+
+ARGUMENT:: sequencer
+The LINK::Classes/Sequencer:: passed to every LINK::Classes/DrumProgrammer::.
+
+ARGUMENT:: sequencerDocument
+The optional LINK::Classes/SequencerDocument:: passed to every LINK::Classes/DrumProgrammer::. CODE::nil:: is allowed.
+
+ARGUMENT:: keyRouter
+The LINK::Classes/SequencerKeyRouter:: whose drums-context actions this container registers, and which is passed to every LINK::Classes/DrumProgrammer::.
+
+RETURNS::
+A new TELETYPE::DrumProgrammerContainer:: instance.
+
+INSTANCEMETHODS::
+
+METHOD:: openPattern
+Adds a tab named CODE::name::, loads CODE::pattern:: into a fresh grid, and selects that tab. CODE::midiChannel:: and CODE::drumMappings:: are passed to that grid.
+
+ARGUMENT:: name
+A LINK::Classes/String:: used as the tab title. As a symbol, it is also the sequence id passed to LINK::Classes/DrumProgrammer#-loadPattern::, so it has to be the sequence's name in the document.
+
+ARGUMENT:: pattern
+A LINK::Classes/DrumPattern::.
+
+ARGUMENT:: midiChannel
+A LINK::Classes/SimpleNumber::, or CODE::nil::. Passed to LINK::Classes/DrumProgrammer#-loadPattern::.
+
+ARGUMENT:: drumMappings
+A LINK::Classes/Dictionary:: of MIDI note numbers to sound names. Passed to LINK::Classes/DrumProgrammer#-loadPattern::.
+
+RETURNS::
+CODE::true:: when the tab was added.
+
+METHOD:: stopAll
+Stops playback on every LINK::Classes/DrumProgrammer:: in the tabset.
+
+PRIVATE:: init, prAddProgrammer, prCloseProgrammer, prMakeProgrammer, prRedo, prRegisterKeyHandlers, prSelectProgrammer, prUndo
