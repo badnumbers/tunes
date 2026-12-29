@@ -50,8 +50,8 @@ LeftCommandUnitTests : BNUnitTest {
 		cmd = LeftCommand.new;
 		note = this.prMockNote(1.2, 2.2);
 		cmd.execute((selectedNotes: [note], beats: 0.25));
-		this.assertEquals(note.startTime, 0.95);
-		this.assertEquals(note.stopTime, 1.95);
+		this.assertFloatEquals(note.startTime, 0.95);
+		this.assertFloatEquals(note.stopTime, 1.95);
 	}
 
 	test_execute_movesLeftByBeats {

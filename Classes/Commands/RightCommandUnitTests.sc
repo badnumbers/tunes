@@ -47,8 +47,8 @@ RightCommandUnitTests : BNUnitTest {
 		cmd = RightCommand.new;
 		note = this.prMockNote(1.2, 2.2);
 		cmd.execute((selectedNotes: [note], beats: 0.25));
-		this.assertEquals(note.startTime, 1.45);
-		this.assertEquals(note.stopTime, 2.45);
+		this.assertFloatEquals(note.startTime, 1.45);
+		this.assertFloatEquals(note.stopTime, 2.45);
 	}
 
 	test_execute_movesRightByBeats {
