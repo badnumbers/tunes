@@ -134,11 +134,12 @@ CommandPrompt : SCViewHolder {
 		^words.join(" ");
 	}
 
-	prAutoCommitSoleRemainingParameter {
+	prAutoCommitNextParameter {
 		var unassigned;
 		if (prActiveCommand.isNil, { ^this });
+		if (prActiveParameter.notNil, { ^this });
 		unassigned = this.prUnassignedOfferedParameters;
-		if (unassigned.size == 1, {
+		if (unassigned.size > 0, {
 			this.prCommitParameter(unassigned[0]);
 		});
 	}
@@ -178,7 +179,7 @@ CommandPrompt : SCViewHolder {
 						});
 					});
 				});
-				this.prAutoCommitSoleRemainingParameter;
+				this.prAutoCommitNextParameter;
 				prTextField.string_("");
 				this.prClearSuggestions;
 				this.prUpdateStatusIndicator;
@@ -221,7 +222,7 @@ CommandPrompt : SCViewHolder {
 				prActiveParameter = nil;
 				prTextField.string_("");
 				this.prClearSuggestions;
-				this.prAutoCommitSoleRemainingParameter;
+				this.prAutoCommitNextParameter;
 				this.prUpdateStatusIndicator;
 				this.prUpdateSuggestions;
 				prTextField.focus;
@@ -376,13 +377,20 @@ CommandPrompt : SCViewHolder {
 		});
 	}
 
-	prRemoveLastCommittedToken {
+	prPopLastCommittedToken {
 		var lastToken;
-		if (prCommittedTokens.size == 0, { ^this });
+		if (prCommittedTokens.size == 0, { ^nil });
 		lastToken = prCommittedTokens.last;
 		lastToken[\view].remove;
 		prCommittedTokens = prCommittedTokens.copy;
 		prCommittedTokens.pop;
+		^lastToken;
+	}
+
+	prRemoveLastCommittedToken {
+		var lastToken, previousToken;
+		if (prCommittedTokens.size == 0, { ^this });
+		lastToken = this.prPopLastCommittedToken;
 
 		if (lastToken[\type] == \argument, {
 			prCommittedArgs.removeAt(lastToken[\parameter].name.asSymbol);
@@ -391,6 +399,18 @@ CommandPrompt : SCViewHolder {
 
 		if (lastToken[\type] == \parameter, {
 			prActiveParameter = nil;
+			if ((prCommittedTokens.size > 0) && { prCommittedTokens.last[\type] == \argument }, {
+				previousToken = this.prPopLastCommittedToken;
+				prCommittedArgs.removeAt(previousToken[\parameter].name.asSymbol);
+				this.prAutoCommitNextParameter;
+			}, {
+				if ((prCommittedTokens.size > 0) && { prCommittedTokens.last[\type] == \command }, {
+					this.prPopLastCommittedToken;
+					prActiveCommand = nil;
+					prActiveParameter = nil;
+					prCommittedArgs = Dictionary.new;
+				});
+			});
 		});
 
 		if (lastToken[\type] == \command, {

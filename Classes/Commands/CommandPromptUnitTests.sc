@@ -44,6 +44,62 @@ CommandPromptUnitTests : BNUnitTest {
 		^prompt;
 	}
 
+	prTwoParameterPrompt {
+		|received, ambientParameters|
+		var cmd, prompt;
+		cmd = Command("go", [
+			Parameter("selectedNotes", Array),
+			Parameter("direction", String, constraint: ["left", "right"]),
+			Parameter("resolution", Integer, constraint: { |v| v.inclusivelyBetween(1, 16) })
+		], { |args| received.add(args) });
+		prompt = CommandPrompt(nil, nil, [cmd], nil, ambientParameters);
+		^prompt;
+	}
+
+	test_backspace_fromFirstQuestion_returnsToCommandEntry {
+		var prompt, received;
+		received = [];
+		prompt = this.prTwoParameterPrompt(received, (selectedNotes: { [] }));
+		prompt.string_("go");
+		prompt.prCommitHighlightedToken;
+		prompt.prRemoveLastCommittedToken;
+		prompt.string_("left");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("4");
+		prompt.prCommitHighlightedToken;
+		prompt.prExecuteCommand;
+		this.assertEquals(received.size, 0, "Backspace from the first question should leave command entry, so left is not a direction");
+		prompt.string_("go");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("left");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("4");
+		prompt.prCommitHighlightedToken;
+		prompt.prExecuteCommand;
+		this.assertEquals(received.size, 1, "after returning to command entry, the command can be completed again");
+		this.assertEquals(received[0][\direction], "left");
+		this.assertEquals(received[0][\resolution], 4);
+	}
+
+	test_backspace_fromSecondQuestion_restoresFirstQuestion {
+		var prompt, received;
+		received = [];
+		prompt = this.prTwoParameterPrompt(received, (selectedNotes: { [] }));
+		prompt.string_("go");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("left");
+		prompt.prCommitHighlightedToken;
+		prompt.prRemoveLastCommittedToken;
+		prompt.string_("right");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("4");
+		prompt.prCommitHighlightedToken;
+		prompt.prExecuteCommand;
+		this.assertEquals(received.size, 1, "Backspace from the second question should re-ask the first");
+		this.assertEquals(received[0][\direction], "right");
+		this.assertEquals(received[0][\resolution], 4);
+	}
+
 	test_closedCollection_doesNotCompleteAPrefix {
 		var prompt, received;
 		received = [];
@@ -60,6 +116,52 @@ CommandPromptUnitTests : BNUnitTest {
 		prompt.prExecuteCommand;
 		this.assertEquals(received.size, 1, "a full closed-collection value should be committed");
 		this.assertEquals(received[0][\direction], \left);
+	}
+
+	test_sequentialParameters_asksInDeclarationOrder {
+		var prompt, received;
+		received = [];
+		prompt = this.prTwoParameterPrompt(received, (selectedNotes: { [] }));
+		prompt.string_("go");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("left");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("4");
+		prompt.prCommitHighlightedToken;
+		prompt.prExecuteCommand;
+		this.assertEquals(received.size, 1, "parameter names should be written without the user typing them");
+		this.assertEquals(received[0][\direction], "left");
+		this.assertEquals(received[0][\resolution], 4);
+	}
+
+	test_sequentialParameters_skipsAmbientParameters {
+		var prompt, received;
+		received = [];
+		prompt = this.prTwoParameterPrompt(received, (selectedNotes: { [] }));
+		prompt.string_("go");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("right");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("8");
+		prompt.prCommitHighlightedToken;
+		prompt.prExecuteCommand;
+		this.assertEquals(received.size, 1, "an ambient parameter should not be asked");
+		this.assertEquals(received[0][\selectedNotes], []);
+		this.assertEquals(received[0][\direction], "right");
+		this.assertEquals(received[0][\resolution], 8);
+	}
+
+	test_set_asksKeyBeforeValues {
+		var note, prompt;
+		note = this.prRollNote;
+		prompt = this.prSetPrompt([note]);
+		prompt.string_("amp");
+		prompt.prCommitHighlightedToken;
+		prompt.string_("0.5");
+		prompt.prCommitHighlightedToken;
+		prompt.prExecuteCommand;
+		this.assertEquals(prompt.string, "");
+		this.assertEquals(note.event[\amp], 0.5);
 	}
 
 	test_set_completesLegatoAndAcceptsItsConstraint {
