@@ -1,4 +1,20 @@
 ParameterUnitTests : BNUnitTest {
+	test_new_rejectsSuggestionOfWrongClass {
+		this.assertException({
+			Parameter("resolution", Integer, constraint: SuggestedValues([\left]));
+		}, Error);
+	}
+
+	test_stringCollectionConstraint_matchesByValue {
+		var param;
+		param = Parameter("direction", String, constraint: ["left", "right"]);
+		this.assertEquals(param.isValid("left"), true);
+		this.assertEquals(param.isValid("right"), true);
+		this.assertEquals(param.isValid("up"), false);
+		this.assertEquals(param.validate("left"), true);
+		this.assertEquals(param.suggestionValues, ["left", "right"]);
+	}
+
 	test_suggestedValues_acceptsListedAndCustomOfTheParameterType {
 		var param;
 		param = Parameter("direction", Symbol, constraint: SuggestedValues([\both, \left, \right]));
@@ -7,21 +23,6 @@ ParameterUnitTests : BNUnitTest {
 		this.assertEquals(param.isValid("other"), true);
 		this.assertEquals(param.parse("left"), \left);
 		this.assertEquals(param.parse("other"), \other);
-	}
-
-	test_suggestedValues_rejectsUnparseableText {
-		var param;
-		param = Parameter("resolution", Integer, constraint: SuggestedValues([1, 2, 4]));
-		this.assertEquals(param.isValid("4"), true);
-		this.assertEquals(param.isValid("9"), true);
-		this.assertEquals(param.isValid("1.5"), false);
-		this.assertEquals(param.isValid("abc"), false);
-	}
-
-	test_new_rejectsSuggestionOfWrongClass {
-		this.assertException({
-			Parameter("resolution", Integer, constraint: SuggestedValues([\left]));
-		}, Error);
 	}
 
 	test_suggestedValues_arrayChecksEachToken {
@@ -34,14 +35,13 @@ ParameterUnitTests : BNUnitTest {
 		this.assertEquals(param.isValid(""), false);
 	}
 
-	test_stringCollectionConstraint_matchesByValue {
+	test_suggestedValues_rejectsUnparseableText {
 		var param;
-		param = Parameter("direction", String, constraint: ["left", "right"]);
-		this.assertEquals(param.isValid("left"), true);
-		this.assertEquals(param.isValid("right"), true);
-		this.assertEquals(param.isValid("up"), false);
-		this.assertEquals(param.validate("left"), true);
-		this.assertEquals(param.suggestionValues, ["left", "right"]);
+		param = Parameter("resolution", Integer, constraint: SuggestedValues([1, 2, 4]));
+		this.assertEquals(param.isValid("4"), true);
+		this.assertEquals(param.isValid("9"), true);
+		this.assertEquals(param.isValid("1.5"), false);
+		this.assertEquals(param.isValid("abc"), false);
 	}
 
 	test_suggestionValues_forEachConstraintKind {

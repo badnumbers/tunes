@@ -1,4 +1,7 @@
 DrumProgrammer : SCViewHolder {
+	var prCanvas;
+	var prChoiceTree;
+	var prClosed = false;
 	var prDrumMappings;
 	var prGrid;
 	var prHighlightedColumn;
@@ -17,21 +20,31 @@ DrumProgrammer : SCViewHolder {
 	var prRowNoteNumbers;
 	var prRowSteps;
 	var prRowViews;
+	var prRowsHost;
+	var prScroll;
 	var prSelectedRow;
 	var prSequencer;
 	var prSequencerDocument;
 	var prSquareSize = 48;
 	var prStepBeats = 0.25;
 	var prStepCount;
+	var prStrip;
 	var prSyncTo = 4;
 	var prUndoHistory;
 	var prVelocity = 100;
-	var prCanvas;
-	var prChoiceTree;
-	var prRowsHost;
-	var prScroll;
-	var prStrip;
-	var prClosed = false;
+
+	destroy {
+		if (prClosed, { ^this });
+		this.prStop;
+		prClosed = true;
+		this.releaseDependants;
+		prNotes = Array.new;
+		prUndoHistory = UndoHistory.new;
+		prChoiceTree = nil;
+		prRowSteps = Array.new;
+		prRowViews = Array.new;
+		prRowNoteNumbers = Array.new;
+	}
 
 	init {
 		|sequencer, sequencerDocument, keyRouter|
@@ -161,6 +174,33 @@ DrumProgrammer : SCViewHolder {
 		this.prUpdateLoopEnd;
 	}
 
+	loadPattern {
+		|pattern, midiChannel, drumMappings, id|
+		Validator.validateMethodParameterType(pattern, DrumPattern, "pattern", "DrumProgrammer", "loadPattern");
+		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "DrumProgrammer", "loadPattern", allowNil: true);
+		Validator.validateMethodParameterType(drumMappings, Dictionary, "drumMappings", "DrumProgrammer", "loadPattern");
+		Validator.validateMethodParameterType(id, Symbol, "id", "DrumProgrammer", "loadPattern", allowNil: true);
+		this.prStop;
+		this.prClearColumnHighlight;
+		if (midiChannel.notNil, {
+			prRealTimePlayer.midiChannel_(midiChannel);
+		});
+		prUndoHistory = UndoHistory.new;
+		this.prResetTree;
+		if (pattern.structure.notNil, {
+			this.prInstallStructure(pattern.structure, 0, prChoiceTree.root, id);
+		}, {
+			pattern.notes.do({
+				|note|
+				this.prPlaceLoadedNote(note, 0, prChoiceTree.root);
+			});
+		});
+		prStepCount = (pattern.duration / prStepBeats).round.asInteger;
+		this.prReplaceRows(drumMappings);
+		this.prUpdateLoopEnd;
+		^true;
+	}
+
 	*new {
 		|sequencer, sequencerDocument, keyRouter|
 		Validator.validateMethodParameterType(sequencer, Sequencer, "sequencer", "DrumProgrammer", "new", allowNil: true);
@@ -187,10 +227,6 @@ DrumProgrammer : SCViewHolder {
 		this.prSyncSequence;
 	}
 
-	prAddStep {
-		4.do({ this.prAddOneStep });
-	}
-
 	prAddOneStep {
 		var index;
 		index = prStepCount;
@@ -208,6 +244,10 @@ DrumProgrammer : SCViewHolder {
 		prStepCount = prStepCount + 1;
 		this.prUpdateLoopEnd;
 		this.prRefreshRemoveButtons;
+	}
+
+	prAddStep {
+		4.do({ this.prAddOneStep });
 	}
 
 	prClearColumnHighlight {
@@ -305,6 +345,24 @@ DrumProgrammer : SCViewHolder {
 		^Dictionary.new;
 	}
 
+	prInstallChoice {
+		|node, origin, parent, id|
+		var choice;
+		choice = PianoRollChoice(origin, origin + node[\duration]);
+		if (id.notNil, {
+			choice.source_((id: id, index: node[\sourceIndex], count: node[\sourceCount]));
+		});
+		node[\options].do({
+			|optionNode|
+			var option;
+			option = PianoRollOption();
+			choice.addOption(option);
+			this.prInstallStructure(optionNode, origin, option, id);
+		});
+		choice.showingIndex_(0);
+		parent.addChoice(choice);
+	}
+
 	prInstallKeyDown {
 		|view|
 		view.keyDownAction_({ |view, char, modifiers, unicode, keycode, key|
@@ -322,10 +380,48 @@ DrumProgrammer : SCViewHolder {
 		prRowNoteNumbers = prRowNoteNumbers.add(noteNumber);
 	}
 
+	prInstallStructure {
+		|node, origin, option, id|
+		if (node[\kind] == \choice, {
+			this.prInstallChoice(node, origin, option, id);
+			^this;
+		});
+		node[\notes].do({
+			|spec|
+			this.prPlaceLoadedNote(spec, origin, option);
+		});
+		node[\children].do({
+			|child|
+			this.prInstallChoice(child[\choice], origin + child[\at], option, id);
+		});
+	}
+
 	prKeyDownReturn {
 		|char, modifiers, unicode, keycode, key|
 		if (prKeyRouter.isNil, { ^nil });
 		^(prKeyRouter.keyDownReturnValue(char, modifiers, unicode, keycode, key));
+	}
+
+	prLayoutCanvas {
+		var gap, height, origin, rowCount, rowsHeight, stripHeight, width;
+		if (prStrip.isNil or: { prCanvas.isNil or: { prRowsHost.isNil } }, { ^this });
+		gap = 8;
+		stripHeight = prStrip.view.bounds.height;
+		origin = 8 + prLabelColumnWidth + gap;
+		width = origin + (prStepCount * prSquareSize);
+		if (prStepCount > 1, {
+			width = width + ((prStepCount - 1) * gap);
+		});
+		width = width + 8;
+		rowCount = prRowViews.size;
+		rowsHeight = 8;
+		if (rowCount > 0, {
+			rowsHeight = 8 + (rowCount * prSquareSize) + ((rowCount - 1) * gap) + 8;
+		});
+		height = stripHeight + rowsHeight;
+		prRowsHost.bounds = Rect(0, stripHeight, width.max(1), rowsHeight.max(1));
+		prCanvas.minSize_(width.max(1) @ height.max(1));
+		prStrip.geometry_(width.max(1), origin, prStepCount);
 	}
 
 	prMakeButton {
@@ -454,6 +550,19 @@ DrumProgrammer : SCViewHolder {
 		^(columnIndex * prStepBeats);
 	}
 
+	prPlaceLoadedNote {
+		|note, origin, option|
+		var playable, start;
+		start = ((note[\startTime] + origin) / prStepBeats).round * prStepBeats;
+		playable = PlayableNote(start, note[\noteNumber], note[\velocity]);
+		playable.stopTime_(start + prHitDuration);
+		playable.partNumber_(note[\noteNumber]);
+		if (note[\amp].notNil, {
+			playable.amp_(note[\amp]);
+		});
+		option.addNote(playable);
+	}
+
 	prPlay {
 		if (prIsPlaying, { ^this });
 		prRealTimePlayer.sequence_(prNotes);
@@ -481,6 +590,23 @@ DrumProgrammer : SCViewHolder {
 		});
 	}
 
+	prRebindSquares {
+		prRowSteps.do({
+			|steps, rowIndex|
+			var noteNumber;
+			noteNumber = prRowNoteNumbers[rowIndex];
+			steps.do({
+				|step|
+				var note;
+				note = nil;
+				if (noteNumber.notNil, {
+					note = this.prFindVisibleNote(noteNumber, step.startTime);
+				});
+				step.showNote(note);
+			});
+		});
+	}
+
 	prRecordAmplitudeGesture {
 		|step, before, after|
 		var afterImage, beforeImage;
@@ -489,6 +615,47 @@ DrumProgrammer : SCViewHolder {
 		afterImage = IdentityDictionary.new;
 		afterImage.put(step, after);
 		prUndoHistory.push(AmpCommand.new, beforeImage, afterImage);
+	}
+
+	prRefreshChoiceMenus {
+		var loopEnd, rows;
+		if (prStrip.isNil, { ^this });
+		loopEnd = prStepCount * prStepBeats;
+		rows = prChoiceTree.visibleRows.collect({
+			|row|
+			var specs;
+			specs = List.new;
+			row.do({
+				|choice|
+				var endBeat;
+				if (choice.start < loopEnd, {
+					endBeat = choice.end.min(loopEnd);
+					specs.add((
+						startBeat: choice.start,
+						endBeat: endBeat,
+						count: choice.options.size,
+						index: choice.showingIndex,
+						action: {
+							|index|
+							choice.showingIndex_(index);
+							AppClock.sched(0, { this.prRefreshFromTree; nil });
+						},
+						clickAction: { this.prSelectChoiceSource(choice) }
+					));
+				});
+			});
+			specs.asArray;
+		});
+		rows = rows.select({ |row| row.size > 0 });
+		prStrip.choiceRows_(rows);
+	}
+
+	prRefreshFromTree {
+		if (prClosed, { ^this });
+		this.prRebindSquares;
+		this.prSyncVisibleNotes;
+		this.prSyncSequence;
+		this.prRefreshChoiceMenus;
 	}
 
 	prRefreshRemoveButtons {
@@ -517,11 +684,6 @@ DrumProgrammer : SCViewHolder {
 		this.prSyncSequence;
 	}
 
-	prRemoveStep {
-		if (prStepCount < 4, { ^this });
-		4.do({ this.prRemoveOneStep });
-	}
-
 	prRemoveOneStep {
 		if (prStepCount == 0, { ^this });
 		if (prHighlightedColumn == (prStepCount - 1), {
@@ -539,6 +701,11 @@ DrumProgrammer : SCViewHolder {
 		prStepCount = prStepCount - 1;
 		this.prUpdateLoopEnd;
 		this.prRefreshRemoveButtons;
+	}
+
+	prRemoveStep {
+		if (prStepCount < 4, { ^this });
+		4.do({ this.prRemoveOneStep });
 	}
 
 	prReplaceRows {
@@ -565,6 +732,14 @@ DrumProgrammer : SCViewHolder {
 		});
 		this.prRefreshRemoveButtons;
 		this.prLayoutCanvas;
+	}
+
+	prResetTree {
+		prChoiceTree.restore((
+			rootNotes: [],
+			rootChoices: [],
+			choices: []
+		));
 	}
 
 	prSelectChoiceSource {
@@ -661,150 +836,6 @@ DrumProgrammer : SCViewHolder {
 		prRealTimePlayer.sequence_(prNotes);
 	}
 
-	prInstallChoice {
-		|node, origin, parent, id|
-		var choice;
-		choice = PianoRollChoice(origin, origin + node[\duration]);
-		if (id.notNil, {
-			choice.source_((id: id, index: node[\sourceIndex], count: node[\sourceCount]));
-		});
-		node[\options].do({
-			|optionNode|
-			var option;
-			option = PianoRollOption();
-			choice.addOption(option);
-			this.prInstallStructure(optionNode, origin, option, id);
-		});
-		choice.showingIndex_(0);
-		parent.addChoice(choice);
-	}
-
-	prInstallStructure {
-		|node, origin, option, id|
-		if (node[\kind] == \choice, {
-			this.prInstallChoice(node, origin, option, id);
-			^this;
-		});
-		node[\notes].do({
-			|spec|
-			this.prPlaceLoadedNote(spec, origin, option);
-		});
-		node[\children].do({
-			|child|
-			this.prInstallChoice(child[\choice], origin + child[\at], option, id);
-		});
-	}
-
-	prLayoutCanvas {
-		var gap, height, origin, rowCount, rowsHeight, stripHeight, width;
-		if (prStrip.isNil or: { prCanvas.isNil or: { prRowsHost.isNil } }, { ^this });
-		gap = 8;
-		stripHeight = prStrip.view.bounds.height;
-		origin = 8 + prLabelColumnWidth + gap;
-		width = origin + (prStepCount * prSquareSize);
-		if (prStepCount > 1, {
-			width = width + ((prStepCount - 1) * gap);
-		});
-		width = width + 8;
-		rowCount = prRowViews.size;
-		rowsHeight = 8;
-		if (rowCount > 0, {
-			rowsHeight = 8 + (rowCount * prSquareSize) + ((rowCount - 1) * gap) + 8;
-		});
-		height = stripHeight + rowsHeight;
-		prRowsHost.bounds = Rect(0, stripHeight, width.max(1), rowsHeight.max(1));
-		prCanvas.minSize_(width.max(1) @ height.max(1));
-		prStrip.geometry_(width.max(1), origin, prStepCount);
-	}
-
-	prPlaceLoadedNote {
-		|note, origin, option|
-		var playable, start;
-		start = ((note[\startTime] + origin) / prStepBeats).round * prStepBeats;
-		playable = PlayableNote(start, note[\noteNumber], note[\velocity]);
-		playable.stopTime_(start + prHitDuration);
-		playable.partNumber_(note[\noteNumber]);
-		if (note[\amp].notNil, {
-			playable.amp_(note[\amp]);
-		});
-		option.addNote(playable);
-	}
-
-	prRebindSquares {
-		prRowSteps.do({
-			|steps, rowIndex|
-			var noteNumber;
-			noteNumber = prRowNoteNumbers[rowIndex];
-			steps.do({
-				|step|
-				var note;
-				note = nil;
-				if (noteNumber.notNil, {
-					note = this.prFindVisibleNote(noteNumber, step.startTime);
-				});
-				step.showNote(note);
-			});
-		});
-	}
-
-	prRefreshChoiceMenus {
-		var loopEnd, rows;
-		if (prStrip.isNil, { ^this });
-		loopEnd = prStepCount * prStepBeats;
-		rows = prChoiceTree.visibleRows.collect({
-			|row|
-			var specs;
-			specs = List.new;
-			row.do({
-				|choice|
-				var endBeat;
-				if (choice.start < loopEnd, {
-					endBeat = choice.end.min(loopEnd);
-					specs.add((
-						startBeat: choice.start,
-						endBeat: endBeat,
-						count: choice.options.size,
-						index: choice.showingIndex,
-						action: {
-							|index|
-							choice.showingIndex_(index);
-							AppClock.sched(0, { this.prRefreshFromTree; nil });
-						},
-						clickAction: { this.prSelectChoiceSource(choice) }
-					));
-				});
-			});
-			specs.asArray;
-		});
-		rows = rows.select({ |row| row.size > 0 });
-		prStrip.choiceRows_(rows);
-	}
-
-	prRefreshFromTree {
-		if (prClosed, { ^this });
-		this.prRebindSquares;
-		this.prSyncVisibleNotes;
-		this.prSyncSequence;
-		this.prRefreshChoiceMenus;
-	}
-
-	prResetTree {
-		prChoiceTree.restore((
-			rootNotes: [],
-			rootChoices: [],
-			choices: []
-		));
-	}
-
-	prSyncVisibleNotes {
-		var end;
-		end = prStepCount * prStepBeats;
-		prNotes = prChoiceTree.visibleNotes.select({
-			|note|
-			note.startTime < end;
-		});
-	}
-
 	prSyncSquareBorder {
 		|square, columnIndex, isSelected|
 		var playing;
@@ -815,6 +846,15 @@ DrumProgrammer : SCViewHolder {
 			square.borderWidth_(2);
 		}, {
 			square.borderWidth_(0);
+		});
+	}
+
+	prSyncVisibleNotes {
+		var end;
+		end = prStepCount * prStepBeats;
+		prNotes = prChoiceTree.visibleNotes.select({
+			|note|
+			note.startTime < end;
 		});
 	}
 
@@ -841,33 +881,6 @@ DrumProgrammer : SCViewHolder {
 		this.prLayoutCanvas;
 	}
 
-	loadPattern {
-		|pattern, midiChannel, drumMappings, id|
-		Validator.validateMethodParameterType(pattern, DrumPattern, "pattern", "DrumProgrammer", "loadPattern");
-		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "DrumProgrammer", "loadPattern", allowNil: true);
-		Validator.validateMethodParameterType(drumMappings, Dictionary, "drumMappings", "DrumProgrammer", "loadPattern");
-		Validator.validateMethodParameterType(id, Symbol, "id", "DrumProgrammer", "loadPattern", allowNil: true);
-		this.prStop;
-		this.prClearColumnHighlight;
-		if (midiChannel.notNil, {
-			prRealTimePlayer.midiChannel_(midiChannel);
-		});
-		prUndoHistory = UndoHistory.new;
-		this.prResetTree;
-		if (pattern.structure.notNil, {
-			this.prInstallStructure(pattern.structure, 0, prChoiceTree.root, id);
-		}, {
-			pattern.notes.do({
-				|note|
-				this.prPlaceLoadedNote(note, 0, prChoiceTree.root);
-			});
-		});
-		prStepCount = (pattern.duration / prStepBeats).round.asInteger;
-		this.prReplaceRows(drumMappings);
-		this.prUpdateLoopEnd;
-		^true;
-	}
-
 	redo {
 		prUndoHistory.redo;
 	}
@@ -878,18 +891,5 @@ DrumProgrammer : SCViewHolder {
 
 	undo {
 		prUndoHistory.undo;
-	}
-
-	destroy {
-		if (prClosed, { ^this });
-		this.prStop;
-		prClosed = true;
-		this.releaseDependants;
-		prNotes = Array.new;
-		prUndoHistory = UndoHistory.new;
-		prChoiceTree = nil;
-		prRowSteps = Array.new;
-		prRowViews = Array.new;
-		prRowNoteNumbers = Array.new;
 	}
 }

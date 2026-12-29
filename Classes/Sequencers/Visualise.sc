@@ -5,18 +5,18 @@ Visualise : SCViewHolder {
 	classvar restingColour;
 	classvar startNote = 0;
 
-	var prHeld;
-	var prNoteOffDef;
-	var prNoteOnDef;
-	var prPoints;
-	var prShowing = false;
-	var prUserView;
 	var prBeadRadius;
 	var prBeads;
 	var prFacings;
+	var prHeld;
 	var prHelixDark;
 	var prMenu;
+	var prNoteOffDef;
+	var prNoteOnDef;
+	var prPoints;
 	var prShape;
+	var prShowing = false;
+	var prUserView;
 
 	freeMidi {
 		if (prNoteOnDef.notNil, {
@@ -118,116 +118,6 @@ Visualise : SCViewHolder {
 		this.prCacheSpiral;
 	}
 
-	prClearHolds {
-		prHeld.size.do({ |index|
-			prHeld[index] = 0;
-		});
-	}
-
-	prDraw {
-		Pen.fillColor = backgroundColour;
-		Pen.fillRect(Rect(0, 0, prUserView.bounds.width, prUserView.bounds.height));
-		if (prShape == \grid, {
-			this.prDrawGrid;
-			^this;
-		});
-		if (prShape == \helix, {
-			this.prDrawHelix;
-			^this;
-		});
-		this.prDrawSpiral;
-	}
-
-	prHold {
-		|note|
-		if (this.prInRange(note).not, { ^0 });
-		^prHeld[(note - startNote).asInteger];
-	}
-
-	prInRange {
-		|note|
-		^note.inclusivelyBetween(startNote, endNote);
-	}
-
-	prNoteCount {
-		^(endNote - startNote + 1);
-	}
-
-	prPointAt {
-		|t, radius, centre, centreAngle, notesPerTurn|
-		var phi;
-		// Reflected across the vertical axis: pitch rises clockwise, and C stays at 12 o'clock.
-		phi = (t - centreAngle) * 2pi / notesPerTurn;
-		^Point(
-			centre.x - (radius * sin(phi)),
-			centre.y - (radius * cos(phi))
-		);
-	}
-
-	prRefresh {
-		if (prShowing, {
-			{ prUserView.refresh }.defer;
-		});
-	}
-
-	prSegmentPoints {
-		|spiralIndex, centre, pitch, hole, centreAngle, notesPerTurn, segments, radialInset, angularOutset|
-		var points, span, t0, t1;
-		t0 = spiralIndex - angularOutset;
-		t1 = spiralIndex + 1 + angularOutset;
-		span = t1 - t0;
-		points = Array.new((segments + 1) * 2);
-		(segments + 1).do({ |step|
-			var t, radius;
-			t = t0 + (step / segments * span);
-			radius = hole + (pitch * radialInset) + ((t / notesPerTurn) * pitch);
-			points.add(this.prPointAt(t, radius, centre, centreAngle, notesPerTurn));
-		});
-		(segments + 1).do({ |step|
-			var t, radius;
-			t = t1 - (step / segments * span);
-			radius = hole + pitch - (pitch * radialInset) + ((t / notesPerTurn) * pitch);
-			points.add(this.prPointAt(t, radius, centre, centreAngle, notesPerTurn));
-		});
-		^points;
-	}
-
-	*prValidateConfiguration {
-		if (startNote.isKindOf(Integer).not or: { startNote.inclusivelyBetween(0, 127).not }, {
-			Error("The classvar startNote of Visualise must be an Integer from 0 to 127.").throw;
-		});
-		if (endNote.isKindOf(Integer).not or: { endNote.inclusivelyBetween(0, 127).not }, {
-			Error("The classvar endNote of Visualise must be an Integer from 0 to 127.").throw;
-		});
-		if (startNote > endNote, {
-			Error("The classvar startNote of Visualise must be less than or equal to endNote.").throw;
-		});
-		if (backgroundColour.isKindOf(Color).not, {
-			Error("The classvar backgroundColour of Visualise must be a Color.").throw;
-		});
-		if (restingColour.isKindOf(Color).not, {
-			Error("The classvar restingColour of Visualise must be a Color.").throw;
-		});
-		if (litColour.isKindOf(Color).not, {
-			Error("The classvar litColour of Visualise must be a Color.").throw;
-		});
-	}
-
-	showing_ {
-		|showing|
-		Validator.validateMethodParameterType(showing, Boolean, "showing", "Visualise", "showing_");
-		if (showing, {
-			prShowing = true;
-			{
-				this.prCacheGeometry;
-				prUserView.refresh;
-			}.defer;
-		}, {
-			prShowing = false;
-			this.prClearHolds;
-		});
-	}
-
 	prCacheGrid {
 		var bounds, cell, gap, gridHeight, gridWidth, margin, noteCount, originX, originY, rowCount, side;
 		bounds = prUserView.bounds;
@@ -324,6 +214,26 @@ Visualise : SCViewHolder {
 		});
 	}
 
+	prClearHolds {
+		prHeld.size.do({ |index|
+			prHeld[index] = 0;
+		});
+	}
+
+	prDraw {
+		Pen.fillColor = backgroundColour;
+		Pen.fillRect(Rect(0, 0, prUserView.bounds.width, prUserView.bounds.height));
+		if (prShape == \grid, {
+			this.prDrawGrid;
+			^this;
+		});
+		if (prShape == \helix, {
+			this.prDrawHelix;
+			^this;
+		});
+		this.prDrawSpiral;
+	}
+
 	prDrawGrid {
 		if (prPoints.isNil, { ^this });
 		prPoints.do({ |rect, index|
@@ -375,12 +285,102 @@ Visualise : SCViewHolder {
 		^restingColour.blend(prHelixDark, (facing + 1) * 0.5);
 	}
 
+	prHold {
+		|note|
+		if (this.prInRange(note).not, { ^0 });
+		^prHeld[(note - startNote).asInteger];
+	}
+
+	prInRange {
+		|note|
+		^note.inclusivelyBetween(startNote, endNote);
+	}
+
+	prNoteCount {
+		^(endNote - startNote + 1);
+	}
+
+	prPointAt {
+		|t, radius, centre, centreAngle, notesPerTurn|
+		var phi;
+		// Reflected across the vertical axis: pitch rises clockwise, and C stays at 12 o'clock.
+		phi = (t - centreAngle) * 2pi / notesPerTurn;
+		^Point(
+			centre.x - (radius * sin(phi)),
+			centre.y - (radius * cos(phi))
+		);
+	}
+
+	prRefresh {
+		if (prShowing, {
+			{ prUserView.refresh }.defer;
+		});
+	}
+
+	prSegmentPoints {
+		|spiralIndex, centre, pitch, hole, centreAngle, notesPerTurn, segments, radialInset, angularOutset|
+		var points, span, t0, t1;
+		t0 = spiralIndex - angularOutset;
+		t1 = spiralIndex + 1 + angularOutset;
+		span = t1 - t0;
+		points = Array.new((segments + 1) * 2);
+		(segments + 1).do({ |step|
+			var t, radius;
+			t = t0 + (step / segments * span);
+			radius = hole + (pitch * radialInset) + ((t / notesPerTurn) * pitch);
+			points.add(this.prPointAt(t, radius, centre, centreAngle, notesPerTurn));
+		});
+		(segments + 1).do({ |step|
+			var t, radius;
+			t = t1 - (step / segments * span);
+			radius = hole + pitch - (pitch * radialInset) + ((t / notesPerTurn) * pitch);
+			points.add(this.prPointAt(t, radius, centre, centreAngle, notesPerTurn));
+		});
+		^points;
+	}
+
 	prSelectShape {
 		|shape|
 		prShape = shape;
 		if (prShowing, {
 			this.prCacheGeometry;
 			prUserView.refresh;
+		});
+	}
+
+	*prValidateConfiguration {
+		if (startNote.isKindOf(Integer).not or: { startNote.inclusivelyBetween(0, 127).not }, {
+			Error("The classvar startNote of Visualise must be an Integer from 0 to 127.").throw;
+		});
+		if (endNote.isKindOf(Integer).not or: { endNote.inclusivelyBetween(0, 127).not }, {
+			Error("The classvar endNote of Visualise must be an Integer from 0 to 127.").throw;
+		});
+		if (startNote > endNote, {
+			Error("The classvar startNote of Visualise must be less than or equal to endNote.").throw;
+		});
+		if (backgroundColour.isKindOf(Color).not, {
+			Error("The classvar backgroundColour of Visualise must be a Color.").throw;
+		});
+		if (restingColour.isKindOf(Color).not, {
+			Error("The classvar restingColour of Visualise must be a Color.").throw;
+		});
+		if (litColour.isKindOf(Color).not, {
+			Error("The classvar litColour of Visualise must be a Color.").throw;
+		});
+	}
+
+	showing_ {
+		|showing|
+		Validator.validateMethodParameterType(showing, Boolean, "showing", "Visualise", "showing_");
+		if (showing, {
+			prShowing = true;
+			{
+				this.prCacheGeometry;
+				prUserView.refresh;
+			}.defer;
+		}, {
+			prShowing = false;
+			this.prClearHolds;
 		});
 	}
 }

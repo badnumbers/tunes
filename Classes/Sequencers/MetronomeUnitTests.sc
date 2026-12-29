@@ -26,6 +26,12 @@ MetronomeUnitTests : BNUnitTest {
 		super.tearDown;
 	}
 
+	test_clockStarted_nil_throws {
+		this.assertException({
+			Metronome.clockStarted(nil);
+		}, Error, "clockStarted rejects nil");
+	}
+
 	test_clockStarted_outsideAppClock_returns {
 		var done;
 		done = false;
@@ -38,12 +44,6 @@ MetronomeUnitTests : BNUnitTest {
 		}).play(SystemClock);
 		0.2.wait;
 		this.assertEquals(done, true, "clockStarted returns when called off AppClock");
-	}
-
-	test_clockStarted_nil_throws {
-		this.assertException({
-			Metronome.clockStarted(nil);
-		}, Error, "clockStarted rejects nil");
 	}
 
 	test_clockStarted_stoppedClock_doesNotStartIt {

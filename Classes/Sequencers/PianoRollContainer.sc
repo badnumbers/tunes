@@ -1,6 +1,7 @@
 PianoRollContainer : SCViewHolder {
 	var prActiveRoll;
 	var prKeyRouter;
+	var prMidiOut;
 	var prPalette;
 	var prPianoRollCounter;
 	var prRecordingDefs;
@@ -8,7 +9,6 @@ PianoRollContainer : SCViewHolder {
 	var prSequencer;
 	var prSequencerDocument;
 	var prTabset;
-	var prMidiOut;
 
 	init {
 		|palette, sequencer, keyRouter, sequencerDocument, midiOut|
@@ -72,6 +72,13 @@ PianoRollContainer : SCViewHolder {
 		^[name, roll];
 	}
 
+	prAssignPart {
+		|partNumber|
+		if (prActiveRoll.notNil, {
+			prActiveRoll.assignSelectedToPart(partNumber);
+		});
+	}
+
 	prCloseRoll {
 		|index|
 		var roll;
@@ -82,13 +89,6 @@ PianoRollContainer : SCViewHolder {
 			prActiveRoll = nil;
 		});
 		prRolls.removeAt(index);
-	}
-
-	prAssignPart {
-		|partNumber|
-		if (prActiveRoll.notNil, {
-			prActiveRoll.assignSelectedToPart(partNumber);
-		});
 	}
 
 	prDeleteSelected {

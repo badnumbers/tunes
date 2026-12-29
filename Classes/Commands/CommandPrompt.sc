@@ -360,6 +360,16 @@ CommandPrompt : SCViewHolder {
 		this.prApplySelection;
 	}
 
+	prPopLastCommittedToken {
+		var lastToken;
+		if (prCommittedTokens.size == 0, { ^nil });
+		lastToken = prCommittedTokens.last;
+		lastToken[\view].remove;
+		prCommittedTokens = prCommittedTokens.copy;
+		prCommittedTokens.pop;
+		^lastToken;
+	}
+
 	prPositionSuggestionsView {
 		|width, height|
 		var tfWindowPos, overlayParentWindowPos, tfPosInOverlayParent;
@@ -375,16 +385,6 @@ CommandPrompt : SCViewHolder {
 				height
 			);
 		});
-	}
-
-	prPopLastCommittedToken {
-		var lastToken;
-		if (prCommittedTokens.size == 0, { ^nil });
-		lastToken = prCommittedTokens.last;
-		lastToken[\view].remove;
-		prCommittedTokens = prCommittedTokens.copy;
-		prCommittedTokens.pop;
-		^lastToken;
 	}
 
 	prRemoveLastCommittedToken {

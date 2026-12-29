@@ -62,6 +62,21 @@ SequencerUnitTests : BNUnitTest {
 		this.assertEquals(sequencer.chipOrigin(\arp), 10@20, "the stored point stays in place");
 	}
 
+	test_clockTempo_multipliesTempoBySubTempo {
+		var acquired, holder, sequencer;
+		sequencer = Sequencer();
+		holder = ();
+		sequencer.tempo_(2);
+		sequencer.subTempo_(0.5);
+		acquired = sequencer.acquirePlaybackClock(holder);
+		this.assertEquals(acquired.clock.tempo, 1, "a new clock uses tempo multiplied by sub tempo");
+		sequencer.tempo_(3);
+		this.assertEquals(acquired.clock.tempo, 1.5, "changing tempo updates the clock with the product");
+		sequencer.subTempo_(0.75);
+		this.assertEquals(acquired.clock.tempo, 2.25, "changing sub tempo updates the clock with the product");
+		sequencer.releasePlaybackClock(holder);
+	}
+
 	test_compose_storesCompositionAndNotifies {
 		var dependant, sequencer;
 		sequencer = Sequencer();
@@ -457,6 +472,32 @@ SequencerUnitTests : BNUnitTest {
 		this.assertEquals(log.messages[1], [2, 64, 127], "the second note-off matches the second sounding note");
 	}
 
+	test_subTempo__defaultsAndClipsToLimits {
+		var sequencer;
+		sequencer = Sequencer();
+		this.assertEquals(sequencer.subTempo, 1, "sub tempo defaults to 1");
+		sequencer.subTempo_(0.05);
+		this.assertEquals(sequencer.subTempo, Sequencer.subTempoMin, "a sub tempo below the minimum is clipped to the minimum");
+		sequencer.subTempo_(1.5);
+		this.assertEquals(sequencer.subTempo, Sequencer.subTempoMax, "a sub tempo above the maximum is clipped to the maximum");
+		sequencer.subTempo_(0.75);
+		this.assertEquals(sequencer.subTempo, 0.75, "a sub tempo inside the limits is stored as it is");
+		this.assertEquals(Sequencer.subTempoMin, 0.5, "the minimum sub tempo is 0.5");
+		this.assertEquals(Sequencer.subTempoMax, 1, "the maximum sub tempo is 1");
+	}
+
+	test_subTempo__notifiesDependants {
+		var dependant, sequencer;
+		sequencer = Sequencer();
+		dependant = SequencerTempoDependant();
+		sequencer.addDependant(dependant);
+		sequencer.subTempo_(0.5);
+		this.assertEquals(dependant.receivedWhat, \subTempo, "a changed sub tempo notifies");
+		this.assertEquals(dependant.receivedTempo, 0.5, "the notification carries the new sub tempo");
+		this.assertEquals(sequencer.subTempo, 0.5, "the sequencer stores the new sub tempo");
+		sequencer.removeDependant(dependant);
+	}
+
 	test_tempo__clipsToLimits {
 		var sequencer;
 		sequencer = Sequencer();
@@ -483,47 +524,6 @@ SequencerUnitTests : BNUnitTest {
 		this.assertEquals(dependant.receivedTempo, 3, "the notification carries the new tempo");
 		this.assertEquals(sequencer.tempo, 3, "the sequencer stores the new tempo");
 		sequencer.removeDependant(dependant);
-	}
-
-	test_subTempo__defaultsAndClipsToLimits {
-		var sequencer;
-		sequencer = Sequencer();
-		this.assertEquals(sequencer.subTempo, 1, "sub tempo defaults to 1");
-		sequencer.subTempo_(0.05);
-		this.assertEquals(sequencer.subTempo, Sequencer.subTempoMin, "a sub tempo below the minimum is clipped to the minimum");
-		sequencer.subTempo_(1.5);
-		this.assertEquals(sequencer.subTempo, Sequencer.subTempoMax, "a sub tempo above the maximum is clipped to the maximum");
-		sequencer.subTempo_(0.4);
-		this.assertEquals(sequencer.subTempo, 0.4, "a sub tempo inside the limits is stored as it is");
-		this.assertEquals(Sequencer.subTempoMin, 0.1, "the minimum sub tempo is 0.1");
-		this.assertEquals(Sequencer.subTempoMax, 1, "the maximum sub tempo is 1");
-	}
-
-	test_subTempo__notifiesDependants {
-		var dependant, sequencer;
-		sequencer = Sequencer();
-		dependant = SequencerTempoDependant();
-		sequencer.addDependant(dependant);
-		sequencer.subTempo_(0.5);
-		this.assertEquals(dependant.receivedWhat, \subTempo, "a changed sub tempo notifies");
-		this.assertEquals(dependant.receivedTempo, 0.5, "the notification carries the new sub tempo");
-		this.assertEquals(sequencer.subTempo, 0.5, "the sequencer stores the new sub tempo");
-		sequencer.removeDependant(dependant);
-	}
-
-	test_clockTempo_multipliesTempoBySubTempo {
-		var acquired, holder, sequencer;
-		sequencer = Sequencer();
-		holder = ();
-		sequencer.tempo_(2);
-		sequencer.subTempo_(0.5);
-		acquired = sequencer.acquirePlaybackClock(holder);
-		this.assertEquals(acquired.clock.tempo, 1, "a new clock uses tempo multiplied by sub tempo");
-		sequencer.tempo_(3);
-		this.assertEquals(acquired.clock.tempo, 1.5, "changing tempo updates the clock with the product");
-		sequencer.subTempo_(0.25);
-		this.assertEquals(acquired.clock.tempo, 0.75, "changing sub tempo updates the clock with the product");
-		sequencer.releasePlaybackClock(holder);
 	}
 }
 

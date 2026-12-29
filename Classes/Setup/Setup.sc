@@ -4,6 +4,15 @@ Setup {
 	classvar prTestMidiOut;
 	classvar prTestMode = false;
 
+	*initClass {
+		Class.initClassTree(ServerBoot);
+		// Boot builds a new allocator from clientID_ before ServerBoot runs.
+		// A reservation made earlier is gone, so reserve again from here.
+		ServerBoot.add({
+			Setup.prOnServerBoot;
+		});
+	}
+
 	*midi {
 		if (prTestMode, {
 			if (prTestMidiOut.isNil, {
@@ -21,6 +30,29 @@ Setup {
 		});
 
 		^prMidiOut;
+	}
+
+	*prOnServerBoot {
+		prSoundcardBusesReserved = 0;
+		this.prReserveSoundcardBuses;
+	}
+
+	*prReserveSoundcardBuses {
+		var allocator, server, start;
+		server = Server.default;
+		start = server.options.firstPrivateBus;
+		allocator = server.audioBusAllocator;
+		if (allocator.isNil, { ^this });
+		if (allocator.addrOffset >= start, {
+			prSoundcardBusesReserved = start;
+			^this;
+		});
+		if (prSoundcardBusesReserved >= start, { ^this });
+		(allocator.addrOffset .. (start - 1)).do({
+			|busIndex|
+			allocator.reserve(busIndex, 1, false);
+		});
+		prSoundcardBusesReserved = start;
 	}
 
 	*server {
@@ -62,37 +94,5 @@ Setup {
 		|value|
 		Validator.validateMethodParameterType(value, Boolean, "value", "Setup", "testMode_");
 		prTestMode = value;
-	}
-
-	*initClass {
-		Class.initClassTree(ServerBoot);
-		// Boot builds a new allocator from clientID_ before ServerBoot runs.
-		// A reservation made earlier is gone, so reserve again from here.
-		ServerBoot.add({
-			Setup.prOnServerBoot;
-		});
-	}
-
-	*prOnServerBoot {
-		prSoundcardBusesReserved = 0;
-		this.prReserveSoundcardBuses;
-	}
-
-	*prReserveSoundcardBuses {
-		var allocator, server, start;
-		server = Server.default;
-		start = server.options.firstPrivateBus;
-		allocator = server.audioBusAllocator;
-		if (allocator.isNil, { ^this });
-		if (allocator.addrOffset >= start, {
-			prSoundcardBusesReserved = start;
-			^this;
-		});
-		if (prSoundcardBusesReserved >= start, { ^this });
-		(allocator.addrOffset .. (start - 1)).do({
-			|busIndex|
-			allocator.reserve(busIndex, 1, false);
-		});
-		prSoundcardBusesReserved = start;
 	}
 }

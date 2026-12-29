@@ -7,6 +7,16 @@ A set of utilities for working with PipeWire. MIDI keyboards are subscribed to t
 
 CLASSMETHODS::
 
+METHOD:: connectAllToSoundcard
+Calls LINK::Classes/PipeWire#*connectToSoundcard:: for each hardware synthesizer configured in LINK::Classes/Config#*hardwareSynthesizers::.
+
+METHOD:: connectMidiKeyboards
+When LINK::Classes/Setup#*testMode:: is CODE::true::, this returns without changing ALSA subscriptions.
+
+Otherwise, subscribes each keyboard in LINK::Classes/Config#*midiKeyboards:: to the MIDI interface named in LINK::Classes/Config#*midi::, and to SuperCollider's first MIDI input. The keyboard client name and port name, and the interface device name and port name, are looked up in LINK::Classes/MIDIClient::. SuperCollider's first input is the destination named CODE::"SuperCollider"::, CODE::"in0"::. The command is CODE::aconnect::, using those client names and the matching ALSA port indices.
+
+A keyboard that is not plugged in is skipped. A subscription that already exists is left in place. Any other failure posts a warning.
+
 METHOD:: connectToSoundcard
 Connects the specified hardware synthesizer to the soundcard.
 
@@ -25,8 +35,17 @@ TABLE::
 ARGUMENT:: synthesizer
 An instance of LINK::Classes/Synthesizer:: or LINK::Classes/HardwareSynthesizerConfig::.
 
-METHOD:: connectAllToSoundcard
-Calls LINK::Classes/PipeWire#*connectToSoundcard:: for each hardware synthesizer configured in LINK::Classes/Config#*hardwareSynthesizers::.
+METHOD:: disconnectAllFromSoundcard
+Calls LINK::Classes/PipeWire#*disconnectFromSoundcard:: for each hardware synthesizer configured in LINK::Classes/Config#*hardwareSynthesizers::.
+
+NOTE::
+After running this method, you will not hear any sound from the hardware synthesizers unless:
+LIST::
+## the LINK::Classes/Server:: is running
+## you run some SynthDefs to capture their input.
+::
+You may wish to use the Synths page in LINK::Classes/SequencerGui:: to help with this.
+::
 
 METHOD:: disconnectFromSoundcard
 Disconnects the specified hardware synthesizer from the soundcard.
@@ -44,25 +63,6 @@ You may wish to use the Synths page in LINK::Classes/SequencerGui:: to help with
 
 ARGUMENT:: synthesizer
 An instance of LINK::Classes/Synthesizer:: or LINK::Classes/HardwareSynthesizerConfig::.
-
-METHOD:: disconnectAllFromSoundcard
-Calls LINK::Classes/PipeWire#*disconnectFromSoundcard:: for each hardware synthesizer configured in LINK::Classes/Config#*hardwareSynthesizers::.
-
-NOTE::
-After running this method, you will not hear any sound from the hardware synthesizers unless:
-LIST::
-## the LINK::Classes/Server:: is running
-## you run some SynthDefs to capture their input.
-::
-You may wish to use the Synths page in LINK::Classes/SequencerGui:: to help with this.
-::
-
-METHOD:: connectMidiKeyboards
-When LINK::Classes/Setup#*testMode:: is CODE::true::, this returns without changing ALSA subscriptions.
-
-Otherwise, subscribes each keyboard in LINK::Classes/Config#*midiKeyboards:: to the MIDI interface named in LINK::Classes/Config#*midi::, and to SuperCollider's first MIDI input. The keyboard client name and port name, and the interface device name and port name, are looked up in LINK::Classes/MIDIClient::. SuperCollider's first input is the destination named CODE::"SuperCollider"::, CODE::"in0"::. The command is CODE::aconnect::, using those client names and the matching ALSA port indices.
-
-A keyboard that is not plugged in is skipped. A subscription that already exists is left in place. Any other failure posts a warning.
 
 METHOD:: disconnectMidiKeyboards
 When LINK::Classes/Setup#*testMode:: is CODE::true::, this returns without changing ALSA subscriptions.

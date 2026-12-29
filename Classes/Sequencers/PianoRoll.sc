@@ -5,25 +5,27 @@ PianoRoll : SCViewHolder {
 	var prBeatCount = 64;
 	var prBeatLineViews;
 	var prChoiceTree;
+	var prClosed = false;
 	var prCommandPrompt;
 	var prDrawNote;
+	var prFreshRecordingBeat = 4;
 	var prIsRecording = false;
 	var prKeyRouter;
+	var prLoopLengthField;
+	var prLoopLengthLabel;
 	var prLoopMarkers;
 	var prNoteDeleteFunc;
 	var prNoteDeselectFunc;
 	var prNoteSelectFunc;
 	var prNoteViewScale;
-	var prOpenNotes;
 	var prOpenNoteElapsed;
+	var prOpenNotes;
 	var prPalette;
 	var prPianoRollHeight;
 	var prPianoRollWidth;
 	var prPlayLoopButton;
 	var prRealTimePlayer;
 	var prRecordedNotes;
-	var prReportedPlayhead;
-	var prReportedPlayheadElapsedTime;
 	var prRecordingClock;
 	var prRecordingGrowBeats = 4;
 	var prRecordingLookaheadBeats = 4;
@@ -32,7 +34,8 @@ PianoRoll : SCViewHolder {
 	var prRecordingTakeBeat;
 	var prRecordingTrackBeats = 0.0625;
 	var prRecordingWraps = false;
-	var prFreshRecordingBeat = 4;
+	var prReportedPlayhead;
+	var prReportedPlayheadElapsedTime;
 	var prScrollView;
 	var prSequencer;
 	var prSequencerDocument;
@@ -42,11 +45,8 @@ PianoRoll : SCViewHolder {
 	var prSyncTo = 4;
 	var prTimeline;
 	var prUndoHistory;
-	var prView;
-	var prLoopLengthLabel;
-	var prLoopLengthField;
 	var prUnlimitedButton;
-	var prClosed = false;
+	var prView;
 
 	assignSelectedToPart {
 		|partNumber|
@@ -87,10 +87,6 @@ PianoRoll : SCViewHolder {
 		});
 	}
 
-	focusBackground {
-		prBackgroundView.focus;
-	}
-
 	fixedLoopLength {
 		if (prLoopMarkers.isNil or: { prLoopMarkers.isLoopDefined.not }, { ^nil });
 		^(prLoopMarkers.loopLength);
@@ -121,6 +117,10 @@ PianoRoll : SCViewHolder {
 		prRealTimePlayer.playheadTime_(start);
 		this.prRefreshLoopLengthField;
 		this.prRefreshSidebar;
+	}
+
+	focusBackground {
+		prBackgroundView.focus;
 	}
 
 	init {
@@ -631,6 +631,29 @@ PianoRoll : SCViewHolder {
 		^false;
 	}
 
+	prApplyLoopLengthField {
+		var snapped, text;
+		if (prLoopLengthField.isNil, { ^true });
+		if (this.prLoopLengthControlsVisible.not, { ^true });
+		text = prLoopLengthField.string.stripWhiteSpace;
+		if (text.size == 0, {
+			^true;
+		});
+		if (this.prLoopLengthTextIsNumber(text).not, {
+			"PianoRoll: loop length must be a positive number of beats.".warn;
+			this.prRefreshLoopLengthField;
+			^false;
+		});
+		snapped = (text.asFloat / 0.25).round * 0.25;
+		if (snapped <= 0, {
+			"PianoRoll: loop length must be a positive number of beats.".warn;
+			this.prRefreshLoopLengthField;
+			^false;
+		});
+		this.fixedLoopLength_(snapped);
+		^true;
+	}
+
 	prApplyNoteEdits {
 		this.prRefreshScore;
 	}
@@ -683,6 +706,16 @@ PianoRoll : SCViewHolder {
 				prRecordingTrackBeats
 			});
 		});
+	}
+
+	prBeginWaitingRecordingTake {
+		var startedPlayback;
+		startedPlayback = false;
+		if (prIsRecording.not, { ^this });
+		if (prLoopMarkers.isLoopDefined and: { prRealTimePlayer.isPlaying.not }, {
+			startedPlayback = this.prStartLoopForRecording;
+		});
+		this.prBeginRecordingTake(startedPlayback);
 	}
 
 	prColourForPart {
@@ -764,6 +797,25 @@ PianoRoll : SCViewHolder {
 		^fill;
 	}
 
+	prHeardClockBeats {
+		if (prRecordingClock.isNil, { ^0 });
+		^(prRecordingClock.beats - this.prLatencyBeats);
+	}
+
+	prHeardLoopPlayhead {
+		|startedPlayback = false|
+		var origin;
+		origin = prReportedPlayhead ? prRealTimePlayer.playheadTime;
+		if (startedPlayback, {
+			origin = origin - this.prLatencyBeats;
+		}, {
+			if (prReportedPlayheadElapsedTime.notNil, {
+				origin = origin + ((Main.elapsedTime - prReportedPlayheadElapsedTime) * prRecordingClock.tempo);
+			});
+		});
+		^(this.prWrapLoopBeat(origin));
+	}
+
 	prInsertNote {
 		|note|
 		if (prClosed, { ^this });
@@ -813,27 +865,9 @@ PianoRoll : SCViewHolder {
 		});
 	}
 
-	prApplyLoopLengthField {
-		var snapped, text;
-		if (prLoopLengthField.isNil, { ^true });
-		if (this.prLoopLengthControlsVisible.not, { ^true });
-		text = prLoopLengthField.string.stripWhiteSpace;
-		if (text.size == 0, {
-			^true;
-		});
-		if (this.prLoopLengthTextIsNumber(text).not, {
-			"PianoRoll: loop length must be a positive number of beats.".warn;
-			this.prRefreshLoopLengthField;
-			^false;
-		});
-		snapped = (text.asFloat / 0.25).round * 0.25;
-		if (snapped <= 0, {
-			"PianoRoll: loop length must be a positive number of beats.".warn;
-			this.prRefreshLoopLengthField;
-			^false;
-		});
-		this.fixedLoopLength_(snapped);
-		^true;
+	prLatencyBeats {
+		if (prRecordingClock.isNil, { ^0 });
+		^(Server.default.latency * prRecordingClock.tempo);
 	}
 
 	prLoopLengthControlsVisible {
@@ -922,17 +956,6 @@ PianoRoll : SCViewHolder {
 		);
 	}
 
-	prRefreshLoopLengthField {
-		var length;
-		if (prLoopLengthField.isNil, { ^this });
-		length = this.fixedLoopLength;
-		if (length.isNil, {
-			prLoopLengthField.string_("");
-		}, {
-			prLoopLengthField.string_(length.asString);
-		});
-	}
-
 	prPaintNote {
 		|note, view|
 		var border, colour;
@@ -978,30 +1001,6 @@ PianoRoll : SCViewHolder {
 		^pianoRollNote;
 	}
 
-	prHeardClockBeats {
-		if (prRecordingClock.isNil, { ^0 });
-		^(prRecordingClock.beats - this.prLatencyBeats);
-	}
-
-	prHeardLoopPlayhead {
-		|startedPlayback = false|
-		var origin;
-		origin = prReportedPlayhead ? prRealTimePlayer.playheadTime;
-		if (startedPlayback, {
-			origin = origin - this.prLatencyBeats;
-		}, {
-			if (prReportedPlayheadElapsedTime.notNil, {
-				origin = origin + ((Main.elapsedTime - prReportedPlayheadElapsedTime) * prRecordingClock.tempo);
-			});
-		});
-		^(this.prWrapLoopBeat(origin));
-	}
-
-	prLatencyBeats {
-		if (prRecordingClock.isNil, { ^0 });
-		^(Server.default.latency * prRecordingClock.tempo);
-	}
-
 	prRecordingElapsed {
 		var elapsed;
 		if (prRecordingClock.isNil or: { prRecordingTakeBeat.isNil }, { ^0 });
@@ -1033,22 +1032,26 @@ PianoRoll : SCViewHolder {
 		prTimeline.choiceRows_(rows);
 	}
 
-	prBeginWaitingRecordingTake {
-		var startedPlayback;
-		startedPlayback = false;
-		if (prIsRecording.not, { ^this });
-		if (prLoopMarkers.isLoopDefined and: { prRealTimePlayer.isPlaying.not }, {
-			startedPlayback = this.prStartLoopForRecording;
+	prRefreshLoopLengthField {
+		var length;
+		if (prLoopLengthField.isNil, { ^this });
+		length = this.fixedLoopLength;
+		if (length.isNil, {
+			prLoopLengthField.string_("");
+		}, {
+			prLoopLengthField.string_(length.asString);
 		});
-		this.prBeginRecordingTake(startedPlayback);
 	}
 
-	prStartLoopForRecording {
-		prLoopMarkers.playheadTime_(prLoopMarkers.loopStart, snap: false);
-		prRealTimePlayer.playheadTime_(prLoopMarkers.loopStart);
-		prLoopMarkers.playheadVisible_(true);
-		prRealTimePlayer.play(startNow: true);
-		^true;
+	prRefreshPlayheadVisibility {
+		var visible;
+		if (prClosed, { ^this });
+		if (prLoopMarkers.isNil, { ^this });
+		visible = prRecordingNow.notNil;
+		if (visible.not and: { prRealTimePlayer.notNil }, {
+			visible = prRealTimePlayer.isPlaying;
+		});
+		prLoopMarkers.playheadVisible_(visible);
 	}
 
 	prRefreshScore {
@@ -1069,17 +1072,6 @@ PianoRoll : SCViewHolder {
 		prRealTimePlayer.sequence_(visible.collect({ |note| note.playableNote }));
 		this.prRefreshChoiceMenus;
 		this.prRefreshSidebar;
-	}
-
-	prRefreshPlayheadVisibility {
-		var visible;
-		if (prClosed, { ^this });
-		if (prLoopMarkers.isNil, { ^this });
-		visible = prRecordingNow.notNil;
-		if (visible.not and: { prRealTimePlayer.notNil }, {
-			visible = prRealTimePlayer.isPlaying;
-		});
-		prLoopMarkers.playheadVisible_(visible);
 	}
 
 	prRefreshSidebar {
@@ -1103,6 +1095,14 @@ PianoRoll : SCViewHolder {
 
 	prSelectedNotes {
 		^prRecordedNotes.select({|note| note.isSelected});
+	}
+
+	prStartLoopForRecording {
+		prLoopMarkers.playheadTime_(prLoopMarkers.loopStart, snap: false);
+		prRealTimePlayer.playheadTime_(prLoopMarkers.loopStart);
+		prLoopMarkers.playheadVisible_(true);
+		prRealTimePlayer.play(startNow: true);
+		^true;
 	}
 
 	prStructureEnd {

@@ -2,6 +2,7 @@ SequencerGui {
 
 	var prArranger;
 	var prDocument;
+	var prDrumPage;
 	var prKeyRouter;
 	var prMainHeader;
 	var prNotifier;
@@ -16,7 +17,6 @@ SequencerGui {
 	var prTempoKnob;
 	var prVisualise;
 	var prWindow;
-	var prDrumPage;
 
 	close {
 		if (prWindow.notNil, {

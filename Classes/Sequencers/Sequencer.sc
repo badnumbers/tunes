@@ -323,6 +323,12 @@ Sequencer {
 		existingkeysets.add(newkeyset);
 	}
 
+	prApplyClockTempo {
+		if (prPlaybackClock.notNil, {
+			prPlaybackClock.tempo_(this.prClockTempo);
+		});
+	}
+
 	*prAt {
 		|document|
 		if (prByDocument.isNil, { ^nil });
@@ -357,6 +363,10 @@ Sequencer {
 			this.prCloseWithDocument;
 			previous.value(doc);
 		});
+	}
+
+	prClockTempo {
+		^(prTempo * prSubTempo);
 	}
 
 	prCloseWithDocument {
@@ -693,6 +703,29 @@ Sequencer {
 		});
 	}
 
+	subTempo {
+		^prSubTempo;
+	}
+
+	*subTempoMax {
+		^1;
+	}
+
+	*subTempoMin {
+		^0.5;
+	}
+
+	subTempo_ {
+		|newSubTempo|
+		Validator.validateMethodParameterType(newSubTempo, SimpleNumber, "newSubTempo", "Sequencer", "subTempo_");
+		if (newSubTempo <= 0, {
+			Error(format("The newSubTempo parameter provided to Sequencer.subTempo_ must be greater than 0. The value % was provided.", newSubTempo)).throw;
+		});
+		prSubTempo = newSubTempo.clip(this.class.subTempoMin, this.class.subTempoMax);
+		this.prApplyClockTempo;
+		this.changed(\subTempo, prSubTempo);
+	}
+
 	synthesizerClassFor {
 		|id|
 		var config, sequence;
@@ -725,38 +758,5 @@ Sequencer {
 		prTempo = newTempo.clip(this.class.tempoMin, this.class.tempoMax);
 		this.prApplyClockTempo;
 		this.changed(\tempo, prTempo);
-	}
-
-	subTempo {
-		^prSubTempo;
-	}
-
-	*subTempoMax {
-		^1;
-	}
-
-	*subTempoMin {
-		^0.1;
-	}
-
-	subTempo_ {
-		|newSubTempo|
-		Validator.validateMethodParameterType(newSubTempo, SimpleNumber, "newSubTempo", "Sequencer", "subTempo_");
-		if (newSubTempo <= 0, {
-			Error(format("The newSubTempo parameter provided to Sequencer.subTempo_ must be greater than 0. The value % was provided.", newSubTempo)).throw;
-		});
-		prSubTempo = newSubTempo.clip(this.class.subTempoMin, this.class.subTempoMax);
-		this.prApplyClockTempo;
-		this.changed(\subTempo, prSubTempo);
-	}
-
-	prClockTempo {
-		^(prTempo * prSubTempo);
-	}
-
-	prApplyClockTempo {
-		if (prPlaybackClock.notNil, {
-			prPlaybackClock.tempo_(this.prClockTempo);
-		});
 	}
 }

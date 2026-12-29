@@ -1,36 +1,36 @@
 Tabset : SCViewHolder {
-	var prPages;
-	var prTabBar;
-	var prTabCount;
-	var prBackgroundColour;
-	var prForegroundColour;
-	var prTabBarView;
-	var prTabHeight;
-	var prSelectedIndex;
-	var prStrips;
-	var prTabGapWidth;
-	var prLabels;
-	var prTabFont;
-	var prCornerRadius;
-	var prTabBodies;
-	var prPagesView;
-	var prSelectedTabTextColour;
-	var prUnselectedTabTextColour;
-	var prPagePadding;
-	var prPageLayout;
-	var prAddViewFunc;
-	var prAddTabView;
-	var prAddTabLabel;
-	var prAddTabStrip;
 	var prAddTabBody;
+	var prAddTabLabel;
 	var prAddTabPressed;
-	var prMinTabWidth;
-	var prTabViews;
+	var prAddTabStrip;
+	var prAddTabView;
+	var prAddViewFunc;
+	var prBackgroundColour;
 	var prCanSwitchTab;
-	var prSelectFunc;
-	var prCloseLabels;
-	var prPageViews;
 	var prCloseFunc;
+	var prCloseLabels;
+	var prCornerRadius;
+	var prForegroundColour;
+	var prLabels;
+	var prMinTabWidth;
+	var prPageLayout;
+	var prPagePadding;
+	var prPageViews;
+	var prPages;
+	var prPagesView;
+	var prSelectFunc;
+	var prSelectedIndex;
+	var prSelectedTabTextColour;
+	var prStrips;
+	var prTabBar;
+	var prTabBarView;
+	var prTabBodies;
+	var prTabCount;
+	var prTabFont;
+	var prTabGapWidth;
+	var prTabHeight;
+	var prTabViews;
+	var prUnselectedTabTextColour;
 
 	addTab {
 		|name, view|
@@ -96,6 +96,93 @@ Tabset : SCViewHolder {
 		});
 	}
 
+	addViewFunc {
+		^prAddViewFunc;
+	}
+
+	addViewFunc_ {
+		|func|
+		if (func.isNil, {
+			prAddViewFunc = nil;
+			this.prRemoveAddTab;
+		}, {
+			Validator.validateMethodParameterType(func, Function, "func", "Tabset", "addViewFunc_");
+			prAddViewFunc = func;
+			this.prShowAddTab;
+		});
+	}
+
+	backgroundColour {
+		^prBackgroundColour;
+	}
+
+	backgroundColour_ {
+		|colour|
+		Validator.validateMethodParameterType(colour, Color, "colour", "Tabset", "backgroundColour_");
+		prBackgroundColour = colour;
+		prTabBarView.background_(colour);
+		this.prSyncStrips;
+		this.prSyncAddTab;
+	}
+
+	canSwitchTab {
+		^prCanSwitchTab;
+	}
+
+	canSwitchTab_ {
+		|newCanSwitchTab|
+		Validator.validateMethodParameterType(newCanSwitchTab, Boolean, "newCanSwitchTab", "Tabset", "canSwitchTab_");
+		prCanSwitchTab = newCanSwitchTab;
+	}
+
+	closeFunc {
+		^prCloseFunc;
+	}
+
+	closeFunc_ {
+		|func|
+		if (func.notNil, {
+			Validator.validateMethodParameterType(func, Function, "func", "Tabset", "closeFunc_");
+		});
+		prCloseFunc = func;
+	}
+
+	cornerRadius {
+		^prCornerRadius;
+	}
+
+	cornerRadius_ {
+		|newCornerRadius|
+		Validator.validateMethodParameterType(newCornerRadius, SimpleNumber, "newCornerRadius", "Tabset", "cornerRadius_");
+		if (newCornerRadius < 0, {
+			Error(format("The newCornerRadius parameter provided to Tabset.cornerRadius_ must not be less than 0. The value % was provided.", newCornerRadius)).throw;
+		});
+		prCornerRadius = newCornerRadius;
+		prTabBodies.do({
+			|body|
+			body.refresh;
+		});
+		prPagesView.refresh;
+		this.prSyncAddTab;
+	}
+
+	foregroundColour {
+		^prForegroundColour;
+	}
+
+	foregroundColour_ {
+		|colour|
+		Validator.validateMethodParameterType(colour, Color, "colour", "Tabset", "foregroundColour_");
+		prForegroundColour = colour;
+		prTabBodies.do({
+			|body|
+			body.refresh;
+		});
+		prPagesView.refresh;
+		this.prSyncStrips;
+		this.prSyncAddTab;
+	}
+
 	init {
 		var pages, tabBar;
 		prTabCount = 0;
@@ -148,8 +235,64 @@ Tabset : SCViewHolder {
 		);
 	}
 
+	minTabWidth {
+		^prMinTabWidth;
+	}
+
+	minTabWidth_ {
+		|newMinTabWidth|
+		Validator.validateMethodParameterType(newMinTabWidth, SimpleNumber, "newMinTabWidth", "Tabset", "minTabWidth_");
+		if (newMinTabWidth < 0, {
+			Error(format("The newMinTabWidth parameter provided to Tabset.minTabWidth_ must not be less than 0. The value % was provided.", newMinTabWidth)).throw;
+		});
+		prMinTabWidth = newMinTabWidth;
+		this.prApplyAllTabWidths;
+		this.prSyncAddTab;
+	}
+
 	*new {
 		^super.new.init;
+	}
+
+	pagePadding {
+		^prPagePadding;
+	}
+
+	pagePadding_ {
+		|newPagePadding|
+		Validator.validateMethodParameterType(newPagePadding, SimpleNumber, "newPagePadding", "Tabset", "pagePadding_");
+		if (newPagePadding < 0, {
+			Error(format("The newPagePadding parameter provided to Tabset.pagePadding_ must not be less than 0. The value % was provided.", newPagePadding)).throw;
+		});
+		prPagePadding = newPagePadding;
+		prPageLayout.margins_(prPagePadding);
+	}
+
+	prAddTabMouseDown {
+		prAddTabPressed = true;
+		prAddTabLabel.stringColor_(prSelectedTabTextColour);
+	}
+
+	prAddTabMouseLeave {
+		if (prAddTabPressed, {
+			prAddTabPressed = false;
+			prAddTabLabel.stringColor_(prUnselectedTabTextColour);
+		});
+	}
+
+	prAddTabMouseUp {
+		if (prAddTabPressed, {
+			prAddTabPressed = false;
+			prAddTabLabel.stringColor_(prUnselectedTabTextColour);
+			this.prRunAddViewFunc;
+		});
+	}
+
+	prApplyAllTabWidths {
+		prTabViews.do({
+			|tabView, index|
+			this.prApplyTabWidth(tabView, prLabels[index], true);
+		});
 	}
 
 	prApplyTabHeight {
@@ -159,71 +302,18 @@ Tabset : SCViewHolder {
 		prTabBarView.maxHeight_(barHeight);
 	}
 
-	prSelectTab {
-		|index|
-		var switched;
-		switched = index != prSelectedIndex;
-		if (switched && { prCanSwitchTab.not }, {
-			^this;
+	prApplyTabWidth {
+		|tabView, label, includeClose = false|
+		var width;
+		width = label.string.bounds(prTabFont).width + 20;
+		if (includeClose, {
+			width = width + 16;
 		});
-		prSelectedIndex = index;
-		prPages.index_(index);
-		this.prSyncStrips;
-		this.prSyncLabelColours;
-		if (switched && { prSelectFunc.notNil }, {
-			prSelectFunc.value(index);
+		if (width < prMinTabWidth, {
+			width = prMinTabWidth;
 		});
-	}
-
-	prSyncStrips {
-		prStrips.do({
-			|strip, stripIndex|
-			if (stripIndex == prSelectedIndex, {
-				strip.background_(prForegroundColour);
-			}, {
-				strip.background_(prBackgroundColour);
-			});
-		});
-	}
-
-	prSyncLabelColours {
-		prLabels.do({
-			|label, labelIndex|
-			if (labelIndex == prSelectedIndex, {
-				label.stringColor_(prSelectedTabTextColour);
-			}, {
-				label.stringColor_(prUnselectedTabTextColour);
-			});
-		});
-		prCloseLabels.do({
-			|closeLabel, labelIndex|
-			if (labelIndex == prSelectedIndex, {
-				closeLabel.stringColor_(prSelectedTabTextColour);
-			}, {
-				closeLabel.stringColor_(prUnselectedTabTextColour);
-			});
-		});
-		this.prSyncAddTab;
-	}
-
-	prDrawTabBody {
-		|view|
-		var height, radius, width;
-		width = view.bounds.width;
-		height = view.bounds.height;
-		radius = prCornerRadius.min(width * 0.5).min(height);
-		Pen.fillColor_(prForegroundColour);
-		if (radius <= 0, {
-			Pen.addRect(Rect(0, 0, width, height));
-		}, {
-			Pen.moveTo(radius @ 0);
-			Pen.arcTo(width @ 0, width @ radius, radius);
-			Pen.lineTo(width @ height);
-			Pen.lineTo(0 @ height);
-			Pen.lineTo(0 @ radius);
-			Pen.arcTo(0 @ 0, radius @ 0, radius);
-		});
-		Pen.fill;
+		tabView.minWidth_(width);
+		tabView.maxWidth_(width);
 	}
 
 	prDrawPages {
@@ -246,197 +336,115 @@ Tabset : SCViewHolder {
 		Pen.fill;
 	}
 
-	backgroundColour {
-		^prBackgroundColour;
-	}
-
-	backgroundColour_ {
-		|colour|
-		Validator.validateMethodParameterType(colour, Color, "colour", "Tabset", "backgroundColour_");
-		prBackgroundColour = colour;
-		prTabBarView.background_(colour);
-		this.prSyncStrips;
-		this.prSyncAddTab;
-	}
-
-	foregroundColour {
-		^prForegroundColour;
-	}
-
-	foregroundColour_ {
-		|colour|
-		Validator.validateMethodParameterType(colour, Color, "colour", "Tabset", "foregroundColour_");
-		prForegroundColour = colour;
-		prTabBodies.do({
-			|body|
-			body.refresh;
-		});
-		prPagesView.refresh;
-		this.prSyncStrips;
-		this.prSyncAddTab;
-	}
-
-	tabHeight {
-		^prTabHeight;
-	}
-
-	tabHeight_ {
-		|newTabHeight|
-		Validator.validateMethodParameterType(newTabHeight, SimpleNumber, "newTabHeight", "Tabset", "tabHeight_");
-		if (newTabHeight <= 0, {
-			Error(format("The newTabHeight parameter provided to Tabset.tabHeight_ must be greater than 0. The value % was provided.", newTabHeight)).throw;
-		});
-		prTabHeight = newTabHeight;
-		this.prApplyTabHeight;
-	}
-
-	tabGapWidth {
-		^prTabGapWidth;
-	}
-
-	tabGapWidth_ {
-		|newTabGapWidth|
-		Validator.validateMethodParameterType(newTabGapWidth, SimpleNumber, "newTabGapWidth", "Tabset", "tabGapWidth_");
-		if (newTabGapWidth < 0, {
-			Error(format("The newTabGapWidth parameter provided to Tabset.tabGapWidth_ must not be less than 0. The value % was provided.", newTabGapWidth)).throw;
-		});
-		prTabGapWidth = newTabGapWidth;
-		prTabBar.spacing_(prTabGapWidth);
-		prStrips.do({
-			|strip|
-			strip.minHeight_(prTabGapWidth);
-			strip.maxHeight_(prTabGapWidth);
-		});
-		this.prApplyTabHeight;
-		this.prSyncAddTab;
-	}
-
-	tabFont {
-		^prTabFont;
-	}
-
-	tabFont_ {
-		|newTabFont|
-		Validator.validateMethodParameterType(newTabFont, Font, "newTabFont", "Tabset", "tabFont_");
-		prTabFont = newTabFont;
-		prLabels.do({
-			|label|
-			label.font_(prTabFont);
-		});
-		prCloseLabels.do({
-			|closeLabel|
-			closeLabel.font_(prTabFont);
-		});
-		this.prApplyAllTabWidths;
-		this.prSyncAddTab;
-	}
-
-	cornerRadius {
-		^prCornerRadius;
-	}
-
-	cornerRadius_ {
-		|newCornerRadius|
-		Validator.validateMethodParameterType(newCornerRadius, SimpleNumber, "newCornerRadius", "Tabset", "cornerRadius_");
-		if (newCornerRadius < 0, {
-			Error(format("The newCornerRadius parameter provided to Tabset.cornerRadius_ must not be less than 0. The value % was provided.", newCornerRadius)).throw;
-		});
-		prCornerRadius = newCornerRadius;
-		prTabBodies.do({
-			|body|
-			body.refresh;
-		});
-		prPagesView.refresh;
-		this.prSyncAddTab;
-	}
-
-	selectedTabTextColour {
-		^prSelectedTabTextColour;
-	}
-
-	selectedTabTextColour_ {
-		|colour|
-		Validator.validateMethodParameterType(colour, Color, "colour", "Tabset", "selectedTabTextColour_");
-		prSelectedTabTextColour = colour;
-		this.prSyncLabelColours;
-	}
-
-	unselectedTabTextColour {
-		^prUnselectedTabTextColour;
-	}
-
-	unselectedTabTextColour_ {
-		|colour|
-		Validator.validateMethodParameterType(colour, Color, "colour", "Tabset", "unselectedTabTextColour_");
-		prUnselectedTabTextColour = colour;
-		this.prSyncLabelColours;
-	}
-
-	pagePadding {
-		^prPagePadding;
-	}
-
-	pagePadding_ {
-		|newPagePadding|
-		Validator.validateMethodParameterType(newPagePadding, SimpleNumber, "newPagePadding", "Tabset", "pagePadding_");
-		if (newPagePadding < 0, {
-			Error(format("The newPagePadding parameter provided to Tabset.pagePadding_ must not be less than 0. The value % was provided.", newPagePadding)).throw;
-		});
-		prPagePadding = newPagePadding;
-		prPageLayout.margins_(prPagePadding);
-	}
-
-	addViewFunc {
-		^prAddViewFunc;
-	}
-
-	addViewFunc_ {
-		|func|
-		if (func.isNil, {
-			prAddViewFunc = nil;
-			this.prRemoveAddTab;
+	prDrawTabBody {
+		|view|
+		var height, radius, width;
+		width = view.bounds.width;
+		height = view.bounds.height;
+		radius = prCornerRadius.min(width * 0.5).min(height);
+		Pen.fillColor_(prForegroundColour);
+		if (radius <= 0, {
+			Pen.addRect(Rect(0, 0, width, height));
 		}, {
-			Validator.validateMethodParameterType(func, Function, "func", "Tabset", "addViewFunc_");
-			prAddViewFunc = func;
-			this.prShowAddTab;
+			Pen.moveTo(radius @ 0);
+			Pen.arcTo(width @ 0, width @ radius, radius);
+			Pen.lineTo(width @ height);
+			Pen.lineTo(0 @ height);
+			Pen.lineTo(0 @ radius);
+			Pen.arcTo(0 @ 0, radius @ 0, radius);
+		});
+		Pen.fill;
+	}
+
+	prRemoveAddTab {
+		if (prAddTabView.notNil, {
+			prAddTabView.remove;
+		});
+		prAddTabView = nil;
+		prAddTabLabel = nil;
+		prAddTabStrip = nil;
+		prAddTabBody = nil;
+		prAddTabPressed = false;
+	}
+
+	prRemoveTab {
+		|index|
+		var page, selected, tabView;
+		tabView = prTabViews[index];
+		page = prPageViews[index];
+		tabView.remove;
+		page.asView.remove;
+		prTabViews.removeAt(index);
+		prLabels.removeAt(index);
+		prCloseLabels.removeAt(index);
+		prTabBodies.removeAt(index);
+		prStrips.removeAt(index);
+		prPageViews.removeAt(index);
+		prTabCount = prTabCount - 1;
+		selected = prSelectedIndex;
+		if (prTabCount == 0, {
+			prSelectedIndex = nil;
+		}, {
+			if (index < selected, {
+				prSelectedIndex = selected - 1;
+				prPages.index_(prSelectedIndex);
+				this.prSyncStrips;
+				this.prSyncLabelColours;
+			}, {
+				if (index == selected, {
+					prSelectedIndex = nil;
+					this.prSelectTab(index.min(prTabCount - 1));
+				});
+			});
 		});
 	}
 
-	minTabWidth {
-		^prMinTabWidth;
-	}
-
-	minTabWidth_ {
-		|newMinTabWidth|
-		Validator.validateMethodParameterType(newMinTabWidth, SimpleNumber, "newMinTabWidth", "Tabset", "minTabWidth_");
-		if (newMinTabWidth < 0, {
-			Error(format("The newMinTabWidth parameter provided to Tabset.minTabWidth_ must not be less than 0. The value % was provided.", newMinTabWidth)).throw;
+	prRequestCloseTab {
+		|index|
+		if (index.isNil or: { index < 0 } or: { index >= prTabCount }, {
+			^this;
 		});
-		prMinTabWidth = newMinTabWidth;
-		this.prApplyAllTabWidths;
-		this.prSyncAddTab;
-	}
-
-	canSwitchTab {
-		^prCanSwitchTab;
-	}
-
-	canSwitchTab_ {
-		|newCanSwitchTab|
-		Validator.validateMethodParameterType(newCanSwitchTab, Boolean, "newCanSwitchTab", "Tabset", "canSwitchTab_");
-		prCanSwitchTab = newCanSwitchTab;
-	}
-
-	selectFunc {
-		^prSelectFunc;
-	}
-
-	selectFunc_ {
-		|func|
-		if (func.notNil, {
-			Validator.validateMethodParameterType(func, Function, "func", "Tabset", "selectFunc_");
+		if (prCloseFunc.notNil, {
+			prCloseFunc.value(index);
 		});
-		prSelectFunc = func;
+		this.prRemoveTab(index);
+	}
+
+	prRunAddViewFunc {
+		var index, name, pageView, result;
+		if (prCanSwitchTab.not, {
+			^this;
+		});
+		result = prAddViewFunc.value;
+		name = nil;
+		pageView = nil;
+		if (result.isKindOf(Array) && { result.size == 2 }, {
+			name = result[0];
+			pageView = result[1];
+		});
+		if (name.isKindOf(String) && { pageView.isKindOf(View) || { pageView.isKindOf(SCViewHolder) } }, {
+			index = prTabCount;
+			this.addTab(name, pageView);
+			this.prSelectTab(index);
+		}, {
+			"ERROR: The Function in Tabset.addViewFunc must return an Array of a String and a View or SCViewHolder.".postln;
+		});
+	}
+
+	prSelectTab {
+		|index|
+		var switched;
+		switched = index != prSelectedIndex;
+		if (switched && { prCanSwitchTab.not }, {
+			^this;
+		});
+		prSelectedIndex = index;
+		prPages.index_(index);
+		this.prSyncStrips;
+		this.prSyncLabelColours;
+		if (switched && { prSelectFunc.notNil }, {
+			prSelectFunc.value(index);
+		});
 	}
 
 	prShowAddTab {
@@ -474,58 +482,6 @@ Tabset : SCViewHolder {
 		prTabBar.insert(prAddTabView, prTabCount);
 	}
 
-	prRemoveAddTab {
-		if (prAddTabView.notNil, {
-			prAddTabView.remove;
-		});
-		prAddTabView = nil;
-		prAddTabLabel = nil;
-		prAddTabStrip = nil;
-		prAddTabBody = nil;
-		prAddTabPressed = false;
-	}
-
-	prAddTabMouseDown {
-		prAddTabPressed = true;
-		prAddTabLabel.stringColor_(prSelectedTabTextColour);
-	}
-
-	prAddTabMouseLeave {
-		if (prAddTabPressed, {
-			prAddTabPressed = false;
-			prAddTabLabel.stringColor_(prUnselectedTabTextColour);
-		});
-	}
-
-	prAddTabMouseUp {
-		if (prAddTabPressed, {
-			prAddTabPressed = false;
-			prAddTabLabel.stringColor_(prUnselectedTabTextColour);
-			this.prRunAddViewFunc;
-		});
-	}
-
-	prRunAddViewFunc {
-		var index, name, pageView, result;
-		if (prCanSwitchTab.not, {
-			^this;
-		});
-		result = prAddViewFunc.value;
-		name = nil;
-		pageView = nil;
-		if (result.isKindOf(Array) && { result.size == 2 }, {
-			name = result[0];
-			pageView = result[1];
-		});
-		if (name.isKindOf(String) && { pageView.isKindOf(View) || { pageView.isKindOf(SCViewHolder) } }, {
-			index = prTabCount;
-			this.addTab(name, pageView);
-			this.prSelectTab(index);
-		}, {
-			"ERROR: The Function in Tabset.addViewFunc must return an Array of a String and a View or SCViewHolder.".postln;
-		});
-	}
-
 	prSyncAddTab {
 		if (prAddTabLabel.notNil, {
 			prAddTabLabel.font_(prTabFont);
@@ -548,79 +504,123 @@ Tabset : SCViewHolder {
 		});
 	}
 
-	prApplyTabWidth {
-		|tabView, label, includeClose = false|
-		var width;
-		width = label.string.bounds(prTabFont).width + 20;
-		if (includeClose, {
-			width = width + 16;
-		});
-		if (width < prMinTabWidth, {
-			width = prMinTabWidth;
-		});
-		tabView.minWidth_(width);
-		tabView.maxWidth_(width);
-	}
-
-	prApplyAllTabWidths {
-		prTabViews.do({
-			|tabView, index|
-			this.prApplyTabWidth(tabView, prLabels[index], true);
-		});
-	}
-
-	closeFunc {
-		^prCloseFunc;
-	}
-
-	closeFunc_ {
-		|func|
-		if (func.notNil, {
-			Validator.validateMethodParameterType(func, Function, "func", "Tabset", "closeFunc_");
-		});
-		prCloseFunc = func;
-	}
-
-	prRequestCloseTab {
-		|index|
-		if (index.isNil or: { index < 0 } or: { index >= prTabCount }, {
-			^this;
-		});
-		if (prCloseFunc.notNil, {
-			prCloseFunc.value(index);
-		});
-		this.prRemoveTab(index);
-	}
-
-	prRemoveTab {
-		|index|
-		var page, selected, tabView;
-		tabView = prTabViews[index];
-		page = prPageViews[index];
-		tabView.remove;
-		page.asView.remove;
-		prTabViews.removeAt(index);
-		prLabels.removeAt(index);
-		prCloseLabels.removeAt(index);
-		prTabBodies.removeAt(index);
-		prStrips.removeAt(index);
-		prPageViews.removeAt(index);
-		prTabCount = prTabCount - 1;
-		selected = prSelectedIndex;
-		if (prTabCount == 0, {
-			prSelectedIndex = nil;
-		}, {
-			if (index < selected, {
-				prSelectedIndex = selected - 1;
-				prPages.index_(prSelectedIndex);
-				this.prSyncStrips;
-				this.prSyncLabelColours;
+	prSyncLabelColours {
+		prLabels.do({
+			|label, labelIndex|
+			if (labelIndex == prSelectedIndex, {
+				label.stringColor_(prSelectedTabTextColour);
 			}, {
-				if (index == selected, {
-					prSelectedIndex = nil;
-					this.prSelectTab(index.min(prTabCount - 1));
-				});
+				label.stringColor_(prUnselectedTabTextColour);
 			});
 		});
+		prCloseLabels.do({
+			|closeLabel, labelIndex|
+			if (labelIndex == prSelectedIndex, {
+				closeLabel.stringColor_(prSelectedTabTextColour);
+			}, {
+				closeLabel.stringColor_(prUnselectedTabTextColour);
+			});
+		});
+		this.prSyncAddTab;
+	}
+
+	prSyncStrips {
+		prStrips.do({
+			|strip, stripIndex|
+			if (stripIndex == prSelectedIndex, {
+				strip.background_(prForegroundColour);
+			}, {
+				strip.background_(prBackgroundColour);
+			});
+		});
+	}
+
+	selectFunc {
+		^prSelectFunc;
+	}
+
+	selectFunc_ {
+		|func|
+		if (func.notNil, {
+			Validator.validateMethodParameterType(func, Function, "func", "Tabset", "selectFunc_");
+		});
+		prSelectFunc = func;
+	}
+
+	selectedTabTextColour {
+		^prSelectedTabTextColour;
+	}
+
+	selectedTabTextColour_ {
+		|colour|
+		Validator.validateMethodParameterType(colour, Color, "colour", "Tabset", "selectedTabTextColour_");
+		prSelectedTabTextColour = colour;
+		this.prSyncLabelColours;
+	}
+
+	tabFont {
+		^prTabFont;
+	}
+
+	tabFont_ {
+		|newTabFont|
+		Validator.validateMethodParameterType(newTabFont, Font, "newTabFont", "Tabset", "tabFont_");
+		prTabFont = newTabFont;
+		prLabels.do({
+			|label|
+			label.font_(prTabFont);
+		});
+		prCloseLabels.do({
+			|closeLabel|
+			closeLabel.font_(prTabFont);
+		});
+		this.prApplyAllTabWidths;
+		this.prSyncAddTab;
+	}
+
+	tabGapWidth {
+		^prTabGapWidth;
+	}
+
+	tabGapWidth_ {
+		|newTabGapWidth|
+		Validator.validateMethodParameterType(newTabGapWidth, SimpleNumber, "newTabGapWidth", "Tabset", "tabGapWidth_");
+		if (newTabGapWidth < 0, {
+			Error(format("The newTabGapWidth parameter provided to Tabset.tabGapWidth_ must not be less than 0. The value % was provided.", newTabGapWidth)).throw;
+		});
+		prTabGapWidth = newTabGapWidth;
+		prTabBar.spacing_(prTabGapWidth);
+		prStrips.do({
+			|strip|
+			strip.minHeight_(prTabGapWidth);
+			strip.maxHeight_(prTabGapWidth);
+		});
+		this.prApplyTabHeight;
+		this.prSyncAddTab;
+	}
+
+	tabHeight {
+		^prTabHeight;
+	}
+
+	tabHeight_ {
+		|newTabHeight|
+		Validator.validateMethodParameterType(newTabHeight, SimpleNumber, "newTabHeight", "Tabset", "tabHeight_");
+		if (newTabHeight <= 0, {
+			Error(format("The newTabHeight parameter provided to Tabset.tabHeight_ must be greater than 0. The value % was provided.", newTabHeight)).throw;
+		});
+		prTabHeight = newTabHeight;
+		this.prApplyTabHeight;
+	}
+
+	unselectedTabTextColour {
+		^prUnselectedTabTextColour;
+	}
+
+	unselectedTabTextColour_ {
+		|colour|
+		Validator.validateMethodParameterType(colour, Color, "colour", "Tabset", "unselectedTabTextColour_");
+		prUnselectedTabTextColour = colour;
+		this.prSyncLabelColours;
 	}
 }

@@ -33,6 +33,9 @@ A new TELETYPE::DrumProgrammer:: instance.
 
 INSTANCEMETHODS::
 
+METHOD:: destroy
+Stops playback, releases dependants, and drops the grid's notes, undo history, and choice tree. A later AppClock or playhead callback does nothing. LINK::Classes/DrumProgrammerContainer:: calls this when a tab is closed, then the tabset removes the grid's view.
+
 METHOD:: loadPattern
 Stops playback, sets the player's MIDI channel, rebuilds the rows from CODE::drumMappings::, and places CODE::pattern::'s hits. The step count is the pattern duration divided by a 16th note. Each hit lasts CODE::0.0625:: beats, and its part number is its MIDI note number. The undo stack is cleared. Times are snapped to the 16th-note grid.
 
@@ -59,9 +62,6 @@ Stops playback and clears the playing-column outline. When this view was constru
 
 METHOD:: undo
 Restores the previous recorded command on this grid. Does nothing when the undo stack is empty. A command records a step only when its LINK::Classes/Command#-beforeImage:: is a non-empty dictionary.
-
-METHOD:: destroy
-Stops playback, releases dependants, and drops the grid's notes, undo history, and choice tree. A later AppClock or playhead callback does nothing. LINK::Classes/DrumProgrammerContainer:: calls this when a tab is closed, then the tabset removes the grid's view.
 
 PRIVATE:: init, prAddDrumSound, prAddNote, prAddOneStep, prAddStep, prClearColumnHighlight, prClearRowSelection, prDropNotesForNoteNumber, prExecuteCommand, prFindVisibleNote, prHighlightColumn, prIdleDrumMappings, prInstallChoice, prInstallKeyDown, prInstallRow, prInstallStructure, prKeyDownReturn, prLayoutCanvas, prMakeButton, prMakeLabel, prMakeRow, prMakeStep, prNoteStartTime, prPlaceLoadedNote, prPlay, prPreviewDrum, prRebindSquares, prRecordAmplitudeGesture, prRefreshChoiceMenus, prRefreshFromTree, prRefreshRemoveButtons, prRemoveDrumSound, prRemoveNote, prRemoveOneStep, prRemoveStep, prReplaceRows, prResetTree, prSelectChoiceSource, prSelectRow, prSelectedNotes, prSetButtonEnabled, prSetLabelPressed, prSortedNoteNumbers, prStop, prSyncRowBackground, prSyncRowBorders, prSyncSequence, prSyncSquareBorder, prSyncVisibleNotes, prUpdateLoopEnd
 

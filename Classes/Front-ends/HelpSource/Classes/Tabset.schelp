@@ -25,71 +25,17 @@ The label text. A LINK::Classes/String::.
 ARGUMENT:: view
 The page contents. A LINK::Classes/View:: or an LINK::Classes/SCViewHolder::.
 
-METHOD:: backgroundColour
-The colour of the bar behind the tabs. CODE::backgroundColour_:: replaces it.
-
-ARGUMENT:: colour
-The new colour when setting. A LINK::Classes/Color::.
-
-METHOD:: foregroundColour
-The colour of every tab and every page. CODE::foregroundColour_:: replaces it, including tabs and pages already added.
-
-ARGUMENT:: colour
-The new colour when setting. A LINK::Classes/Color::.
-
-METHOD:: tabHeight
-The height of each tab in pixels, excluding the bottom strip. The default is 50. CODE::tabHeight_:: replaces it. The value must be greater than 0.
-
-ARGUMENT:: newTabHeight
-The new height when setting. A LINK::Classes/SimpleNumber:: greater than 0.
-
-METHOD:: tabGapWidth
-The space between tabs, and the height of the strip at the bottom of each tab, in pixels. The default is 5. There is no space before the first tab. CODE::tabGapWidth_:: replaces it, including tabs already added. The value must not be less than 0.
-
-ARGUMENT:: newTabGapWidth
-The new size when setting. A LINK::Classes/SimpleNumber:: greater than or equal to 0.
-
-METHOD:: tabFont
-The LINK::Classes/Font:: used for every tab label. The default is CODE::Font.default::. CODE::tabFont_:: replaces it, including tabs already added.
-
-ARGUMENT:: newTabFont
-The new font when setting. A LINK::Classes/Font::.
-
-METHOD:: cornerRadius
-The radius in pixels of the top two corners of each tab, and of the bottom two corners of the page area. The bottom corners of each tab and the top corners of the page area stay square. The default is 0. CODE::cornerRadius_:: replaces it, including tabs already added. The value must not be less than 0. A radius larger than the area being drawn is drawn no larger than half that area's width or its full height.
-
-ARGUMENT:: newCornerRadius
-The new radius when setting. A LINK::Classes/SimpleNumber:: greater than or equal to 0.
-
-METHOD:: selectedTabTextColour
-The colour of the selected tab's label. The default is black. CODE::selectedTabTextColour_:: replaces it.
-
-ARGUMENT:: colour
-The new colour when setting. A LINK::Classes/Color::.
-
-METHOD:: unselectedTabTextColour
-The colour of every tab label except the selected one. The default is CODE::Color.grey::. CODE::unselectedTabTextColour_:: replaces it, including tabs already added.
-
-ARGUMENT:: colour
-The new colour when setting. A LINK::Classes/Color::.
-
-METHOD:: pagePadding
-The space in pixels between the page contents and each edge of the page area. The default is 5. CODE::pagePadding_:: replaces it, including pages already added. The value must not be less than 0.
-
-ARGUMENT:: newPagePadding
-The new padding when setting. A LINK::Classes/SimpleNumber:: greater than or equal to 0.
-
 METHOD:: addViewFunc
 The LINK::Classes/Function:: that creates a tab when the CODE::+:: tab is released. CODE::nil:: hides that tab. CODE::addViewFunc_:: replaces it. The function returns an LINK::Classes/Array:: of two items: the tab name, then the page LINK::Classes/View:: or LINK::Classes/SCViewHolder::.
 
 ARGUMENT:: func
 The new function when setting. A LINK::Classes/Function::, or CODE::nil:: to hide the CODE::+:: tab.
 
-METHOD:: minTabWidth
-The minimum width of each tab in pixels, including the CODE::+:: tab. The default is 50. A tab uses this width, or the width of its label plus 20 pixels, plus 16 pixels for CODE::x:: on a named tab, whichever is larger. CODE::minTabWidth_:: replaces it, including tabs already added. The value must not be less than 0.
+METHOD:: backgroundColour
+The colour of the bar behind the tabs. CODE::backgroundColour_:: replaces it.
 
-ARGUMENT:: newMinTabWidth
-The new minimum width when setting. A LINK::Classes/SimpleNumber:: greater than or equal to 0.
+ARGUMENT:: colour
+The new colour when setting. A LINK::Classes/Color::.
 
 METHOD:: canSwitchTab
 When CODE::true::, the default, clicking another tab selects it, and releasing the CODE::+:: tab runs LINK::#-addViewFunc::. When CODE::false::, a click on any tab other than the selected one does nothing, and releasing CODE::+:: does not run LINK::#-addViewFunc::. CODE::canSwitchTab_:: replaces it.
@@ -97,19 +43,73 @@ When CODE::true::, the default, clicking another tab selects it, and releasing t
 ARGUMENT:: newCanSwitchTab
 The new value when setting. A LINK::Classes/Boolean::.
 
-METHOD:: selectFunc
-The LINK::Classes/Function:: called with the new tab index after a different tab is selected, including the first tab. Clicking the tab that is already selected does not call it. A switch that LINK::#-canSwitchTab:: refuses does not call it. CODE::nil:: means no function is called. CODE::selectFunc_:: replaces it.
-
-ARGUMENT:: func
-The new function when setting. A LINK::Classes/Function:: that receives the new index, or CODE::nil::.
-
 METHOD:: closeFunc
 The LINK::Classes/Function:: called with the tab index when CODE::x:: is clicked, before that tab is removed. CODE::nil:: means the tab is still removed and no function is called. CODE::closeFunc_:: replaces it.
 
 ARGUMENT:: func
 The new function when setting. A LINK::Classes/Function:: that receives the tab index, or CODE::nil::.
 
-PRIVATE:: init, prApplyTabHeight, prSelectTab, prSyncStrips, prSyncLabelColours, prDrawTabBody, prDrawPages, prShowAddTab, prRemoveAddTab, prAddTabMouseDown, prAddTabMouseLeave, prAddTabMouseUp, prRunAddViewFunc, prSyncAddTab, prApplyTabWidth, prApplyAllTabWidths, prRequestCloseTab, prRemoveTab
+METHOD:: cornerRadius
+The radius in pixels of the top two corners of each tab, and of the bottom two corners of the page area. The bottom corners of each tab and the top corners of the page area stay square. The default is 0. CODE::cornerRadius_:: replaces it, including tabs already added. The value must not be less than 0. A radius larger than the area being drawn is drawn no larger than half that area's width or its full height.
+
+ARGUMENT:: newCornerRadius
+The new radius when setting. A LINK::Classes/SimpleNumber:: greater than or equal to 0.
+
+METHOD:: foregroundColour
+The colour of every tab and every page. CODE::foregroundColour_:: replaces it, including tabs and pages already added.
+
+ARGUMENT:: colour
+The new colour when setting. A LINK::Classes/Color::.
+
+METHOD:: minTabWidth
+The minimum width of each tab in pixels, including the CODE::+:: tab. The default is 50. A tab uses this width, or the width of its label plus 20 pixels, plus 16 pixels for CODE::x:: on a named tab, whichever is larger. CODE::minTabWidth_:: replaces it, including tabs already added. The value must not be less than 0.
+
+ARGUMENT:: newMinTabWidth
+The new minimum width when setting. A LINK::Classes/SimpleNumber:: greater than or equal to 0.
+
+METHOD:: pagePadding
+The space in pixels between the page contents and each edge of the page area. The default is 5. CODE::pagePadding_:: replaces it, including pages already added. The value must not be less than 0.
+
+ARGUMENT:: newPagePadding
+The new padding when setting. A LINK::Classes/SimpleNumber:: greater than or equal to 0.
+
+METHOD:: selectFunc
+The LINK::Classes/Function:: called with the new tab index after a different tab is selected, including the first tab. Clicking the tab that is already selected does not call it. A switch that LINK::#-canSwitchTab:: refuses does not call it. CODE::nil:: means no function is called. CODE::selectFunc_:: replaces it.
+
+ARGUMENT:: func
+The new function when setting. A LINK::Classes/Function:: that receives the new index, or CODE::nil::.
+
+METHOD:: selectedTabTextColour
+The colour of the selected tab's label. The default is black. CODE::selectedTabTextColour_:: replaces it.
+
+ARGUMENT:: colour
+The new colour when setting. A LINK::Classes/Color::.
+
+METHOD:: tabFont
+The LINK::Classes/Font:: used for every tab label. The default is CODE::Font.default::. CODE::tabFont_:: replaces it, including tabs already added.
+
+ARGUMENT:: newTabFont
+The new font when setting. A LINK::Classes/Font::.
+
+METHOD:: tabGapWidth
+The space between tabs, and the height of the strip at the bottom of each tab, in pixels. The default is 5. There is no space before the first tab. CODE::tabGapWidth_:: replaces it, including tabs already added. The value must not be less than 0.
+
+ARGUMENT:: newTabGapWidth
+The new size when setting. A LINK::Classes/SimpleNumber:: greater than or equal to 0.
+
+METHOD:: tabHeight
+The height of each tab in pixels, excluding the bottom strip. The default is 50. CODE::tabHeight_:: replaces it. The value must be greater than 0.
+
+ARGUMENT:: newTabHeight
+The new height when setting. A LINK::Classes/SimpleNumber:: greater than 0.
+
+METHOD:: unselectedTabTextColour
+The colour of every tab label except the selected one. The default is CODE::Color.grey::. CODE::unselectedTabTextColour_:: replaces it, including tabs already added.
+
+ARGUMENT:: colour
+The new colour when setting. A LINK::Classes/Color::.
+
+PRIVATE:: init, prAddTabMouseDown, prAddTabMouseLeave, prAddTabMouseUp, prApplyAllTabWidths, prApplyTabHeight, prApplyTabWidth, prDrawPages, prDrawTabBody, prRemoveAddTab, prRemoveTab, prRequestCloseTab, prRunAddViewFunc, prSelectTab, prShowAddTab, prSyncAddTab, prSyncLabelColours, prSyncStrips
 
 EXAMPLES::
 

@@ -69,9 +69,6 @@ Deletes every selected note by executing LINK::Classes/DeleteCommand::. An empty
 METHOD:: destroy
 Stops recording and loop playback, releases dependants, and drops the roll's notes, undo history, and choice tree. A later AppClock or playhead callback does nothing. LINK::Classes/PianoRollContainer:: calls this when a tab is closed, then the tabset removes the roll's view.
 
-METHOD:: focusBackground
-Gives keyboard focus to the note area.
-
 METHOD:: fixedLoopLength
 The predefined loop length in beats, or CODE::nil:: when the loop is Unlimited. Setting a positive number snaps it to a quarter beat and places the loop from canvas beat 4 to beat 4 plus that length, growing the canvas if needed. Setting CODE::nil:: clears the loop and restores Unlimited recording. This can be set only while the roll is not recording and has no notes.
 
@@ -80,6 +77,9 @@ A positive number of beats, or CODE::nil:: for Unlimited.
 
 RETURNS::
 A LINK::Classes/Number:: of beats, or CODE::nil::.
+
+METHOD:: focusBackground
+Gives keyboard focus to the note area.
 
 METHOD:: loadPattern
 Places CODE::pattern:: on this roll. Each note is shifted by four beats, so the phrase starts at time 4. Counting the left edge as beat 1, that is beat 5. A leading rest stays inside the phrase, after that margin. The loop starts at time 4 and ends at time 4 plus LINK::Classes/PianoRollPattern#-duration::, which includes the final step's CODE::\dur::. The playhead time is put on the loop start, and the playhead line stays hidden until play or record. A zero duration leaves the loop unset. The end is not snapped to a quarter beat and is not clipped to the canvas. Notes are inserted directly, with no undo step. The canvas grows when the loop end or a note stop is past its current end, which starts at 64 beats. Playback uses CODE::midiChannel::. When every note carries the same numeric CODE::\chan::, that channel is used instead.

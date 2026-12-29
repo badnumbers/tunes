@@ -1,11 +1,6 @@
 ViewablePatternUnitTests : BNUnitTest {
 	var prSequencer;
 
-	setUp {
-		super.setUp;
-		prSequencer = Sequencer();
-	}
-
 	prRefusal {
 		|id, pattern|
 		prSequencer.addMidiSequence(id, this.prSynthId, pattern);
@@ -17,6 +12,11 @@ ViewablePatternUnitTests : BNUnitTest {
 			|item|
 			item.midiChannels.size > 0;
 		}).id;
+	}
+
+	setUp {
+		super.setUp;
+		prSequencer = Sequencer();
 	}
 
 	test_isViewablePattern_acceptsFinitePbindAndPpar {

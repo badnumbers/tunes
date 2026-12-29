@@ -1,10 +1,10 @@
 Config {
 	classvar configFileName = "config.yaml";
+	classvar prConfigLoaded = false;
 	classvar prHardwareSynthesizers;
 	classvar prMidi;
 	classvar prMidiKeyboards;
 	classvar prServer;
-	classvar prConfigLoaded = false;
 
 	*hardwareSynthesizers {
 		if (prConfigLoaded == false, {
@@ -16,6 +16,11 @@ Config {
 		});
 
 		^prHardwareSynthesizers;
+	}
+
+	*hasHardwareSynthesizer {
+		|synthId|
+		^this.hardwareSynthesizers.includesKey(synthId);
 	}
 
 	*load {
@@ -206,11 +211,6 @@ Config {
 				prServer = ServerConfig(2, 2);
 			});
 		});
-	}
-
-	*hasHardwareSynthesizer {
-		|synthId|
-		^this.hardwareSynthesizers.includesKey(synthId);
 	}
 
 	*midi {

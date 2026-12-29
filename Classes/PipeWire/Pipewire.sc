@@ -4,6 +4,29 @@ PipeWire {
 	classvar pr_OutputPortLeft = "alsa_output.usb-Focusrite_Scarlett_18i8_USB_F9YEUB09602D33-00.analog-surround-71:playback_FL";
 	classvar pr_OutputPortRight = "alsa_output.usb-Focusrite_Scarlett_18i8_USB_F9YEUB09602D33-00.analog-surround-71:playback_FR";
 
+	*connectAllToSoundcard {
+		Config.hardwareSynthesizers.do({
+			|synthesizer|
+			this.connectToSoundcard(synthesizer);
+		});
+	}
+
+	*connectMidiKeyboards {
+		var destinations;
+		if (Setup.testMode, {
+			^this;
+		});
+		this.prRefreshMidiEndpoints;
+		destinations = this.prMidiDestinations;
+		Config.midiKeyboards.do({
+			|keyboard|
+			destinations.do({
+				|destination|
+				this.prAconnect(keyboard, destination, false);
+			});
+		});
+	}
+
 	*connectToSoundcard {
 		|synthesizer|
 		Validator.validateMethodParameterPropertyType(synthesizer, \inputBusChannels, Array, "synthesizer", "PipeWire", "connectToSoundcard");
@@ -23,10 +46,10 @@ PipeWire {
 		});
 	}
 
-	*connectAllToSoundcard {
+	*disconnectAllFromSoundcard {
 		Config.hardwareSynthesizers.do({
 			|synthesizer|
-			this.connectToSoundcard(synthesizer);
+			this.disconnectFromSoundcard(synthesizer);
 		});
 	}
 
@@ -40,29 +63,6 @@ PipeWire {
 			// It may not be connected to both of them, but that doesn't matter.
 			this.prUnlink(inputBusChannel, pr_OutputPortLeft);
 			this.prUnlink(inputBusChannel, pr_OutputPortRight);
-		});
-	}
-
-	*disconnectAllFromSoundcard {
-		Config.hardwareSynthesizers.do({
-			|synthesizer|
-			this.disconnectFromSoundcard(synthesizer);
-		});
-	}
-
-	*connectMidiKeyboards {
-		var destinations;
-		if (Setup.testMode, {
-			^this;
-		});
-		this.prRefreshMidiEndpoints;
-		destinations = this.prMidiDestinations;
-		Config.midiKeyboards.do({
-			|keyboard|
-			destinations.do({
-				|destination|
-				this.prAconnect(keyboard, destination, false);
-			});
 		});
 	}
 
@@ -119,6 +119,18 @@ PipeWire {
 		^(endpoint.uid bitAnd: 16rFFFF);
 	}
 
+	*prLink {
+		|inputBusChannel, outputPort|
+		var inputPort, output;
+		inputPort = format(pr_InputPortFormat, inputBusChannel);
+		// pw-link writes "File exists" when that link is already present. Two synths can share a channel,
+		// and connectAllToSoundcard links the first one before it reaches the second.
+		output = format("pw-link \"%\" \"%\" 2>&1", inputPort, outputPort).unixCmdGetStdOut;
+		if (output.notEmpty and: { output.contains("File exists").not }, {
+			warn(format("PipeWire could not connect % to %.\n%", inputPort, outputPort, output));
+		});
+	}
+
 	*prMidiDestination {
 		var destination;
 		destination = MIDIOut.findPort(Config.midi.deviceName, Config.midi.portName);
@@ -136,16 +148,6 @@ PipeWire {
 		^destinations.reject(_.isNil);
 	}
 
-	*prSuperColliderInput {
-		var destination;
-		// SuperCollider's ALSA backend names the client "SuperCollider" and the first input "in0".
-		destination = MIDIOut.findPort("SuperCollider", "in0");
-		if (destination.isNil, {
-			warn("PipeWire could not find MIDI port 'in0' on 'SuperCollider'.");
-		});
-		^destination;
-	}
-
 	*prRefreshMidiEndpoints {
 		if (MIDIClient.initialized, {
 			MIDIClient.list;
@@ -154,16 +156,14 @@ PipeWire {
 		});
 	}
 
-	*prLink {
-		|inputBusChannel, outputPort|
-		var inputPort, output;
-		inputPort = format(pr_InputPortFormat, inputBusChannel);
-		// pw-link writes "File exists" when that link is already present. Two synths can share a channel,
-		// and connectAllToSoundcard links the first one before it reaches the second.
-		output = format("pw-link \"%\" \"%\" 2>&1", inputPort, outputPort).unixCmdGetStdOut;
-		if (output.notEmpty and: { output.contains("File exists").not }, {
-			warn(format("PipeWire could not connect % to %.\n%", inputPort, outputPort, output));
+	*prSuperColliderInput {
+		var destination;
+		// SuperCollider's ALSA backend names the client "SuperCollider" and the first input "in0".
+		destination = MIDIOut.findPort("SuperCollider", "in0");
+		if (destination.isNil, {
+			warn("PipeWire could not find MIDI port 'in0' on 'SuperCollider'.");
 		});
+		^destination;
 	}
 
 	*prUnlink {
