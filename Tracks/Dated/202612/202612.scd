@@ -1,6 +1,7 @@
 Seq().showGui;
 
 ( // setup
+Seq().tempo_(2.203);
 Synths(\rev2).programChange(2,26); // Propheteering BN
 Synths(\unodrum).programChange(1,24);
 Synths(\hydrasynth).programChange(8,3); // Bin Pad BN
@@ -374,7 +375,7 @@ Seq().addMidiSequence(\micro,\microvolt,Pbind(
     \legato, Pseq([0.2,0.06,0.46,0.5,0.5,0.08,0.5,0.5,0.5,0.1,0.5,0.5,0.5,0.45])
 ));
 Seq().addMidiSequence(\prophet2,\rev2,Pbind(
-    \midinote, Pseq([93,85,93,85,93,85,93,85,92,83,92,83,92,83,92,83,95,86,95,86,95,86,95,86,90,81,90,81,90,81,90,81,89,80,89,80,89,80,89,80,90,81,90,81,90,81,90,81,92,83,92,83,92,83,92,83,92,83,92,83]),
+    \midinote, Pseq([94,86,94,86,94,86,94,86,93,84,93,84,93,84,93,84,96,87,96,87,96,87,96,87,91,82,91,82,91,82,91,82,90,81,90,81,90,81,90,81,91,82,91,82,91,82,91,82,93,84,93,84,93,84,93,84,93,84,93,84]),
     \amp, Pseq([0.61,0.55,0.54,0.42,0.57,0.44,0.53,0.65,0.54,0.61,0.59,0.57,0.45,0.5,0.57,0.65,0.69,0.68,0.54,0.42,0.48,0.5,0.61,0.43,0.54,0.55,0.59,0.49,0.55,0.44,0.57,0.47,0.47,0.52,0.55,0.53,0.51,0.54,0.6,0.65,0.6,0.63,0.59,0.52,0.63,0.55,0.43,0.53,0.63,0.61,0.57,0.57,0.53,0.6,0.4,0.67,0.57,0.67,0.4,0.6]),
     \dur, 0.5,
     \legato, Pseq([1.02,1.13,0.79,1.02,0.84,1.03,1.08,0.96,1.11,1.05,1.03,1.1,0.85,1.18,0.83,0.89,1.02,0.95,0.83,1.05,0.88,1.15,0.93,0.73,1.18,1.03,1.14,1.11,1.16,1.08,1.2,0.89,1.1,1.04,1.04,1.2,0.9,1.08,1.4,0.96,1.05,0.94,1.01,1.05,0.82,0.94,0.86,0.78,1.09,1.1,1.08,1.09,0.96,1.07,0.97,1.02,0.95,0.79,1,0.8])
@@ -394,16 +395,39 @@ Seq().addMidiSequence(\hydrapads,\hydrasynth,Ppar([
 	)
 ])
 );
+Seq().addMidiSequence(\hydrapads3,\hydrasynth,Ppar([
+	Pbind(
+		\midinote, Pseq([\,77,76,74,75,74,76,71,70,73]),
+		\amp, Pseq([\,0.53,0.6,0.57,0.52,0.59,0.57,0.49,0.51,0.52]),
+		\dur, Pseq([0.04,8.07,7.88,16.03,7.96,8.02,8,8,15.95,16.06]),
+		\legato, Pseq([\,1.01,1,0.96,0.99,0.97,2,1.01,0.98,0.97])
+	),
+	Pbind(
+		\midinote, Pseq([\,50,48,46,47,46,48,50,53,58,49]),
+		\amp, Pseq([\,0.61,0.57,0.45,0.63,0.57,0.56,0.58,0.48,0.5,0.38]),
+		\dur, Pseq([0.04,8.07,7.89,16.04,7.9,8.05,16.02,15.92,8.03,3.98,4.06]),
+		\legato, Pseq([\,1,0.99,0.96,0.98,0.97,0.99,0.99,1.02,1.02,0.9])
+	)
+])
+);
 )
 
 ( // composed patterns
-Seq().compose(\together,Ppar([
+Seq().compose(\section1,Ppar([
 	Pseq([Seq().pat(\horses)],8),
 	Pseq([Seq().pat(\drums)],32),
 	Pseq([Seq().pat(\prophet)],8),
 	Pseq([Seq().pat(\micro)],8),
 	Seq().pat(\hydrapads)
 ]));
+Seq().compose(\section3,Ppar([
+	Pseq([Seq().pat(\drums)],24),
+	Seq().pat(\hydrapads3)
+]));
+)
+
+( // queue
+Seq().queue([]);
 )
 
 ( // fx
@@ -416,12 +440,14 @@ Seq().setFxChain(\unodrum, [
 	FxInsert(FxBankGain, (gain: 1.8403753))
 ], enabled: true);
 Seq().setFxChain(\rev2, [], enabled: true);
+Seq().setFxChain(\crave, [
+	FxInsert(FxBankNHHall, (drywet: -0.60961083, decay: 3.58257569, stereo: 0.5, lowfreq: 150.71318589, lowratio: 0.5, hifreq: 3785.74406688, hiratio: 0.5, earlydiffusion: 0.5, latediffusion: 0.5, modrate: 0.2, moddepth: 0.3, predelay: 0.01258925))
+], enabled: true);
 )
 
 // arranger layout
 (
 Seq().arrange((
-	\moo: 869@264,
-	\together: 388@287
+	\section2: 830@66
 ));
 )
