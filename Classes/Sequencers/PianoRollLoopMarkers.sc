@@ -35,7 +35,7 @@ PianoRollLoopMarkers {
 		prLoopLineColour = palette.colour5;
 		prPlaybackLineColour = palette.colour3;
 		prPlayheadTime = 0;
-		prSnapResolutionBeats = 0.25;
+		prSnapResolutionBeats = 1;
 		prStartBeat = 0;
 		prDefaultStopBeat = if (defaultStopBeat.notNil, { defaultStopBeat }, { 128 });
 		prStopBeat = prDefaultStopBeat;

@@ -54,6 +54,10 @@ PianoRollContainer : SCViewHolder {
 			"Stop recording before opening a pattern in the piano roll.".warn;
 			^false;
 		});
+		if (PianoRoll.durationIsLoadable(pattern.duration).not, {
+			"This pattern does not last a whole number of beats, so it can't be opened in the piano roll.".warn;
+			^false;
+		});
 		roll = this.prMakeRoll;
 		prRolls = prRolls.add(roll);
 		prTabset.addTab(name, roll);

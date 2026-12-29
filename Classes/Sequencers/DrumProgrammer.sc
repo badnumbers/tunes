@@ -10,13 +10,12 @@ DrumProgrammer : SCViewHolder {
 	var prKeyRouter;
 	var prLabelColumnWidth;
 	var prLabelFont;
+	var prLengthControl;
 	var prNotes;
 	var prPalette;
 	var prRealTimePlayer;
 	var prRemoveDrumSoundButton;
 	var prRemoveDrumSoundEnabled = true;
-	var prRemoveStepButton;
-	var prRemoveStepEnabled = true;
 	var prRowNoteNumbers;
 	var prRowSteps;
 	var prRowViews;
@@ -48,7 +47,7 @@ DrumProgrammer : SCViewHolder {
 
 	init {
 		|sequencer, sequencerDocument, keyRouter|
-		var addDrumSoundButton, addStepButton, canvas, content, playButton, prompt, root, scroll, stopButton, strip, syncMenu;
+		var addDrumSoundButton, canvas, content, playButton, prompt, root, scroll, stopButton, strip, syncMenu;
 		prSequencer = sequencer;
 		prSequencerDocument = sequencerDocument;
 		prKeyRouter = keyRouter;
@@ -88,8 +87,6 @@ DrumProgrammer : SCViewHolder {
 		prRemoveDrumSoundButton = this.prMakeButton("Remove drum sound", { this.prRemoveDrumSound });
 		addDrumSoundButton.visible_(false);
 		prRemoveDrumSoundButton.visible_(false);
-		addStepButton = this.prMakeButton("Add step", { this.prAddStep });
-		prRemoveStepButton = this.prMakeButton("Remove step", { this.prRemoveStep });
 		playButton = this.prMakeButton("Play", { this.prPlay });
 		stopButton = this.prMakeButton("Stop", { this.prStop });
 		syncMenu = PopUpMenu()
@@ -100,17 +97,21 @@ DrumProgrammer : SCViewHolder {
 			.action_({ |menu|
 				prSyncTo = menu.item.asInteger;
 			});
+		prLengthControl = SequenceLengthControl(prPalette, allowUnlimited: false, initialLength: 4);
+		prLengthControl.onLengthChange_({
+			|length|
+			this.prApplyLength(length);
+		});
 		strip = View().background_(prPalette.colour2).minHeight_(70).maxHeight_(70).layout_(
 			HLayout(
 				addDrumSoundButton,
 				prRemoveDrumSoundButton,
-				addStepButton,
-				prRemoveStepButton,
 				StaticText().string_("Sync to").stringColor_(prPalette.colour5).align_(\center).font_(Font(size: 16)).minWidth_(80),
 				syncMenu,
 				playButton,
 				stopButton,
-				[nil, s: 1]
+				[nil, s: 1],
+				prLengthControl.view
 			).margins_(10).spacing_(10)
 		);
 		root = View().background_(prPalette.colour1);
@@ -180,6 +181,10 @@ DrumProgrammer : SCViewHolder {
 		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "DrumProgrammer", "loadPattern", allowNil: true);
 		Validator.validateMethodParameterType(drumMappings, Dictionary, "drumMappings", "DrumProgrammer", "loadPattern");
 		Validator.validateMethodParameterType(id, Symbol, "id", "DrumProgrammer", "loadPattern", allowNil: true);
+		if (SequenceLengthControl.isIntegerBeats(pattern.duration).not or: { pattern.duration.round.asInteger < 1 }, {
+			"This pattern does not last a whole number of beats, so it can't be opened in the drum programmer.".warn;
+			^false;
+		});
 		this.prStop;
 		this.prClearColumnHighlight;
 		if (midiChannel.notNil, {
@@ -195,7 +200,7 @@ DrumProgrammer : SCViewHolder {
 				this.prPlaceLoadedNote(note, 0, prChoiceTree.root);
 			});
 		});
-		prStepCount = (pattern.duration / prStepBeats).round.asInteger;
+		this.prApplyLength(pattern.duration.round.asInteger);
 		this.prReplaceRows(drumMappings);
 		this.prUpdateLoopEnd;
 		^true;
@@ -246,8 +251,23 @@ DrumProgrammer : SCViewHolder {
 		this.prRefreshRemoveButtons;
 	}
 
-	prAddStep {
-		4.do({ this.prAddOneStep });
+	prApplyLength {
+		|length|
+		var targetSteps;
+		targetSteps = length * 4;
+		while {
+			prStepCount < targetSteps
+		} {
+			this.prAddOneStep;
+		};
+		while {
+			prStepCount > targetSteps
+		} {
+			this.prRemoveOneStep;
+		};
+		if (prLengthControl.notNil, {
+			prLengthControl.length_(length);
+		});
 	}
 
 	prClearColumnHighlight {
@@ -565,6 +585,7 @@ DrumProgrammer : SCViewHolder {
 
 	prPlay {
 		if (prIsPlaying, { ^this });
+		if (prLengthControl.notNil and: { prLengthControl.commit.not }, { ^this });
 		prRealTimePlayer.sequence_(prNotes);
 		if (prSequencer.notNil, {
 			prRealTimePlayer.play(
@@ -660,7 +681,6 @@ DrumProgrammer : SCViewHolder {
 
 	prRefreshRemoveButtons {
 		prRemoveDrumSoundEnabled = this.prSetButtonEnabled(prRemoveDrumSoundButton, prRowViews.size > 0, prRemoveDrumSoundEnabled);
-		prRemoveStepEnabled = this.prSetButtonEnabled(prRemoveStepButton, prStepCount >= 4, prRemoveStepEnabled);
 	}
 
 	prRemoveDrumSound {
@@ -700,12 +720,6 @@ DrumProgrammer : SCViewHolder {
 		});
 		prStepCount = prStepCount - 1;
 		this.prUpdateLoopEnd;
-		this.prRefreshRemoveButtons;
-	}
-
-	prRemoveStep {
-		if (prStepCount < 4, { ^this });
-		4.do({ this.prRemoveOneStep });
 	}
 
 	prReplaceRows {

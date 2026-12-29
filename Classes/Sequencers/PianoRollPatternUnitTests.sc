@@ -19,8 +19,8 @@ PianoRollPatternUnitTests : BNUnitTest {
 		notes = placed.notes.collect({
 			|note|
 			(
-				startTime: note[\startTime] + 4,
-				stopTime: note[\stopTime] + 4,
+				startTime: note[\startTime],
+				stopTime: note[\stopTime],
 				noteNumber: note[\noteNumber],
 				velocity: note[\velocity],
 				partNumber: note[\partNumber]
@@ -32,8 +32,8 @@ PianoRollPatternUnitTests : BNUnitTest {
 			name: "verse",
 			allNotes: notes,
 			midiChannel: channel,
-			loopStart: 4,
-			loopEnd: 4 + placed.duration
+			loopStart: 0,
+			loopEnd: placed.duration
 		));
 		^document.lastInserted;
 	}
@@ -228,6 +228,14 @@ PianoRollPatternUnitTests : BNUnitTest {
 			[75, 75],
 			"option 2 is kept in the structure"
 		);
+	}
+
+	test_durationIsLoadable_refusesFractionalBeats {
+		var placed;
+		placed = PianoRollPattern.from(Pbind(\midinote, Pseq([60], 7), \dur, 0.5, \amp, 1));
+		this.assertEquals(placed.duration, 3.5, "seven half-beats last three and a half beats");
+		this.assert(PianoRoll.durationIsLoadable(placed.duration).not, "a fractional piano-roll duration cannot be opened", true);
+		this.assert(PianoRoll.durationIsLoadable(4), "a whole-beat duration can be opened", true);
 	}
 
 	test_roundTrip_restMatchesWriteCommandText {

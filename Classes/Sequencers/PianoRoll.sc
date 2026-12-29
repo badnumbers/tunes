@@ -8,11 +8,10 @@ PianoRoll : SCViewHolder {
 	var prClosed = false;
 	var prCommandPrompt;
 	var prDrawNote;
-	var prFreshRecordingBeat = 4;
+	var prFreshRecordingBeat = 0;
 	var prIsRecording = false;
 	var prKeyRouter;
-	var prLoopLengthField;
-	var prLoopLengthLabel;
+	var prLengthControl;
 	var prLoopMarkers;
 	var prNoteDeleteFunc;
 	var prNoteDeselectFunc;
@@ -36,6 +35,7 @@ PianoRoll : SCViewHolder {
 	var prRecordingWraps = false;
 	var prReportedPlayhead;
 	var prReportedPlayheadElapsedTime;
+	var prRollLength;
 	var prScrollView;
 	var prSequencer;
 	var prSequencerDocument;
@@ -45,7 +45,6 @@ PianoRoll : SCViewHolder {
 	var prSyncTo = 4;
 	var prTimeline;
 	var prUndoHistory;
-	var prUnlimitedButton;
 	var prView;
 
 	assignSelectedToPart {
@@ -88,35 +87,26 @@ PianoRoll : SCViewHolder {
 	}
 
 	fixedLoopLength {
-		if (prLoopMarkers.isNil or: { prLoopMarkers.isLoopDefined.not }, { ^nil });
-		^(prLoopMarkers.loopLength);
+		^prRollLength;
 	}
 
 	fixedLoopLength_ {
 		|length|
-		var end, snapped, start;
-		Validator.validateMethodParameterType(length, Number, "length", "PianoRoll", "fixedLoopLength_", allowNil: true);
-		if (prIsRecording or: { prRecordedNotes.notNil and: { prRecordedNotes.size > 0 } }, {
-			"PianoRoll: loop length can be set only before recording, on a roll with no notes.".warn;
+		Validator.validateMethodParameterType(length, Integer, "length", "PianoRoll", "fixedLoopLength_", allowNil: true);
+		if (prIsRecording, {
+			"PianoRoll: length cannot be changed while recording.".warn;
 			^this;
 		});
 		if (length.isNil, {
-			prLoopMarkers.unsetLoop;
-			this.prRefreshLoopLengthField;
-			this.prRefreshSidebar;
+			if (prRollLength.notNil, {
+				"PianoRoll: Unlimited cannot be restored after a length has been set.".warn;
+			});
 			^this;
 		});
-		snapped = (length / 0.25).round * 0.25;
-		if (snapped <= 0, {
-			Error(format("The length parameter provided to PianoRoll.fixedLoopLength_ must be a positive number of beats. The value % was provided.", length)).throw;
+		if (length < 1, {
+			Error(format("The length parameter provided to PianoRoll.fixedLoopLength_ must be an integer of at least 1. The value % was provided.", length)).throw;
 		});
-		start = prFreshRecordingBeat;
-		end = start + snapped;
-		this.prEnsureBeats(end);
-		prLoopMarkers.setExactLoop(start, end);
-		prRealTimePlayer.playheadTime_(start);
-		this.prRefreshLoopLengthField;
-		this.prRefreshSidebar;
+		this.prApplyRollLength(length);
 	}
 
 	focusBackground {
@@ -542,15 +532,15 @@ PianoRoll : SCViewHolder {
 		};
 
 		prLoopMarkers = PianoRollLoopMarkers(prBackgroundView, prNoteViewScale[\horizontal], prPianoRollHeight, prPalette, prPianoRollWidth / prNoteViewScale[\horizontal])
-			.onLoopStartMove_({|newPosition| prRealTimePlayer.loopStart_(newPosition); this.prRefreshSidebar; this.prRefreshLoopLengthField; })
-			.onLoopEndMove_({|newPosition| prRealTimePlayer.loopEnd_(newPosition); this.prRefreshSidebar; this.prRefreshLoopLengthField; });
+			.onLoopStartMove_({|newPosition| prRealTimePlayer.loopStart_(newPosition); this.prRefreshSidebar; })
+			.onLoopEndMove_({|newPosition| prRealTimePlayer.loopEnd_(newPosition); this.prRefreshSidebar; });
 		prTimeline = PianoRollTimeline(prScrollView, prPianoRollWidth - 4, prPalette, prNoteViewScale[\horizontal], { |beat|
 			prLoopMarkers.playheadTime_(beat);
 			prRealTimePlayer.playheadTime_(prLoopMarkers.playheadTime);
 		}, { |beat|
-			prLoopMarkers.loopEnd_(beat);
+			prLoopMarkers.loopEnd_(this.prClampMarkerBeat(beat));
 		}, { |beat|
-			prLoopMarkers.loopStart_(beat);
+			prLoopMarkers.loopStart_(this.prClampMarkerBeat(beat));
 		});
 		prTimeline.view.mouseWheelAction_(scrollWheel);
 		this.prRefreshSidebar;
@@ -558,10 +548,14 @@ PianoRoll : SCViewHolder {
 
 	loadPattern {
 		|pattern, midiChannel, id|
-		var channel, channels, end, latest, margin, start;
+		var channel, channels, length;
 		Validator.validateMethodParameterType(pattern, PianoRollPattern, "pattern", "PianoRoll", "loadPattern");
 		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "PianoRoll", "loadPattern", allowNil: true);
 		Validator.validateMethodParameterType(id, Symbol, "id", "PianoRoll", "loadPattern", allowNil: true);
+		if (this.class.durationIsLoadable(pattern.duration).not, {
+			"This pattern does not last a whole number of beats, so it can't be opened in the piano roll.".warn;
+			^false;
+		});
 		channel = midiChannel;
 		channels = pattern.notes.collect({
 			|note|
@@ -577,34 +571,26 @@ PianoRoll : SCViewHolder {
 		if (channel.notNil, {
 			prRealTimePlayer.midiChannel_(channel);
 		});
-		margin = 4;
-		start = margin;
-		end = margin + pattern.duration;
-		latest = end;
 		if (pattern.structure.notNil, {
-			latest = max(latest, margin + this.prStructureEnd(pattern.structure, 0));
-			this.prEnsureBeats(latest);
-			this.prInstallStructure(pattern.structure, margin, prChoiceTree.root, id);
+			this.prInstallStructure(pattern.structure, 0, prChoiceTree.root, id);
 		}, {
 			pattern.notes.do({
 				|note|
-				var stop;
-				stop = note[\stopTime] + margin;
-				if (stop > latest, { latest = stop });
-			});
-			this.prEnsureBeats(latest);
-			pattern.notes.do({
-				|note|
-				this.prPlaceLoadedNote(note, margin);
+				this.prPlaceLoadedNote(note, 0);
 			});
 		});
-		if (pattern.duration > 0, {
-			prLoopMarkers.setExactLoop(start, end);
-			prRealTimePlayer.playheadTime_(start);
-		});
+		length = pattern.duration.round.asInteger;
+		this.prApplyRollLength(length);
 		this.prRefreshScore;
 		this.prUpdateLoopControls;
 		this.prRefreshSidebar;
+		^true;
+	}
+
+	*durationIsLoadable {
+		|duration|
+		if (SequenceLengthControl.isIntegerBeats(duration).not, { ^false });
+		^(duration.round.asInteger >= 1);
 	}
 
 	*new {
@@ -618,6 +604,7 @@ PianoRoll : SCViewHolder {
 	}
 
 	playLoop {
+		if (this.prApplyLoopLengthField.not, { ^false });
 		if (this.prVisibleNotes.size > 0,{
 			prLoopMarkers.playheadVisible_(true);
 			prRealTimePlayer.play(
@@ -632,26 +619,52 @@ PianoRoll : SCViewHolder {
 	}
 
 	prApplyLoopLengthField {
-		var snapped, text;
-		if (prLoopLengthField.isNil, { ^true });
-		if (this.prLoopLengthControlsVisible.not, { ^true });
-		text = prLoopLengthField.string.stripWhiteSpace;
-		if (text.size == 0, {
-			^true;
+		if (prLengthControl.isNil, { ^true });
+		^(prLengthControl.commit);
+	}
+
+	prApplyRollLength {
+		|length|
+		prRollLength = length;
+		this.prSetBeatCount(length);
+		this.prClampMarkersToLength;
+		if (prLengthControl.notNil, {
+			prLengthControl.length_(length);
 		});
-		if (this.prLoopLengthTextIsNumber(text).not, {
-			"PianoRoll: loop length must be a positive number of beats.".warn;
-			this.prRefreshLoopLengthField;
-			^false;
+		this.prRefreshSidebar;
+		this.prUpdateLoopControls;
+	}
+
+	prClampMarkerBeat {
+		|beat|
+		if (prRollLength.isNil, { ^beat });
+		^(beat.clip(0, prRollLength));
+	}
+
+	prClampMarkersToLength {
+		var end, start, startOutside;
+		if (prRollLength.isNil, { ^this });
+		if (prLoopMarkers.isLoopDefined.not, {
+			prLoopMarkers.setExactLoop(0, prRollLength);
+			prRealTimePlayer.loopStart_(0);
+			prRealTimePlayer.loopEnd_(prRollLength);
+			prRealTimePlayer.playheadTime_(0);
+			^this;
 		});
-		snapped = (text.asFloat / 0.25).round * 0.25;
-		if (snapped <= 0, {
-			"PianoRoll: loop length must be a positive number of beats.".warn;
-			this.prRefreshLoopLengthField;
-			^false;
+		start = prLoopMarkers.loopStart;
+		end = prLoopMarkers.loopEnd;
+		startOutside = (start < 0) or: { start >= prRollLength };
+		if (startOutside, {
+			prLoopMarkers.setExactLoop(0, prRollLength);
+			prRealTimePlayer.loopStart_(0);
+			prRealTimePlayer.loopEnd_(prRollLength);
+			prRealTimePlayer.playheadTime_(0);
+			^this;
 		});
-		this.fixedLoopLength_(snapped);
-		^true;
+		if (end > prRollLength, {
+			prLoopMarkers.loopEnd_(prRollLength);
+			prRealTimePlayer.loopEnd_(prRollLength);
+		});
 	}
 
 	prApplyNoteEdits {
@@ -760,6 +773,34 @@ PianoRoll : SCViewHolder {
 		prTimeline.prExtendWidth(prPianoRollWidth - 4);
 	}
 
+	prSetBeatCount {
+		|needed|
+		var line, scale;
+		if (prClosed, { ^this });
+		needed = needed.asInteger.max(1);
+		if (needed > prBeatCount, {
+			this.prEnsureBeats(needed);
+			^this;
+		});
+		if (needed == prBeatCount, { ^this });
+		scale = prNoteViewScale[\horizontal];
+		while {
+			prBeatLineViews.size > needed
+		} {
+			line = prBeatLineViews.pop;
+			if (line.notNil, { line.remove });
+		};
+		prBeatCount = needed;
+		prPianoRollWidth = prBeatCount * scale;
+		prBackgroundView.bounds = Rect(0, 0, prPianoRollWidth, prPianoRollHeight);
+		if (prTimeline.notNil, {
+			prTimeline.horizontalScale_(scale, prPianoRollWidth - 4);
+		});
+		if (prLoopMarkers.notNil, {
+			prLoopMarkers.horizontalScale_(scale);
+		});
+	}
+
 	prExecuteCommand {
 		|command, args|
 		var before, recorded;
@@ -778,6 +819,7 @@ PianoRoll : SCViewHolder {
 		var chunks, needed, shortfall;
 		if (prClosed, { ^this });
 		if (now.isNil, { ^this });
+		if (prRollLength.notNil, { ^this });
 		needed = (now + prRecordingLookaheadBeats).ceil.asInteger;
 		if (needed <= prBeatCount, { ^this });
 		shortfall = needed - prBeatCount;
@@ -870,28 +912,6 @@ PianoRoll : SCViewHolder {
 		^(Server.default.latency * prRecordingClock.tempo);
 	}
 
-	prLoopLengthControlsVisible {
-		^(prIsRecording.not and: { prRecordedNotes.isNil or: { prRecordedNotes.size == 0 } });
-	}
-
-	prLoopLengthTextIsNumber {
-		|text|
-		var sawDigit, sawDot;
-		sawDigit = false;
-		sawDot = false;
-		text.do({
-			|char|
-			if (char == $., {
-				if (sawDot, { ^false });
-				sawDot = true;
-			}, {
-				if (char.isDecDigit.not, { ^false });
-				sawDigit = true;
-			});
-		});
-		^sawDigit;
-	}
-
 	prMakeTransportStrip {
 		var renderButton, startRecordingButton;
 		renderButton = {
@@ -912,19 +932,10 @@ PianoRoll : SCViewHolder {
 				this.stopRecording;
 			});
 		});
-		prLoopLengthLabel = StaticText().string_("Loop length").stringColor_(prPalette.colour5).align_(\center).font_(Font(size: 16)).minWidth_(110);
-		prLoopLengthField = TextField().font_(Font(size: 16)).minWidth_(70).maxWidth_(70).align_(\center);
-		prLoopLengthField.action_({
-			this.prApplyLoopLengthField;
-		});
-		prUnlimitedButton = renderButton.value("Unlimited", 120);
-		prUnlimitedButton.mouseUpAction_({
-			this.fixedLoopLength_(nil);
-		});
 		prPlayLoopButton = renderButton.value("Play loop", 150);
 		prPlayLoopButton.mouseUpAction_({
 			if (prPlayLoopButton.string == "Play loop", {
-				if (this.playLoop, {
+				if (this.prApplyLoopLengthField and: { this.playLoop }, {
 					prPlayLoopButton.string_("Stop loop");
 				});
 			}, {
@@ -941,17 +952,20 @@ PianoRoll : SCViewHolder {
 			.action_({ |menu|
 				this.syncTo_(menu.item.asInteger);
 			});
+		prLengthControl = SequenceLengthControl(prPalette, allowUnlimited: true);
+		prLengthControl.onLengthChange_({
+			|length|
+			this.prApplyRollLength(length);
+		});
 		this.prUpdateLoopControls;
 		^View().background_(prPalette.colour4).minHeight_(70).maxHeight_(70).layout_(
 			HLayout(
 				startRecordingButton,
-				prLoopLengthLabel,
-				prLoopLengthField,
-				prUnlimitedButton,
 				prPlayLoopButton,
 				prSyncLabel,
 				prSyncMenu,
-				[nil, s: 1]
+				[nil, s: 1],
+				prLengthControl.view
 			).margins_(10).spacing_(10)
 		);
 	}
@@ -1030,17 +1044,6 @@ PianoRoll : SCViewHolder {
 			})
 		});
 		prTimeline.choiceRows_(rows);
-	}
-
-	prRefreshLoopLengthField {
-		var length;
-		if (prLoopLengthField.isNil, { ^this });
-		length = this.fixedLoopLength;
-		if (length.isNil, {
-			prLoopLengthField.string_("");
-		}, {
-			prLoopLengthField.string_(length.asString);
-		});
 	}
 
 	prRefreshPlayheadVisibility {
@@ -1128,22 +1131,13 @@ PianoRoll : SCViewHolder {
 	}
 
 	prUpdateLoopControls {
-		var show, showLength;
+		var show;
 		if (prClosed, { ^this });
 		if (prPlayLoopButton.isNil, { ^this });
 		show = prIsRecording.not && { prRecordedNotes.notNil && { prRecordedNotes.size > 0 } };
 		prPlayLoopButton.visible_(show);
 		prSyncLabel.visible_(show);
 		prSyncMenu.visible_(show);
-		showLength = this.prLoopLengthControlsVisible;
-		if (prLoopLengthLabel.notNil, {
-			prLoopLengthLabel.visible_(showLength);
-			prLoopLengthField.visible_(showLength);
-			prUnlimitedButton.visible_(showLength);
-			if (showLength, {
-				this.prRefreshLoopLengthField;
-			});
-		});
 		if (prRealTimePlayer.notNil and: { prRealTimePlayer.isPlaying }, {
 			prPlayLoopButton.string_("Stop loop");
 		}, {

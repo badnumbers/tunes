@@ -6,7 +6,7 @@ RELATED:: Classes/PianoRoll, Classes/PianoRollTimeline
 DESCRIPTION::
 TELETYPE::PianoRollLoopMarkers:: holds three one-pixel-wide LINK::Classes/View:: lines on the roll: loop start and loop end (LINK::Classes/GuiPalette#-colour5::) and a playback head (LINK::Classes/GuiPalette#-colour3::). The playback head defaults to beat zero and is moved with LINK::#-playheadTime_::. The playback line stays hidden until LINK::#-playheadVisible_:: shows it. LINK::Classes/PianoRoll:: shows that line only while the roll is recording or playing a loop. LINK::Classes/PianoRoll#-stopRecording:: applies the recorded note range on a fresh Unlimited roll by calling LINK::#-loopStart_::, then LINK::#-playheadTime_:: with the same unsnapped beat argument as LINK::#-loopStart_::, then LINK::#-loopEnd_:: (snapping and ordering rules of those setters). When a loop was already defined, including a length set before the first take, the existing markers stay. LINK::#-setExactLoop:: places both bounds and the playhead without that snap. LINK::#-unsetLoop:: clears a defined loop and restores the construction defaults. A left click on the timeline sets the loop start through LINK::#-loopStart_::. A right click sets the loop end through LINK::#-loopEnd_::. The timeline selection is separate and does not move these lines.
 
-Snap resolution for LINK::#-loopStart_::, LINK::#-loopEnd_::, and LINK::#-playheadTime_:: is stored in the instance variable CODE::prSnapResolutionBeats:: (beats between snap grid points; default one sixteenth note). The single-bound setters snap with rounding before the start/end ordering rules are applied.
+Snap resolution for LINK::#-loopStart_::, LINK::#-loopEnd_::, and LINK::#-playheadTime_:: is stored in the instance variable CODE::prSnapResolutionBeats:: (beats between snap grid points; default one beat). The single-bound setters snap with rounding before the start/end ordering rules are applied.
 
 CLASSMETHODS::
 
@@ -100,7 +100,7 @@ ARGUMENT:: snap
 When true (default), snap CODE::rawBeat:: to the grid defined by CODE::prSnapResolutionBeats::; when false, store CODE::rawBeat:: verbatim.
 
 METHOD:: setExactLoop
-Sets the loop start, the loop end, and the playhead to the given beats without the sixteenth-note snap used by LINK::#-loopStart_:: and LINK::#-loopEnd_::. Both move callbacks run. A warning is posted and nothing is stored when CODE::end:: is not after CODE::start::.
+Sets the loop start, the loop end, and the playhead to the given beats without the whole-beat snap used by LINK::#-loopStart_:: and LINK::#-loopEnd_::. Both move callbacks run. A warning is posted and nothing is stored when CODE::end:: is not after CODE::start::.
 
 ARGUMENT:: start
 The loop start and playhead, in beats.

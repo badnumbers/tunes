@@ -1,0 +1,85 @@
+TITLE:: SequenceLengthControl
+SUMMARY:: Integer beat-length field for a piano roll or drum grid.
+CATEGORIES:: GUI>Views
+RELATED:: Classes/CheckBox, Classes/DrumProgrammer, Classes/GuiPalette, Classes/PianoRoll, Classes/SCViewHolder, Classes/StaticText, Classes/TextField
+
+DESCRIPTION::
+TELETYPE::SequenceLengthControl:: is a LINK::Classes/SCViewHolder:: with a LINK::Classes/StaticText:: labelled CODE::Length (beats):: and a LINK::Classes/TextField::. When CODE::allowUnlimited:: is CODE::true::, it also shows a LINK::Classes/CheckBox:: labelled CODE::Unlimited:: while no length has been committed. The field accepts integers only. The smallest committed length is 1. The typed maximum is LINK::#*maxBeats::, which defaults to 256. A length already above that maximum, such as a loaded pattern or an Unlimited recording, may stay above it; a typed increase above the current length is refused. The roll or grid is not changed while the user is typing. LINK::#-commit:: runs on Enter and when the field loses focus, including Tab. An invalid commit restores the previous text and posts a warning. Unchecking Unlimited commits the field; if that commit fails or leaves the length unset, Unlimited stays selected. LINK::Classes/PianoRoll:: and LINK::Classes/DrumProgrammer:: place this control on the right of their bottom bars.
+
+CLASSMETHODS::
+
+METHOD:: isIntegerBeats
+Whether CODE::duration:: is a number within CODE::1e-8:: of a whole number of beats.
+
+ARGUMENT:: duration
+The duration to test.
+
+RETURNS::
+CODE::true:: or CODE::false::.
+
+METHOD:: maxBeats
+The typed maximum length in beats. The default is 256. Setting this changes the cap for later typed commits.
+
+ARGUMENT:: maxBeats
+A positive integer.
+
+RETURNS::
+An LINK::Classes/Integer::.
+
+METHOD:: new
+Creates a TELETYPE::SequenceLengthControl::.
+
+ARGUMENT:: palette
+A LINK::Classes/GuiPalette:: used for label and checkbox colours.
+
+ARGUMENT:: allowUnlimited
+When CODE::true::, show the Unlimited checkbox while no length is committed. Piano rolls pass CODE::true::. Drum grids pass CODE::false::.
+
+ARGUMENT:: initialLength
+The starting length in beats, or CODE::nil:: for Unlimited. Drum grids pass 4.
+
+RETURNS::
+A new TELETYPE::SequenceLengthControl::.
+
+METHOD:: parseLength
+Parses CODE::text:: as a committed length. Returns CODE::nil:: when the text is not an integer, is below 1, or is a typed increase above the allowed maximum.
+
+ARGUMENT:: text
+The field contents, already stripped of surrounding whitespace.
+
+ARGUMENT:: currentLength
+The length already committed, or CODE::nil:: when Unlimited. A current length above LINK::#*maxBeats:: may be kept or reduced, but not increased.
+
+RETURNS::
+An LINK::Classes/Integer::, or CODE::nil::.
+
+INSTANCEMETHODS::
+
+METHOD:: commit
+Reads the field and, when the text is a valid new length, stores it and calls the function registered with LINK::#-onLengthChange_::. An empty field is accepted only while the length is still unset. Returns CODE::false:: after restoring the previous text when the commit is refused.
+
+RETURNS::
+CODE::true:: or CODE::false::.
+
+METHOD:: length
+The committed length in beats, or CODE::nil:: when Unlimited. Setting a length updates the field and the Unlimited checkbox without calling the change function. Pass CODE::nil:: to restore Unlimited.
+
+ARGUMENT:: newLength
+An integer of at least 1, or CODE::nil::.
+
+RETURNS::
+An LINK::Classes/Integer::, or CODE::nil::.
+
+METHOD:: onLengthChange_
+Registers the function called after a successful commit that changes the length. The function receives the new integer length.
+
+ARGUMENT:: action
+A LINK::Classes/Function::, or CODE::nil::.
+
+METHOD:: unlimited
+Whether no length is committed.
+
+RETURNS::
+CODE::true:: or CODE::false::.
+
+PRIVATE:: init, prRefreshUnlimited, prShowCommittedValue, prTypedMaximum, prUnlimitedAction

@@ -174,7 +174,7 @@ Arranger : SCViewHolder {
 		if (synthClass.notNil and: { synthClass.isDrumMachine }, {
 			placed = DrumPattern.from(sequence.pattern, synthClass.drumMappings);
 			if (placed.isNil, {
-				"Only a finite Pbind, or a Ppar of equal-length Pbinds, using one kit note per voice on the 16th-note grid for a whole number of quarter notes, can be opened in the drum programmer.".warn;
+				"Only a finite Pbind, or a Ppar of equal-length Pbinds, using one kit note per voice on the 16th-note grid for a whole number of beats, can be opened in the drum programmer.".warn;
 				^this;
 			});
 			if (prOpenAction.notNil, {
@@ -196,7 +196,12 @@ Arranger : SCViewHolder {
 			^this;
 		});
 		placed = PianoRollPattern.from(sequence.pattern);
-		if (placed.notNil and: { prOpenAction.notNil }, {
+		if (placed.isNil, { ^this });
+		if (PianoRoll.durationIsLoadable(placed.duration).not, {
+			"This pattern does not last a whole number of beats, so it can't be opened in the piano roll.".warn;
+			^this;
+		});
+		if (prOpenAction.notNil, {
 			prOpenAction.value(id, placed, prSequencer.midiChannelFor(id));
 		});
 	}

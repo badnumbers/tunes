@@ -45,6 +45,10 @@ DrumProgrammerContainer : SCViewHolder {
 		Validator.validateMethodParameterType(pattern, DrumPattern, "pattern", "DrumProgrammerContainer", "openPattern");
 		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "DrumProgrammerContainer", "openPattern", allowNil: true);
 		Validator.validateMethodParameterType(drumMappings, Dictionary, "drumMappings", "DrumProgrammerContainer", "openPattern");
+		if (SequenceLengthControl.isIntegerBeats(pattern.duration).not or: { pattern.duration.round.asInteger < 1 }, {
+			"This pattern does not last a whole number of beats, so it can't be opened in the drum programmer.".warn;
+			^false;
+		});
 		programmer = this.prMakeProgrammer;
 		prProgrammers = prProgrammers.add(programmer);
 		prTabset.addTab(name, programmer);
