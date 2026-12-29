@@ -28,6 +28,7 @@ PianoRollContainer : SCViewHolder {
 		prTabset.pagePadding_(5);
 		prTabset.canSwitchTab_(true);
 		prTabset.selectFunc_({ |index| this.prSelectRoll(index) });
+		prTabset.closeFunc_({ |index| this.prCloseRoll(index) });
 		prTabset.addViewFunc_({ this.prAddRoll });
 		this.prRegisterKeyHandlers;
 		created = prTabset.addViewFunc.value;
@@ -67,11 +68,23 @@ PianoRollContainer : SCViewHolder {
 
 	prAddRoll {
 		var name, roll;
-		name = "Sequence" + prPianoRollCounter;
+		name = "sequence" ++ prPianoRollCounter;
 		prPianoRollCounter = prPianoRollCounter + 1;
 		roll = this.prMakeRoll;
 		prRolls = prRolls.add(roll);
 		^[name, roll];
+	}
+
+	prCloseRoll {
+		|index|
+		var roll;
+		roll = prRolls[index];
+		roll.destroy;
+		if (roll === prActiveRoll, {
+			roll.removeDependant(this);
+			prActiveRoll = nil;
+		});
+		prRolls.removeAt(index);
 	}
 
 	prAssignPart {
@@ -140,6 +153,9 @@ PianoRollContainer : SCViewHolder {
 
 	prSelectRoll {
 		|index|
+		if (prRolls[index].isNil, {
+			^this;
+		});
 		if (prActiveRoll.notNil, {
 			prActiveRoll.removeDependant(this);
 		});

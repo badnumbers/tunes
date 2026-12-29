@@ -47,6 +47,7 @@ PianoRoll : SCViewHolder {
 	var prLoopLengthLabel;
 	var prLoopLengthField;
 	var prUnlimitedButton;
+	var prClosed = false;
 
 	assignSelectedToPart {
 		|partNumber|
@@ -63,6 +64,28 @@ PianoRoll : SCViewHolder {
 
 	deleteSelected {
 		this.prExecuteCommand(DeleteCommand.new, (selectedNotes: this.selectedNotes));
+	}
+
+	destroy {
+		if (prClosed, { ^this });
+		this.stopRecording;
+		this.stopLoop;
+		prClosed = true;
+		this.releaseDependants;
+		prOpenNotes = Array.new;
+		prOpenNoteElapsed = IdentityDictionary.new;
+		prRecordedNotes = Array.new;
+		prUndoHistory = UndoHistory.new;
+		prChoiceTree = nil;
+		prNoteSelectFunc = nil;
+		prNoteDeleteFunc = nil;
+		prNoteDeselectFunc = nil;
+		prDrawNote = nil;
+		prRecordingNow = nil;
+		prRecordingClock = nil;
+		if (prCommandPrompt.notNil, {
+			prCommandPrompt.ambientParameters_(IdentityDictionary.new);
+		});
 	}
 
 	focusBackground {
@@ -262,7 +285,11 @@ PianoRoll : SCViewHolder {
 			|newPosition|
 			prReportedPlayhead = newPosition;
 			prReportedPlayheadElapsedTime = Main.elapsedTime;
-			AppClock.sched(0.0, { prLoopMarkers.playheadTime_(newPosition,snap:false); });
+			AppClock.sched(0.0, {
+				if (prClosed.not and: { prLoopMarkers.notNil }, {
+					prLoopMarkers.playheadTime_(newPosition,snap:false);
+				});
+			});
 		});
 
 		prNoteSelectFunc = {
@@ -689,6 +716,7 @@ PianoRoll : SCViewHolder {
 	prEnsureBeats {
 		|beats|
 		var needed, scale;
+		if (prClosed, { ^this });
 		needed = beats.ceil.asInteger.max(prBeatCount);
 		if (needed == prBeatCount, { ^this });
 		scale = prNoteViewScale[\horizontal];
@@ -720,6 +748,7 @@ PianoRoll : SCViewHolder {
 	prExtendCanvasForRecording {
 		|now|
 		var chunks, needed, shortfall;
+		if (prClosed, { ^this });
 		if (now.isNil, { ^this });
 		needed = (now + prRecordingLookaheadBeats).ceil.asInteger;
 		if (needed <= prBeatCount, { ^this });
@@ -742,6 +771,7 @@ PianoRoll : SCViewHolder {
 
 	prInsertNote {
 		|note|
+		if (prClosed, { ^this });
 		if (prChoiceTree.owns(note).not, {
 			prChoiceTree.placeNew(note);
 		});
@@ -1028,6 +1058,7 @@ PianoRoll : SCViewHolder {
 
 	prRefreshScore {
 		var visible;
+		if (prClosed, { ^this });
 		prChoiceTree.allNotes.do({
 			|note|
 			if (prRecordedNotes.includes(note).not, {
@@ -1047,6 +1078,7 @@ PianoRoll : SCViewHolder {
 
 	prRefreshPlayheadVisibility {
 		var visible;
+		if (prClosed, { ^this });
 		if (prLoopMarkers.isNil, { ^this });
 		visible = prRecordingNow.notNil;
 		if (visible.not and: { prRealTimePlayer.notNil }, {
@@ -1057,6 +1089,7 @@ PianoRoll : SCViewHolder {
 
 	prRefreshSidebar {
 		var loopLength, note, selected;
+		if (prClosed, { ^this });
 		if (prSidebar.notNil, {
 			selected = this.prSelectedNotes;
 			note = if (selected.size == 1, { selected[0] }, { nil });
@@ -1101,6 +1134,7 @@ PianoRoll : SCViewHolder {
 
 	prUpdateLoopControls {
 		var show, showLength;
+		if (prClosed, { ^this });
 		if (prPlayLoopButton.isNil, { ^this });
 		show = prIsRecording.not && { prRecordedNotes.notNil && { prRecordedNotes.size > 0 } };
 		prPlayLoopButton.visible_(show);
@@ -1123,7 +1157,8 @@ PianoRoll : SCViewHolder {
 	}
 
 	prVisibleNotes {
-		^prChoiceTree.visibleNotes;
+		if (prChoiceTree.isNil, { ^[] });
+		^(prChoiceTree.visibleNotes);
 	}
 
 	prWrapLoopBeat {
@@ -1138,6 +1173,9 @@ PianoRoll : SCViewHolder {
 	receiveRecordingMidi {
 		|msgType, velocity, noteNumber, chan|
 		var activeNotesForThisNoteNumber, elapsed, now, onsetElapsed, pianoRollNote, stopTime;
+		if (prClosed, {
+			^this;
+		});
 		if (prIsRecording.not, {
 			^this;
 		});
@@ -1239,7 +1277,7 @@ PianoRoll : SCViewHolder {
 	}
 
 	stopLoop {
-		if (prRealTimePlayer.isPlaying.not, { ^this });
+		if (prRealTimePlayer.isNil or: { prRealTimePlayer.isPlaying.not }, { ^this });
 		prRealTimePlayer.stop({
 			AppClock.sched(0.0, {
 				this.prRefreshPlayheadVisibility;

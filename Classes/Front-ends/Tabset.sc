@@ -28,15 +28,20 @@ Tabset : SCViewHolder {
 	var prTabViews;
 	var prCanSwitchTab;
 	var prSelectFunc;
+	var prCloseLabels;
+	var prPageViews;
+	var prCloseFunc;
 
 	addTab {
 		|name, view|
-		var body, index, label, selectTab, strip, tabStack, tabView;
+		var body, closeLabel, header, index, label, selectTab, strip, tabStack, tabView;
 		Validator.validateMethodParameterType(name, String, "name", "Tabset", "addTab");
 		Validator.validateMethodParameterType(view, [View, SCViewHolder], "view", "Tabset", "addTab");
 		index = prTabCount;
 		label = StaticText().string_(name).align_(\center).stringColor_(prUnselectedTabTextColour).background_(Color.clear).font_(prTabFont);
 		prLabels = prLabels.add(label);
+		closeLabel = StaticText().string_("x").align_(\center).stringColor_(prUnselectedTabTextColour).background_(Color.clear).font_(prTabFont).minWidth_(16).maxWidth_(16);
+		prCloseLabels = prCloseLabels.add(closeLabel);
 		body = UserView().background_(Color.clear).canFocus_(false).drawFunc_({
 			|view|
 			this.prDrawTabBody(view);
@@ -44,6 +49,12 @@ Tabset : SCViewHolder {
 		prTabBodies = prTabBodies.add(body);
 		strip = View().background_(prBackgroundColour).minHeight_(prTabGapWidth).maxHeight_(prTabGapWidth);
 		prStrips = prStrips.add(strip);
+		header = View().background_(Color.clear).layout_(
+			HLayout(
+				[label, s: 1],
+				closeLabel
+			).margins_(0).spacing_(0)
+		);
 		tabStack = StackLayout(
 			View().background_(Color.clear).layout_(
 				VLayout(
@@ -51,19 +62,34 @@ Tabset : SCViewHolder {
 					strip
 				).margins_(0).spacing_(0)
 			),
-			label
+			header
 		).mode_(\stackAll);
 		tabStack.index_(1);
 		tabView = View().background_(Color.clear).layout_(tabStack);
-		this.prApplyTabWidth(tabView, label);
+		this.prApplyTabWidth(tabView, label, true);
 		prTabViews = prTabViews.add(tabView);
 		selectTab = {
-			this.prSelectTab(index);
+			var tabIndex;
+			tabIndex = prTabViews.indexOf(tabView);
+			if (tabIndex.notNil, {
+				this.prSelectTab(tabIndex);
+			});
 		};
 		tabView.mouseUpAction_(selectTab);
 		label.mouseUpAction_(selectTab);
+		header.mouseUpAction_(selectTab);
+		closeLabel.mouseDownAction_({ true });
+		closeLabel.mouseUpAction_({
+			var tabIndex;
+			tabIndex = prTabViews.indexOf(tabView);
+			if (tabIndex.notNil, {
+				this.prRequestCloseTab(tabIndex);
+			});
+			true;
+		});
 		prTabBar.insert(tabView, index);
 		prPages.add(view);
+		prPageViews = prPageViews.add(view);
 		prTabCount = prTabCount + 1;
 		if (index == 0, {
 			this.prSelectTab(0);
@@ -96,6 +122,9 @@ Tabset : SCViewHolder {
 		prMinTabWidth = 50;
 		prCanSwitchTab = true;
 		prSelectFunc = nil;
+		prCloseLabels = Array.new;
+		prPageViews = Array.new;
+		prCloseFunc = nil;
 		prTabBar = HLayout([nil, s: 1]).margins_(0).spacing_(prTabGapWidth);
 		prPages = StackLayout().mode_(0);
 		prTabBarView = View().background_(prBackgroundColour).layout_(prTabBar);
@@ -164,6 +193,14 @@ Tabset : SCViewHolder {
 				label.stringColor_(prSelectedTabTextColour);
 			}, {
 				label.stringColor_(prUnselectedTabTextColour);
+			});
+		});
+		prCloseLabels.do({
+			|closeLabel, labelIndex|
+			if (labelIndex == prSelectedIndex, {
+				closeLabel.stringColor_(prSelectedTabTextColour);
+			}, {
+				closeLabel.stringColor_(prUnselectedTabTextColour);
 			});
 		});
 		this.prSyncAddTab;
@@ -285,6 +322,10 @@ Tabset : SCViewHolder {
 		prLabels.do({
 			|label|
 			label.font_(prTabFont);
+		});
+		prCloseLabels.do({
+			|closeLabel|
+			closeLabel.font_(prTabFont);
 		});
 		this.prApplyAllTabWidths;
 		this.prSyncAddTab;
@@ -508,9 +549,12 @@ Tabset : SCViewHolder {
 	}
 
 	prApplyTabWidth {
-		|tabView, label|
+		|tabView, label, includeClose = false|
 		var width;
 		width = label.string.bounds(prTabFont).width + 20;
+		if (includeClose, {
+			width = width + 16;
+		});
 		if (width < prMinTabWidth, {
 			width = prMinTabWidth;
 		});
@@ -521,7 +565,62 @@ Tabset : SCViewHolder {
 	prApplyAllTabWidths {
 		prTabViews.do({
 			|tabView, index|
-			this.prApplyTabWidth(tabView, prLabels[index]);
+			this.prApplyTabWidth(tabView, prLabels[index], true);
+		});
+	}
+
+	closeFunc {
+		^prCloseFunc;
+	}
+
+	closeFunc_ {
+		|func|
+		if (func.notNil, {
+			Validator.validateMethodParameterType(func, Function, "func", "Tabset", "closeFunc_");
+		});
+		prCloseFunc = func;
+	}
+
+	prRequestCloseTab {
+		|index|
+		if (index.isNil or: { index < 0 } or: { index >= prTabCount }, {
+			^this;
+		});
+		if (prCloseFunc.notNil, {
+			prCloseFunc.value(index);
+		});
+		this.prRemoveTab(index);
+	}
+
+	prRemoveTab {
+		|index|
+		var page, selected, tabView;
+		tabView = prTabViews[index];
+		page = prPageViews[index];
+		tabView.remove;
+		page.asView.remove;
+		prTabViews.removeAt(index);
+		prLabels.removeAt(index);
+		prCloseLabels.removeAt(index);
+		prTabBodies.removeAt(index);
+		prStrips.removeAt(index);
+		prPageViews.removeAt(index);
+		prTabCount = prTabCount - 1;
+		selected = prSelectedIndex;
+		if (prTabCount == 0, {
+			prSelectedIndex = nil;
+		}, {
+			if (index < selected, {
+				prSelectedIndex = selected - 1;
+				prPages.index_(prSelectedIndex);
+				this.prSyncStrips;
+				this.prSyncLabelColours;
+			}, {
+				if (index == selected, {
+					prSelectedIndex = nil;
+					this.prSelectTab(index.min(prTabCount - 1));
+				});
+			});
 		});
 	}
 }

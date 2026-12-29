@@ -69,6 +69,9 @@ A LINK::Classes/CommandPrompt::.
 METHOD:: deleteSelected
 Deletes every selected note by executing LINK::Classes/DeleteCommand::. An empty selection does nothing.
 
+METHOD:: destroy
+Stops recording and loop playback, releases dependants, and drops the roll's notes, undo history, and choice tree. A later AppClock or playhead callback does nothing. LINK::Classes/PianoRollContainer:: calls this when a tab is closed, then the tabset removes the roll's view.
+
 METHOD:: focusBackground
 Gives keyboard focus to the note area.
 
