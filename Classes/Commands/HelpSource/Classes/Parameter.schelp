@@ -21,7 +21,7 @@ ARGUMENT:: isArray
 A LINK::Classes/Boolean:: indicating whether the parameter accepts a space-separated array of values (defaults to CODE::false::).
 
 ARGUMENT:: constraint
-An optional validation LINK::Classes/Function:: returning a boolean, a LINK::Classes/Collection:: of allowed values, or a LINK::Classes/SuggestedValues:: of prompted values. A collection accepts only those values. LINK::Classes/SuggestedValues:: suggests those values and also accepts any other value of the parameter type. Each suggested value must be an instance of CODE::type::.
+An optional validation LINK::Classes/Function:: returning a boolean, a LINK::Classes/Collection:: of allowed values, or a LINK::Classes/SuggestedValues:: of prompted values. A collection accepts only those values, compared with LINK::Classes/Object#==:: so that LINK::Classes/String:: entries match by contents. LINK::Classes/SuggestedValues:: suggests those values and also accepts any other value of the parameter type. Each suggested value must be an instance of CODE::type::.
 
 RETURNS::
 A new TELETYPE::Parameter:: instance.
@@ -83,7 +83,7 @@ RETURNS::
 A LINK::Classes/Class::.
 
 METHOD:: validate
-Validates a previously parsed value against type and constraint rules.
+Validates a previously parsed value against type and constraint rules. A LINK::Classes/Collection:: constraint accepts a value when the collection contains an equal item.
 
 ARGUMENT:: parsedValue
 The parsed value to validate.

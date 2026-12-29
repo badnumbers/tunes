@@ -1,7 +1,7 @@
 TITLE:: RightCommand
 SUMMARY:: Command that moves selected notes right by a beat subdivision.
 CATEGORIES:: Commands
-RELATED:: Classes/Command, Classes/Parameter, Classes/CommandPrompt, Classes/PianoRoll, Classes/PianoRollNote, Classes/LeftCommand, Classes/SnapCommand
+RELATED:: Classes/Command, Classes/Parameter, Classes/CommandPrompt, Classes/PianoRoll, Classes/PianoRollNote, Classes/LeftCommand, Classes/NudgeCommand, Classes/SnapCommand
 
 DESCRIPTION::
 TELETYPE::RightCommand:: is a LINK::Classes/Command:: named CODE::right:: that moves each selected note right by a beat subdivision. LINK::Classes/PianoRoll:: supplies the notes through LINK::Classes/CommandPrompt#-ambientParameters:: as CODE::selectedNotes::.

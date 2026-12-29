@@ -147,6 +147,7 @@ PianoRoll : SCViewHolder {
 				LeftCommand.new,
 				LegatoCommand.new,
 				MidinoteCommand.new,
+				NudgeCommand.new,
 				PartCommand.new,
 				RightCommand.new,
 				SetCommand([AmpCommand.new, LegatoCommand.new, MidinoteCommand.new, PartCommand.new]),

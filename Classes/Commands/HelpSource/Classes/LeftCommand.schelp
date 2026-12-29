@@ -1,7 +1,7 @@
 TITLE:: LeftCommand
 SUMMARY:: Command that moves selected notes left by a beat subdivision.
 CATEGORIES:: Commands
-RELATED:: Classes/Command, Classes/Parameter, Classes/CommandPrompt, Classes/PianoRoll, Classes/PianoRollNote, Classes/RightCommand, Classes/SnapCommand
+RELATED:: Classes/Command, Classes/Parameter, Classes/CommandPrompt, Classes/PianoRoll, Classes/PianoRollNote, Classes/NudgeCommand, Classes/RightCommand, Classes/SnapCommand
 
 DESCRIPTION::
 TELETYPE::LeftCommand:: is a LINK::Classes/Command:: named CODE::left:: that moves each selected note left by a beat subdivision. LINK::Classes/PianoRoll:: supplies the notes through LINK::Classes/CommandPrompt#-ambientParameters:: as CODE::selectedNotes::.

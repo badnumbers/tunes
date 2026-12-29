@@ -34,6 +34,16 @@ ParameterUnitTests : BNUnitTest {
 		this.assertEquals(param.isValid(""), false);
 	}
 
+	test_stringCollectionConstraint_matchesByValue {
+		var param;
+		param = Parameter("direction", String, constraint: ["left", "right"]);
+		this.assertEquals(param.isValid("left"), true);
+		this.assertEquals(param.isValid("right"), true);
+		this.assertEquals(param.isValid("up"), false);
+		this.assertEquals(param.validate("left"), true);
+		this.assertEquals(param.suggestionValues, ["left", "right"]);
+	}
+
 	test_suggestionValues_forEachConstraintKind {
 		var closed, fn, open, plain;
 		open = Parameter("direction", Symbol, constraint: SuggestedValues([\left, \right]));

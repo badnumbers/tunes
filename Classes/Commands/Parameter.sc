@@ -172,7 +172,7 @@ Parameter {
 					^parsedValue.every({ |item| prConstraint.value(item) == true });
 				});
 				if (prConstraint.isKindOf(Collection), {
-					^parsedValue.every({ |item| prConstraint.includes(item) });
+					^parsedValue.every({ |item| prConstraint.includesEqual(item) });
 				});
 			});
 			^true;
@@ -185,7 +185,7 @@ Parameter {
 					^prConstraint.value(parsedValue) == true;
 				});
 				if (prConstraint.isKindOf(Collection), {
-					^prConstraint.includes(parsedValue);
+					^prConstraint.includesEqual(parsedValue);
 				});
 			});
 			^true;

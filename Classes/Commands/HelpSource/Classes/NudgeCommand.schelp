@@ -1,0 +1,87 @@
+TITLE:: NudgeCommand
+SUMMARY:: Command that moves selected notes left or right by a beat subdivision.
+CATEGORIES:: Commands
+RELATED:: Classes/Command, Classes/Parameter, Classes/CommandPrompt, Classes/PianoRoll, Classes/PianoRollNote, Classes/LeftCommand, Classes/RightCommand, Classes/SnapCommand
+
+DESCRIPTION::
+TELETYPE::NudgeCommand:: is a LINK::Classes/Command:: named CODE::nudge:: that moves each selected note left or right by a beat subdivision. LINK::Classes/PianoRoll:: supplies the notes through LINK::Classes/CommandPrompt#-ambientParameters:: as CODE::selectedNotes::.
+
+CODE::direction:: is the LINK::Classes/String:: CODE::left:: or CODE::right::. CODE::resolution:: is a positive integer from 1 to 16, the same fractions of a beat as LINK::Classes/SnapCommand::. The step size is CODE::1.0 / resolution:: beats:
+LIST::
+## CODE::1::: Whole beat (1.0 beat)
+## CODE::2::: Half beat (0.5 beats)
+## CODE::4::: Quarter beat (0.25 beats)
+## CODE::8::: Eighth beat (0.125 beats)
+## CODE::16::: Sixteenth beat (0.0625 beats)
+::
+
+A note already on that grid moves one step in CODE::direction::. A note off the grid moves to the adjacent grid line in that direction. Duration is preserved. A left nudge clamps start time at beat zero. LINK::Classes/PianoRollNote#-nudgeLeft:: and LINK::Classes/PianoRollNote#-nudgeRight:: reposition the note view.
+
+LINK::#-beforeImage:: records the start and stop time of each note whose start would change. A note already clamped at beat zero is left out of a left nudge, so an edit that changes nothing is not an undo step. LINK::#-restore:: writes those times back and repositions the view.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a new TELETYPE::NudgeCommand::. Takes no arguments; movement is applied by LINK::#-execute::.
+
+RETURNS::
+A new TELETYPE::NudgeCommand:: instance.
+
+INSTANCEMETHODS::
+
+METHOD:: afterImage
+The start and stop time of each note in the before-image, after LINK::#-execute::.
+
+ARGUMENT:: args
+The same arguments dictionary passed to LINK::#-execute::.
+
+ARGUMENT:: before
+The LINK::Classes/IdentityDictionary:: returned by LINK::#-beforeImage::.
+
+RETURNS::
+An LINK::Classes/IdentityDictionary:: from note to an event with CODE::\startTime:: and CODE::\stopTime::, or CODE::nil:: when CODE::before:: is empty.
+
+METHOD:: beforeImage
+The start and stop time of each selected note whose start would move in CODE::direction::.
+
+ARGUMENT:: args
+The same arguments dictionary about to be passed to LINK::#-execute::.
+
+RETURNS::
+An LINK::Classes/IdentityDictionary:: from note to an event with CODE::\startTime:: and CODE::\stopTime::, or CODE::nil:: when every selected note would stay put.
+
+METHOD:: execute
+Moves each note in CODE::\selectedNotes:: by the grid implied by CODE::\resolution::, in the direction named by CODE::\direction::.
+
+ARGUMENT:: args
+A LINK::Classes/Dictionary:: or LINK::Classes/Event:: with CODE::\selectedNotes:: (an LINK::Classes/Array:: of notes that respond to CODE::nudgeLeft:: or CODE::nudgeRight::), CODE::\direction:: (the LINK::Classes/String:: CODE::left:: or CODE::right::), and CODE::\resolution:: (an LINK::Classes/Integer:: from 1 to 16).
+
+METHOD:: restore
+Writes CODE::\startTime:: and CODE::\stopTime:: from an image back onto each note and repositions its view.
+
+ARGUMENT:: image
+An LINK::Classes/IdentityDictionary:: from note to an event with CODE::\startTime:: and CODE::\stopTime::, or CODE::nil::.
+
+EXAMPLES::
+
+CODE::
+(
+var note = PianoRollNote(1.0, 60, 100,
+	viewFunc: { View() },
+	selectFunc: {},
+	deselectFunc: {},
+	paintFunc: {},
+	moveFunc: { |view, start, stop| ("Moved to " ++ start ++ ".." ++ stop).postln; }
+);
+note.stop(2.0);
+
+// Move left by a quarter beat (resolution = 4)
+NudgeCommand.new.execute((
+	selectedNotes: [note],
+	direction: "left",
+	resolution: 4
+));
+)
+::
+
+PRIVATE:: prEachNote, prGridSpacing, prNudgeDirection
