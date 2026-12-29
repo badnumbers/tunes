@@ -16,17 +16,13 @@ RightCommand : Command {
 
 	beforeImage {
 		|args|
-		var image, spacing;
-		spacing = this.prGridSpacing(args[\resolution]);
-		if (spacing.isNil, { ^nil });
+		var delta, image;
+		delta = this.prMoveDelta(args[\beats]);
+		if (delta.isNil || { delta == 0 }, { ^nil });
 		image = IdentityDictionary.new;
 		this.prEachNote(args, { |note|
-			var snapshot;
-			if (note.respondsTo(\timeImageIfNudged), {
-				snapshot = note.timeImageIfNudged(spacing, 1);
-				if (snapshot.notNil, {
-					image.put(note, snapshot);
-				});
+			if (this.prNoteWouldMove(note, delta), {
+				image.put(note, note.timeImage);
 			});
 		});
 		if (image.size == 0, { ^nil });
@@ -35,12 +31,12 @@ RightCommand : Command {
 
 	execute {
 		|args|
-		var spacing;
-		spacing = this.prGridSpacing(args[\resolution]);
-		if (spacing.isNil, { ^this });
+		var delta;
+		delta = this.prMoveDelta(args[\beats]);
+		if (delta.isNil || { delta == 0 }, { ^this });
 		this.prEachNote(args, { |note|
-			if (note.respondsTo(\nudgeRight), {
-				note.nudgeRight(spacing);
+			if (note.respondsTo(\moveTo) && { note.respondsTo(\startTime) && { note.respondsTo(\noteNumber) } }, {
+				note.moveTo(note.startTime + delta, note.noteNumber);
 			});
 		});
 	}
@@ -48,7 +44,7 @@ RightCommand : Command {
 	*new {
 		^super.new("right", [
 			Parameter("selectedNotes", Array),
-			Parameter("resolution", Integer, constraint: { |v| v.inclusivelyBetween(1, 16) })
+			Parameter("beats", SimpleNumber)
 		]);
 	}
 
@@ -59,12 +55,19 @@ RightCommand : Command {
 		selectedNotes.do(func);
 	}
 
-	prGridSpacing {
-		|resolution|
-		if (resolution.isNil, { ^nil });
-		if (resolution.isKindOf(Integer).not, { ^nil });
-		if (resolution.inclusivelyBetween(1, 16).not, { ^nil });
-		^(1.0 / resolution);
+	prMoveDelta {
+		|beats|
+		if (beats.isNil, { ^nil });
+		if (beats.isKindOf(SimpleNumber).not, { ^nil });
+		^beats;
+	}
+
+	prNoteWouldMove {
+		|note, delta|
+		var newStart;
+		if (note.respondsTo(\timeImage).not || { note.respondsTo(\startTime).not }, { ^false });
+		newStart = (note.startTime + delta).max(0);
+		^(newStart != note.startTime);
 	}
 
 	restore {
