@@ -81,10 +81,12 @@ WriteCommand : Command {
 		|groups, loopEnd|
 		^groups.collect({
 			|group, index|
+			var startTime;
+			startTime = this.prRoundTime(group[0].startTime);
 			if (index < (groups.size - 1), {
-				groups[index + 1][0].startTime - group[0].startTime
+				this.prRoundTime(groups[index + 1][0].startTime) - startTime
 			}, {
-				loopEnd - group[0].startTime
+				loopEnd - startTime
 			});
 		});
 	}
@@ -107,6 +109,11 @@ WriteCommand : Command {
 			^sign ++ whole.asString ++ "." ++ (frac / 10).asInteger.asString;
 		});
 		^sign ++ whole.asString ++ "." ++ frac.asString.padLeft(2, "0");
+	}
+
+	prRoundTime {
+		|value|
+		^value.round(0.01);
 	}
 
 	parameterIsOffered {
@@ -221,8 +228,8 @@ WriteCommand : Command {
 		var durs, groups, lines, restDur;
 		groups = this.prOnsets(notes);
 		durs = this.prDurs(groups, loopEnd);
-		if (loopStart.notNil && { groups[0][0].startTime != loopStart }, {
-			restDur = groups[0][0].startTime - loopStart;
+		if (loopStart.notNil && { this.prRoundTime(groups[0][0].startTime) != loopStart }, {
+			restDur = this.prRoundTime(groups[0][0].startTime) - loopStart;
 		});
 		lines = [
 			this.prKeyLine(groups, durs, "midinote", { |note| note.noteNumber }, keyIndent, restDur, forceMidinotePseq),

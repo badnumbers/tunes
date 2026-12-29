@@ -309,6 +309,34 @@ WriteCommandUnitTests : BNUnitTest {
 		);
 	}
 
+	test_execute_roundedDurations_sumToLoopLength {
+		var channel, cmd, config, document, notes, pattern, placed;
+		config = this.prSynth;
+		channel = config.midiChannels[0];
+		notes = [
+			this.prNote(0.0, 0.2, 72, 127, 1),
+			this.prNote(1/3, 0.5, 74, 127, 1),
+			this.prNote(2/3, 0.8, 76, 127, 1),
+			this.prNote(0.1, 0.3, 48, 127, 2),
+			this.prNote(0.4, 0.6, 50, 127, 2)
+		];
+		document = WriteCommandTestDocument.new;
+		cmd = this.prCommand(document);
+		cmd.execute((name: "verse", allNotes: notes, midiChannel: channel, loopStart: 0, loopEnd: 1));
+		this.prAssertStored;
+		pattern = prSequencer.prSequenceAt(\verse).pattern;
+		pattern.list.do({
+			|pbind, index|
+			this.assertEquals(
+				this.prDurSum(pbind).round(0.01),
+				1,
+				"part % lasts the loop length".format(index + 1)
+			);
+		});
+		placed = PianoRollPattern.from(pattern);
+		this.assertEquals(placed.duration.round(0.01), 1, "the written Ppar lasts the loop length");
+	}
+
 	test_execute_undefinedLoop_warnsAndDoesNotInsert {
 		var cmd, document, sequencer;
 		document = WriteCommandTestDocument.new;
@@ -376,6 +404,25 @@ WriteCommandUnitTests : BNUnitTest {
 	test_name_isWrite {
 		var cmd = WriteCommand.new;
 		this.assertEquals(cmd.name, "write");
+	}
+
+	prDurSum {
+		|pbind|
+		var dur, stream, sum, value;
+		dur = nil;
+		pbind.patternpairs.pairsDo({
+			|key, val|
+			if (key == \dur, { dur = val });
+		});
+		if (dur.isNumber, { ^dur });
+		stream = dur.asStream;
+		sum = 0;
+		value = stream.next;
+		while { value.notNil } {
+			sum = sum + value;
+			value = stream.next;
+		};
+		^sum;
 	}
 
 	prChoiceNote {
