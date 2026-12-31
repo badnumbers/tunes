@@ -1,7 +1,7 @@
 TITLE:: Sequencer
 SUMMARY:: A sequencer for managing and playing patterns
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/ArrangerQueue, Classes/Document, Classes/FxInsert, Classes/Metronome, Classes/NotifyingMidiOut, Classes/PatternStructure, Classes/PianoRoll, Classes/RealTimePlayer, Classes/Seq, Classes/SeqPat, Classes/SequencerGui
+RELATED:: Classes/ArrangerQueue, Classes/CompositionNotes, Classes/Document, Classes/FxInsert, Classes/Metronome, Classes/NotifyingMidiOut, Classes/PatternStructure, Classes/PianoRoll, Classes/RealTimePlayer, Classes/Seq, Classes/SeqPat, Classes/SequencerGui, Classes/StepByStepPlayer
 
 DESCRIPTION::
 LINK::Classes/Sequencer:: is intended to cut down the amount of boilerplate code required to sequence tracks. For example, it reduces the amount of keys that you need to specify when writing a pattern.

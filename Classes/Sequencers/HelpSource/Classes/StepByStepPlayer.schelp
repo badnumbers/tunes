@@ -1,0 +1,149 @@
+TITLE:: StepByStepPlayer
+SUMMARY:: Plays a flattened composition one prompted step at a time.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/CompositionNotes, Classes/PlayableNote, Classes/RealTimePlayer, Classes/Sequencer, Classes/SnapCommand
+
+DESCRIPTION::
+TELETYPE::StepByStepPlayer:: plays notes from LINK::Classes/CompositionNotes:: when the caller asks for the next step. Time does not run between steps. A note that has started stays on until a later step reaches its stop time. MIDI is sent immediately, with no clock latency.
+
+LINK::#-stepMode:: is CODE::\grid:: or CODE::\event::. Grid mode plays the slice from the playhead to the playhead plus LINK::#-stepSize::, default CODE::0.25::. A note belongs to the slice that contains its onset, the same rule as LINK::Classes/PlayableNote#-startsInSlice::. A note just before a line fires on the previous step. Several onsets inside one slice fire together. Event mode moves to the next unique note-on time. Simultaneous ons are one step. Note-offs are not steps: when the playhead reaches the next onset, every sounding note whose stop time has arrived is released, then the new notes start. A rest is one press to the next onset. After the last onset, the next step releases sounding notes and starts the pattern again from the first onset.
+
+LINK::#-load:: imports a LINK::Classes/CompositionNotes::. By default it snaps each onset to the nearest quarter beat, the same resolution CODE::4:: used by LINK::Classes/SnapCommand::, and keeps each note's duration. CODE::snap: nil:: leaves the written times. After that snap, it clips each part of each leaf so no note lasts longer than CODE::0.99:: of the time to the next onset in that part. That clip is on by default. CODE::clipLegato: false:: keeps written overlaps.
+
+LINK::#-seek:: parks the playhead and sounds the harmony at that beat: notes that should be playing start if they are silent, and notes that should already have ended are released. LINK::#-stop:: releases every sounding note and parks the playhead at 0. A grid step at the duration releases sounding notes and plays the opening slice again.
+
+NOTE::
+You can run the unit tests for TELETYPE::StepByStepPlayer:: by running:
+CODE::
+(
+UnitTest.reportPasses_(false);
+StepByStepPlayerUnitTests.run;
+)
+::
+::
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a new TELETYPE::StepByStepPlayer::.
+
+ARGUMENT:: midiOut
+The MIDI output. Defaults to LINK::Classes/Setup#*midi::. CODE::nil:: uses that default.
+
+RETURNS::
+A new TELETYPE::StepByStepPlayer::.
+
+INSTANCEMETHODS::
+
+METHOD:: duration
+The phrase length in beats. Set this to LINK::Classes/CompositionNotes#-duration:: before stepping. Setting replaces the stored duration.
+
+ARGUMENT:: newDuration
+When setting, a LINK::Classes/SimpleNumber:: that is not less than 0.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
+METHOD:: notes
+The placed notes. Setting releases sounding notes, stores the new array, and parks the playhead at 0.
+
+ARGUMENT:: newNotes
+When setting, an LINK::Classes/Array:: of LINK::Classes/Event::s from LINK::Classes/CompositionNotes#-notes::.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/Event::s.
+
+METHOD:: playheadTime
+The current playhead position in beats.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
+METHOD:: seek
+Moves the playhead to CODE::beat:: and sounds the harmony at that time.
+
+ARGUMENT:: beat
+A LINK::Classes/SimpleNumber:: from 0 to the duration, inclusive.
+
+METHOD:: step
+Advances one step in the current mode. Grid mode sends that slice's note-offs and note-ons. Event mode releases notes that have ended by the next onset, then starts the notes at that onset. At the end of the pattern, the next step loops to the start.
+
+METHOD:: stepMode
+CODE::\grid:: or CODE::\event::. The default is CODE::\grid::. Setting replaces the mode.
+
+ARGUMENT:: newMode
+When setting, CODE::\grid:: or CODE::\event::.
+
+RETURNS::
+A LINK::Classes/Symbol::.
+
+METHOD:: stepSize
+The grid step in beats. The default is CODE::0.25::. Setting replaces the size. Event mode ignores this value.
+
+ARGUMENT:: newSize
+When setting, a LINK::Classes/SimpleNumber:: greater than 0.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
+METHOD:: stop
+Sends note-off for every sounding note, clears the sounding list, and parks the playhead at 0.
+
+METHOD:: load
+Imports CODE::compositionNotes::, sets the duration, and stores the processed notes.
+
+ARGUMENT:: compositionNotes
+A LINK::Classes/CompositionNotes::.
+
+ARGUMENT:: snap
+A positive LINK::Classes/SimpleNumber:: snap resolution, or CODE::nil:: for no snap. The default is CODE::4::, which snaps each onset to the nearest quarter beat and moves the stop by the same amount.
+
+ARGUMENT:: clipLegato
+When CODE::true::, each part of each leaf is clipped so a note lasts at most CODE::0.99:: of the time to the next onset in that part. The default is CODE::true::.
+
+PRIVATE:: init, prClipLegato, prCopyNote, prEventTimes, prFireHarmony, prFireOffs, prFireOns, prFireSlice, prIsSounding, prNoteOff, prNoteOn, prPartKey, prReleaseEnded, prRemoveSounding, prSnapNotes, prStepEvent, prStepGrid, prTimeHasEvents
+
+EXAMPLES::
+
+Evaluate the setup block first. After that, evaluate each later line on its own. LINK::Classes/Seq:: is the sequencer for the front document, and CODE::~player:: stays in scope between those lines.
+
+CODE::
+(
+var placed, synthId;
+synthId = Config.hardwareSynthesizers.detect({ |item| item.midiChannels.size > 0 }).id;
+Seq().addMidiSequence(\bass, synthId, Pbind(\midinote, Pseq([36, 36, 43, 41], 1), \dur, 1, \legato, 0.9));
+Seq().addMidiSequence(\chords, synthId, Pbind(\midinote, Pseq([[60, 64, 67], [65, 69, 72]], 1), \dur, 2, \legato, 1));
+Seq().compose(\backing, Ppar([Seq().pat(\bass), Seq().pat(\chords)]));
+placed = CompositionNotes.from(Seq(), \backing);
+~player = StepByStepPlayer();
+~player.load(placed);
+)
+::
+
+CODE::
+~player.step; // first quarter: bass and the opening chord
+::
+
+CODE::
+~player.step;
+::
+
+CODE::
+~player.seek(2); // hear the harmony at beat 2
+::
+
+CODE::
+~player.stepMode = \event;
+::
+
+CODE::
+~player.seek(0);
+::
+
+CODE::
+~player.step; // walk to the next onset
+::
+
+CODE::
+~player.stop;
+::

@@ -1,0 +1,61 @@
+TITLE:: CompositionNotes
+SUMMARY:: Flattens a finite composition into timed notes with MIDI channels.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/PianoRollPattern, Classes/PlayableNote, Classes/SeqPat, Classes/Sequencer, Classes/StepByStepPlayer, Classes/ViewablePattern
+
+DESCRIPTION::
+TELETYPE::CompositionNotes:: walks a live LINK::Classes/Sequencer:: sequence and places every MIDI note on one timeline. LINK::#*from:: accepts a composition id or a MIDI leaf id. A composition is walked the way playback embeds it: LINK::Classes/Ppar:: children start together, LINK::Classes/Pseq:: children follow one another, and a nested composition is expanded. Each MIDI leaf must already be accepted by LINK::Classes/ViewablePattern::. LINK::Classes/PianoRollPattern:: expands that leaf, and each note keeps the leaf's LINK::Classes/Sequencer#-midiChannelFor:: channel.
+
+The duration is the longest parallel path, or the sum of sequential paths. A missing id, a cycle, an infinite pattern, an unviewable leaf, or a pattern that is not a finite LINK::Classes/Pseq::, LINK::Classes/Ppar::, or named sequence posts a warning and returns CODE::nil::. This class does not open the piano roll.
+
+NOTE::
+You can run the unit tests for TELETYPE::CompositionNotes:: by running:
+CODE::
+(
+UnitTest.reportPasses_(false);
+CompositionNotesUnitTests.run;
+)
+::
+::
+
+CLASSMETHODS::
+
+METHOD:: from
+Walks the sequence named by CODE::id:: and returns its notes.
+
+ARGUMENT:: sequencer
+The LINK::Classes/Sequencer:: that holds the sequence.
+
+ARGUMENT:: id
+A LINK::Classes/Symbol::. A composition or a MIDI leaf.
+
+RETURNS::
+A TELETYPE::CompositionNotes::, or CODE::nil:: when the sequence cannot be stepped.
+
+METHOD:: new
+Creates a TELETYPE::CompositionNotes:: from a duration and placed notes. LINK::#*from:: is the usual constructor.
+
+ARGUMENT:: duration
+A LINK::Classes/SimpleNumber::. The phrase length in beats.
+
+ARGUMENT:: notes
+An LINK::Classes/Array:: of LINK::Classes/Event::s. Each event has CODE::playableNote::, CODE::midiChannel::, CODE::sequenceId::, CODE::startTime::, CODE::stopTime::, CODE::noteNumber::, CODE::velocity::, and CODE::partNumber::.
+
+RETURNS::
+A new TELETYPE::CompositionNotes::.
+
+INSTANCEMETHODS::
+
+METHOD:: duration
+The phrase length in beats.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
+METHOD:: notes
+The placed notes, in walk order. Each event stores the MIDI leaf CODE::sequenceId:: so LINK::Classes/StepByStepPlayer#-load:: can treat each part of each leaf on its own.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/Event::s.
+
+PRIVATE:: init, prMidiLeaf, prPlacedNote, prRefuse, prWalk

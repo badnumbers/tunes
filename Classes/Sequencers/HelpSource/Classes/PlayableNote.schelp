@@ -1,7 +1,7 @@
 TITLE:: PlayableNote
 SUMMARY:: A timed MIDI note used for sequencer playback.
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/PianoRollNote, Classes/PianoRoll, Classes/RealTimePlayer, Classes/Sequencer, Classes/LegatoCommand
+RELATED:: Classes/PianoRollNote, Classes/PianoRoll, Classes/RealTimePlayer, Classes/Sequencer, Classes/LegatoCommand, Classes/StepByStepPlayer
 
 DESCRIPTION::
 TELETYPE::PlayableNote:: holds the timing and MIDI data for a single note: when it starts, when it stops, which key to play, how hard, and which part it belongs to when a pattern is written. A new note is part 1. Times are expressed in beats on the LINK::Classes/TempoClock:: (the same unit used by LINK::Classes/RealTimePlayer:: and the piano roll).
