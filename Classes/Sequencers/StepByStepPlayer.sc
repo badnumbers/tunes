@@ -61,6 +61,10 @@ StepByStepPlayer {
 		prHasStarted = false;
 	}
 
+	isPlaying {
+		^prHasStarted;
+	}
+
 	playheadTime {
 		^prPlayheadTime;
 	}
@@ -271,6 +275,24 @@ StepByStepPlayer {
 		^this.prStepGrid;
 	}
 
+	stepBack {
+		var dest;
+		if (prDuration <= 0, { ^this });
+		if (prPlayheadTime <= 0, {
+			^this.seek(this.prLastGridLine);
+		});
+		dest = (prPlayheadTime - prStepSize).max(0);
+		^this.seek(dest);
+	}
+
+	prLastGridLine {
+		var line;
+		if (prDuration <= 0, { ^0 });
+		line = ((prDuration / prStepSize).ceil - 1) * prStepSize;
+		if (line < 0, { ^0 });
+		^line;
+	}
+
 	stepMode {
 		^prStepMode;
 	}
@@ -371,6 +393,8 @@ StepByStepPlayer {
 		^(
 			midiChannel: note.midiChannel,
 			noteNumber: playableNote.noteNumber,
+			originalStartTime: note.originalStartTime ? note.playableNote.startTime,
+			originalStopTime: note.originalStopTime ? note.playableNote.stopTime,
 			partNumber: partNumber,
 			playableNote: playableNote,
 			sequenceId: note.sequenceId,

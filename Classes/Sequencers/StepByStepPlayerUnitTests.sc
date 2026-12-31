@@ -204,6 +204,18 @@ StepByStepPlayerUnitTests : BNUnitTest {
 		], "each note is sent on its own MIDI channel");
 	}
 
+	test_isPlaying_followsStartAndStop {
+		var player;
+		player = this.prPlayer([this.prNote(0, 1, 60)], 1, MockMIDIOut());
+		this.assertEquals(player.isPlaying, false, "a new player is not playing");
+		player.step;
+		this.assertEquals(player.isPlaying, true, "a step starts the player");
+		player.stop;
+		this.assertEquals(player.isPlaying, false, "stop ends playback");
+		player.seek(0.5);
+		this.assertEquals(player.isPlaying, true, "seek starts the player");
+	}
+
 	test_stop_sendsNoteOffsAndResets {
 		var midiOut, player;
 		midiOut = MockMIDIOut();
@@ -336,5 +348,47 @@ StepByStepPlayerUnitTests : BNUnitTest {
 		player = StepByStepPlayer(MockMIDIOut());
 		player.load(placed, snap: nil);
 		this.assertEquals(player.notes[0].playableNote.stopTime, 1.05, "a later onset in another part does not clip this note");
+	}
+
+	test_stepBack_seeksPreviousGridHarmony {
+		var midiOut, player;
+		midiOut = MockMIDIOut();
+		player = this.prPlayer([this.prNote(0, 1, 60)], 1, midiOut);
+		player.step;
+		this.assertEquals(player.playheadTime, 0.25, "the first grid step parks at the end of the opening slice");
+		player.stepBack;
+		this.prAssertEvents(midiOut, [
+			(type: \noteOn, midiChannel: 0, noteNumber: 60, velocity: 100)
+		], "stepping back to beat 0 sounds the harmony there");
+		this.assertEquals(player.playheadTime, 0, "step back parks on the previous grid line");
+	}
+
+	test_stepBack_fromZeroWrapsToLastGridLine {
+		var midiOut, player;
+		midiOut = MockMIDIOut();
+		player = this.prPlayer([
+			this.prNote(0, 0.25, 60),
+			this.prNote(0.75, 1, 64)
+		], 1, midiOut);
+		player.stepBack;
+		this.prAssertEvents(midiOut, [
+			(type: \noteOn, midiChannel: 0, noteNumber: 64, velocity: 100)
+		], "from beat 0, step back wraps to the last grid line and sounds that harmony");
+		this.assertEquals(player.playheadTime, 0.75, "the wrapped playhead parks on the last grid line");
+	}
+
+	test_load_keepsOriginalOnsetsForResnap {
+		var placed, player;
+		placed = CompositionNotes(2, [
+			this.prPlaced(0.02, 1, 60)
+		]);
+		placed.notes[0][\originalStartTime] = 0.02;
+		placed.notes[0][\originalStopTime] = 1;
+		player = StepByStepPlayer(MockMIDIOut());
+		player.load(placed, snap: 4);
+		this.assertEquals(player.notes[0][\originalStartTime], 0.02, "load keeps the original onset");
+		player.load(placed, snap: 2);
+		this.assertEquals(player.notes[0].playableNote.startTime, 0, "a later load resnaps from the original onset");
+		this.assertEquals(player.notes[0][\originalStartTime], 0.02, "resnap still stores the original onset");
 	}
 }

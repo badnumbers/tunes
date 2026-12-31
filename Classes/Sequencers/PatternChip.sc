@@ -5,8 +5,8 @@ PatternChip : BorderView {
 	var prDragAction;
 	var prDragging = false;
 	var prGrab;
-	var prCtrlClick = false;
-	var prOpenAction;
+	var prMenuAction;
+	var prRightClick = false;
 	var prSequenceId;
 	var prSequencer;
 	var prLastParentPoint;
@@ -23,10 +23,10 @@ PatternChip : BorderView {
 		prDragAction = action;
 	}
 
-	openAction_ {
+	menuAction_ {
 		|action|
-		Validator.validateMethodParameterType(action, Function, "action", "PatternChip", "openAction_", allowNil: true);
-		prOpenAction = action;
+		Validator.validateMethodParameterType(action, Function, "action", "PatternChip", "menuAction_", allowNil: true);
+		prMenuAction = action;
 	}
 
 	moveTo {
@@ -67,9 +67,12 @@ PatternChip : BorderView {
 			.acceptsMouse_(false);
 		this.view.mouseDownAction_({
 			|view, x, y, modifiers, buttonNumber, clickCount|
+			prRightClick = false;
+			if (buttonNumber == 1, {
+				prRightClick = true;
+			});
 			if (buttonNumber == 0, {
-				prCtrlClick = modifiers.isCtrl and: { clickCount == 1 };
-				if (clickCount == 2 and: { modifiers.isCtrl.not }, {
+				if (clickCount == 2, {
 					this.prTogglePlay;
 				});
 				prGrab = x@y;
@@ -104,11 +107,11 @@ PatternChip : BorderView {
 		});
 		this.view.mouseUpAction_({
 			|view, x, y|
-			if (prDragging && { prDragAction.notNil }, {
-				prDragAction.value(view.bounds.origin, prLastParentPoint ? (view.bounds.origin + (x@y)));
+			if (prRightClick and: { prMenuAction.notNil }, {
+				prMenuAction.value(prSequenceId);
 			}, {
-				if (prArmClick and: { prCtrlClick } and: { prOpenAction.notNil }, {
-					prOpenAction.value;
+				if (prDragging && { prDragAction.notNil }, {
+					prDragAction.value(view.bounds.origin, prLastParentPoint ? (view.bounds.origin + (x@y)));
 				}, {
 					if (prArmClick && { prClickAction.notNil }, {
 						prClickAction.value;
@@ -116,7 +119,7 @@ PatternChip : BorderView {
 				});
 			});
 			prArmClick = false;
-			prCtrlClick = false;
+			prRightClick = false;
 			prDragging = false;
 			prGrab = nil;
 			prLastParentPoint = nil;

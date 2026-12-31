@@ -10,7 +10,7 @@ LINK::#-stepMode:: is CODE::\grid:: or CODE::\event::. Grid mode plays the slice
 
 LINK::#-load:: imports a LINK::Classes/CompositionNotes::. By default it snaps each onset to the nearest quarter beat, the same resolution CODE::4:: used by LINK::Classes/SnapCommand::, and keeps each note's duration. CODE::snap: nil:: leaves the written times. After that snap, it clips each part of each leaf so no note lasts longer than CODE::0.99:: of the time to the next onset in that part. That clip is on by default. CODE::clipLegato: false:: keeps written overlaps.
 
-LINK::#-seek:: parks the playhead and sounds the harmony at that beat: notes that should be playing start if they are silent, and notes that should already have ended are released. LINK::#-stop:: releases every sounding note and parks the playhead at 0. A grid step at the duration releases sounding notes and plays the opening slice again.
+LINK::#-seek:: parks the playhead and sounds the harmony at that beat: notes that should be playing start if they are silent, and notes that should already have ended are released. LINK::#-stepBack:: moves to the previous grid line and uses that same harmony rule. From beat 0 it wraps to the last grid line. LINK::#-stop:: releases every sounding note and parks the playhead at 0. A grid step at the duration releases sounding notes and plays the opening slice again.
 
 NOTE::
 You can run the unit tests for TELETYPE::StepByStepPlayer:: by running:
@@ -53,6 +53,12 @@ When setting, an LINK::Classes/Array:: of LINK::Classes/Event::s from LINK::Clas
 RETURNS::
 An LINK::Classes/Array:: of LINK::Classes/Event::s.
 
+METHOD:: isPlaying
+CODE::true:: after LINK::#-step:: or LINK::#-seek::, and CODE::false:: after LINK::#-stop:: or a new LINK::#-notes:: assignment.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
 METHOD:: playheadTime
 The current playhead position in beats.
 
@@ -67,6 +73,9 @@ A LINK::Classes/SimpleNumber:: from 0 to the duration, inclusive.
 
 METHOD:: step
 Advances one step in the current mode. Grid mode sends that slice's note-offs and note-ons. Event mode releases notes that have ended by the next onset, then starts the notes at that onset. At the end of the pattern, the next step loops to the start.
+
+METHOD:: stepBack
+Moves the playhead to the previous grid line and sounds the harmony there. From beat 0, wraps to the last grid line.
 
 METHOD:: stepMode
 CODE::\grid:: or CODE::\event::. The default is CODE::\grid::. Setting replaces the mode.
@@ -101,7 +110,7 @@ A positive LINK::Classes/SimpleNumber:: snap resolution, or CODE::nil:: for no s
 ARGUMENT:: clipLegato
 When CODE::true::, each part of each leaf is clipped so a note lasts at most CODE::0.99:: of the time to the next onset in that part. The default is CODE::true::.
 
-PRIVATE:: init, prClipLegato, prCopyNote, prEventTimes, prFireHarmony, prFireOffs, prFireOns, prFireSlice, prIsSounding, prNoteOff, prNoteOn, prPartKey, prReleaseEnded, prRemoveSounding, prSnapNotes, prStepEvent, prStepGrid, prTimeHasEvents
+PRIVATE:: init, prClipLegato, prCopyNote, prEventTimes, prFireHarmony, prFireOffs, prFireOns, prFireSlice, prIsSounding, prLastGridLine, prNoteOff, prNoteOn, prPartKey, prReleaseEnded, prRemoveSounding, prSnapNotes, prStepEvent, prStepGrid, prTimeHasEvents
 
 EXAMPLES::
 

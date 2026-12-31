@@ -10,8 +10,8 @@ CompositionChip : BorderView {
 	var prSequencer;
 	var prStructure;
 	var prTitleHeight;
-	var prCtrlClick = false;
-	var prOpenAction;
+	var prMenuAction;
+	var prRightClick = false;
 	var prLastParentPoint;
 
 	applyPlaying {
@@ -40,10 +40,10 @@ CompositionChip : BorderView {
 		prDragAction = action;
 	}
 
-	openAction_ {
+	menuAction_ {
 		|action|
-		Validator.validateMethodParameterType(action, Function, "action", "CompositionChip", "openAction_", allowNil: true);
-		prOpenAction = action;
+		Validator.validateMethodParameterType(action, Function, "action", "CompositionChip", "menuAction_", allowNil: true);
+		prMenuAction = action;
 	}
 
 	moveTo {
@@ -194,14 +194,17 @@ CompositionChip : BorderView {
 
 	prWire {
 		|chip, layout|
-		var arm, openClick;
+		var arm, rightClick;
 		arm = false;
-		openClick = false;
+		rightClick = false;
 		chip.view.mouseDownAction_({
 			|view, x, y, modifiers, buttonNumber, clickCount|
+			rightClick = false;
+			if (buttonNumber == 1, {
+				rightClick = true;
+			});
 			if (buttonNumber == 0, {
-				openClick = modifiers.isCtrl and: { clickCount == 1 };
-				if (clickCount == 2 and: { modifiers.isCtrl.not }, {
+				if (clickCount == 2, {
 					this.prTogglePlay(layout.chipSequenceId ? layout.chipSelectId);
 				});
 				arm = true;
@@ -209,15 +212,15 @@ CompositionChip : BorderView {
 			nil
 		});
 		chip.view.mouseUpAction_({
-			if (arm and: { openClick } and: { layout.chipSequenceId.notNil } and: { prOpenAction.notNil }, {
-				prOpenAction.value(layout.chipSequenceId);
+			if (rightClick and: { layout.chipSequenceId.notNil } and: { prMenuAction.notNil }, {
+				prMenuAction.value(layout.chipSequenceId);
 			}, {
-				if (arm and: { openClick.not } and: { layout.chipSelectId.notNil }, {
+				if (arm and: { layout.chipSelectId.notNil }, {
 					prSelectAction.value(layout.chipSelectId);
 				});
 			});
 			arm = false;
-			openClick = false;
+			rightClick = false;
 			nil
 		});
 	}
@@ -225,9 +228,12 @@ CompositionChip : BorderView {
 	prWireFrame {
 		this.view.mouseDownAction_({
 			|view, x, y, modifiers, buttonNumber, clickCount|
+			prRightClick = false;
+			if (buttonNumber == 1, {
+				prRightClick = true;
+			});
 			if (buttonNumber == 0, {
-				prCtrlClick = modifiers.isCtrl and: { clickCount == 1 };
-				if (clickCount == 2 and: { modifiers.isCtrl.not }, {
+				if (clickCount == 2, {
 					this.prTogglePlay(prSequenceId);
 				});
 				if (y < prTitleHeight, {
@@ -264,11 +270,11 @@ CompositionChip : BorderView {
 		});
 		this.view.mouseUpAction_({
 			|view, x, y|
-			if (prDragging and: { prDragAction.notNil }, {
-				prDragAction.value(this.view.bounds.origin, prLastParentPoint ? (this.view.bounds.origin + (x@y)));
+			if (prRightClick and: { prMenuAction.notNil }, {
+				prMenuAction.value(prSequenceId);
 			}, {
-				if (prArmClick and: { prCtrlClick } and: { prOpenAction.notNil }, {
-					prOpenAction.value(prSequenceId);
+				if (prDragging and: { prDragAction.notNil }, {
+					prDragAction.value(this.view.bounds.origin, prLastParentPoint ? (this.view.bounds.origin + (x@y)));
 				}, {
 					if (prArmClick, {
 						prSelectAction.value(prSequenceId);
@@ -276,7 +282,7 @@ CompositionChip : BorderView {
 				});
 			});
 			prArmClick = false;
-			prCtrlClick = false;
+			prRightClick = false;
 			prDragging = false;
 			prGrab = nil;
 			prLastParentPoint = nil;

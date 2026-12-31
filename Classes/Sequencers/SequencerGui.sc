@@ -12,6 +12,7 @@ SequencerGui {
 	var prSequencerData;
 	var prSettingsView;
 	var prStackLayout;
+	var prStepPage;
 	var prSubTempoKnob;
 	var prSynthDesk;
 	var prTempoKnob;
@@ -32,7 +33,7 @@ SequencerGui {
 
 	init {
 		|sequencer|
-		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, recordPage, drumPage, visualiseButton, notifier;
+		var window, midiIndicator, synthsButton, drumsButton, settingsButton, arrangeButton, recordButton, stepButton, recordPage, drumPage, stepPage, visualiseButton, notifier;
 		var tempoKnob, subTempoKnob, metronomeKnob, tunerKnob, writeButton;
 		var totalMidiNoteCount = 0;
 		var renderButtonFunc;
@@ -69,6 +70,12 @@ SequencerGui {
 				});
 			});
 		});
+		prArranger.stepOpenAction_({
+			|id, placed|
+			if (prStepPage.openPattern(id.asString, placed), {
+				this.prShowPage(6, \step);
+			});
+		});
 		prSequencer.addDependant(this);
 		prSequencer.sequenceIds.do({
 			|id|
@@ -92,6 +99,8 @@ SequencerGui {
 		recordPage = prRecordPage;
 		prDrumPage = DrumProgrammerContainer(prSequencer, prDocument, prKeyRouter);
 		drumPage = prDrumPage;
+		prStepPage = StepRollContainer(prPalette, prKeyRouter, notifier);
+		stepPage = prStepPage;
 		prWindow.layout = VLayout(
 			prMainHeader = BorderView().background_(prPalette.colour2).minHeight_(100).maxHeight_(100).borderWidth_(0).layout_(HLayout(
 				StaticText().string_("Sequencer").stringColor_(prPalette.colour5).font_(Font(size:32)),
@@ -99,6 +108,7 @@ SequencerGui {
 				settingsButton = renderButtonFunc.value("Settings"),
 				arrangeButton = renderButtonFunc.value("Arrange"),
 				recordButton = renderButtonFunc.value("Record"),
+				stepButton = renderButtonFunc.value("Step"),
 				synthsButton = renderButtonFunc.value("Synths"),
 				drumsButton = renderButtonFunc.value("Drums"),
 				visualiseButton = renderButtonFunc.value("Visualise", 120),
@@ -170,7 +180,8 @@ SequencerGui {
 				),
 				prSynthDesk = SynthDesk(),
 				drumPage,
-				prVisualise
+				prVisualise,
+				stepPage
 		)).margins_(20).spacing_(20);
 
 		// Draw buttons in main header
@@ -215,6 +226,9 @@ SequencerGui {
 		recordButton.mouseUpAction_({
 			this.prShowPage(1, \record);
 		});
+		stepButton.mouseUpAction_({
+			this.prShowPage(6, \step);
+		});
 
 		// Set up MIDI indicator
 		[\noteOn,\noteOff].do({
@@ -247,6 +261,7 @@ SequencerGui {
 			prSequencer.prGuiClosed(this);
 			recordPage.stopAll;
 			drumPage.stopAll;
+			stepPage.stopAll;
 			prSequencer.stop;
 			prSequencer.removeDependant(this);
 			[\noteOn,\noteOff].do({
@@ -295,6 +310,9 @@ SequencerGui {
 		prStackLayout.index_(index);
 		prKeyRouter.activeContext_(context);
 		prVisualise.showing_(index == 5);
+		if (index == 6 and: { prStepPage.notNil } and: { prStepPage.selectedRoll.notNil }, {
+			prStepPage.selectedRoll.focusBackground;
+		});
 	}
 
 	prWrite {

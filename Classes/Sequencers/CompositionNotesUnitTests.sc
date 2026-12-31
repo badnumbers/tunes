@@ -95,4 +95,35 @@ CompositionNotesUnitTests : BNUnitTest {
 		sequencer.compose(\endless, Pseq([sequencer.pat(\verse)], inf));
 		this.assertEquals(CompositionNotes.from(sequencer, \endless), nil, "an infinite Pseq is refused");
 	}
+
+	prDrumAndMelodicIds {
+		var drumConfig, melodicConfig;
+		drumConfig = Config.hardwareSynthesizers.detect({ |item|
+			item.synthesizerClass.isDrumMachine;
+		});
+		melodicConfig = Config.hardwareSynthesizers.detect({ |item|
+			item.synthesizerClass.isDrumMachine.not and: { item.midiChannels.size > 0 };
+		});
+		^[drumConfig, melodicConfig];
+	}
+
+	test_from_skipsDrumLeavesAndKeepsOriginalTimes {
+		var configs, placed, sequencer;
+		configs = this.prDrumAndMelodicIds;
+		this.assert(configs[0].notNil, "the configuration includes a drum machine");
+		this.assert(configs[1].notNil, "the configuration includes a melodic synth");
+		sequencer = Sequencer();
+		sequencer.addMidiSequence(\bass, configs[1].id, Pbind(\midinote, Pseq([36], 1), \dur, 2, \legato, 0.5));
+		sequencer.addMidiSequence(\kit, configs[0].id, Pbind(\midinote, Pseq([36], 1), \dur, 1, \legato, 1));
+		sequencer.compose(\song, Pseq([sequencer.pat(\kit), sequencer.pat(\bass)], 1));
+		placed = CompositionNotes.from(sequencer, \song);
+		this.assert(placed.notNil, "a composition with a drum leaf can still be stepped");
+		this.assertEquals(placed.notes.size, 1, "the drum leaf contributes no notes");
+		this.assertEquals(placed.notes[0][\noteNumber], 36, "the melodic leaf is kept");
+		this.assertEquals(placed.notes[0][\startTime], 1, "the drum leaf still offsets the later melodic leaf");
+		this.assertEquals(placed.duration, 3, "the skipped drum leaf still counts toward duration");
+		this.assertEquals(placed.notes[0][\originalStartTime], 1, "the original onset is stored for resnap");
+		this.assertEquals(placed.notes[0][\originalStopTime], 2, "the original stop is stored for resnap");
+		this.assertEquals(CompositionNotes.from(sequencer, \kit), nil, "a drum leaf on its own is refused");
+	}
 }

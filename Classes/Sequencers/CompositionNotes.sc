@@ -17,6 +17,9 @@ CompositionNotes {
 		});
 		idPath = IdentitySet.new;
 		if (sequence.type == \midi, {
+			if (this.prIsDrumLeaf(sequencer, id), {
+				^this.prRefuse(format("The sequence % is a drum-machine sequence, so it can't be stepped.", id));
+			});
 			result = this.prMidiLeaf(sequencer, id, 0);
 		}, {
 			if (sequence.type != \composition, {
@@ -98,6 +101,8 @@ CompositionNotes {
 		^(
 			midiChannel: channel,
 			noteNumber: playableNote.noteNumber,
+			originalStartTime: playableNote.startTime,
+			originalStopTime: playableNote.stopTime,
 			partNumber: playableNote.partNumber,
 			playableNote: playableNote,
 			sequenceId: sequenceId,
@@ -130,6 +135,9 @@ CompositionNotes {
 				inner = this.prWalk(sequence.pattern, sequencer, idPath, offset);
 				idPath.remove(id);
 				^inner;
+			});
+			if (this.prIsDrumLeaf(sequencer, id), {
+				^this.prDrumLeaf(sequencer, id);
 			});
 			^this.prMidiLeaf(sequencer, id, offset);
 		});
@@ -170,5 +178,60 @@ CompositionNotes {
 			^(duration: cursor - offset, notes: notes.asArray);
 		});
 		^this.prRefuse("This composition is not a finite Pseq, Ppar, or named sequence, so it can't be stepped.");
+	}
+
+	*prDrumLeaf {
+		|sequencer, id|
+		var duration, placed, refusal, sequence, synthClass;
+		sequence = sequencer.prSequenceAt(id);
+		if (sequence.isNil, {
+			^this.prRefuse(format("The sequence % was not found, so it can't be stepped.", id));
+		});
+		refusal = ViewablePattern.refusal(sequence);
+		if (refusal == \infinite, {
+			^this.prRefuse(format("The sequence % does not end, so it can't be stepped.", id));
+		});
+		placed = PianoRollPattern.from(sequence.pattern);
+		if (placed.notNil, {
+			^(duration: placed.duration, notes: []);
+		});
+		synthClass = sequencer.synthesizerClassFor(id);
+		if (synthClass.notNil, {
+			placed = DrumPattern.from(sequence.pattern, synthClass.drumMappings);
+			if (placed.notNil, {
+				^(duration: placed.duration, notes: []);
+			});
+		});
+		duration = this.prStreamDuration(sequence.pattern);
+		if (duration.isNil or: { duration == inf }, {
+			^this.prRefuse(format("The sequence % does not end, so it can't be stepped.", id));
+		});
+		^(duration: duration, notes: []);
+	}
+
+	*prStreamDuration {
+		|pattern|
+		var count, delta, duration, event, stream;
+		stream = pattern.asStream;
+		duration = 0;
+		count = 0;
+		while ({
+			event = stream.next(Event.default);
+			event.notNil and: { count < 10000 }
+		}, {
+			delta = event.use({ ~delta });
+			if (delta.isNil, { delta = event.use({ ~dur }) ? 0 });
+			duration = duration + delta;
+			count = count + 1;
+		});
+		if (event.notNil, { ^inf });
+		^duration;
+	}
+
+	*prIsDrumLeaf {
+		|sequencer, id|
+		var synthClass;
+		synthClass = sequencer.synthesizerClassFor(id);
+		^(synthClass.notNil and: { synthClass.isDrumMachine });
 	}
 }

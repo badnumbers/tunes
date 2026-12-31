@@ -1,0 +1,86 @@
+TITLE:: StepRoll
+SUMMARY:: Read-only piano-roll view that steps a flattened pattern.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/CompositionNotes, Classes/GuiPalette, Classes/NotifyingMidiOut, Classes/SequencerKeyRouter, Classes/SnapCommand, Classes/StepByStepPlayer, Classes/StepRollContainer
+
+DESCRIPTION::
+TELETYPE::StepRoll:: is a LINK::Classes/SCViewHolder:: that paints a LINK::Classes/CompositionNotes:: as a read-only piano roll and plays it with a LINK::Classes/StepByStepPlayer::. Notes are not selectable or draggable. There is no command prompt, sidebar, or loop marker. The canvas length follows the pattern duration. The mouse wheel scrolls vertically. Shift and the mouse wheel scroll horizontally. Ctrl and the mouse wheel zoom horizontally through the same six steps as LINK::Classes/PianoRoll::. A playhead line follows LINK::Classes/StepByStepPlayer#-playheadTime::. A left click on the roll moves the playhead to that beat and sounds the harmony there, the same rule as LINK::Classes/StepByStepPlayer#-seek::. The bottom bar has a Step size menu with CODE::1::, CODE::2::, and CODE::4::, the same resolutions as LINK::Classes/SnapCommand::. The default is CODE::4::. Choosing a value reloads the player from the original onsets, sets the grid step to CODE::1/resolution::, parks the playhead at 0, repaints the snapped notes with their original durations, and returns keyboard focus to the roll. Playback still uses the player's default legato clip. A Stop button on that bar is shown only while the player is playing. Stop releases sounding notes, parks the playhead at 0, and returns focus to the roll. Keystrokes on the note area are reported to the LINK::Classes/SequencerKeyRouter:: passed in at construction. LINK::#-step:: and LINK::#-stepBack:: move the player and the playhead.
+
+NOTE::
+You can run the unit tests for TELETYPE::StepRoll:: by running:
+CODE::
+(
+UnitTest.reportPasses_(false);
+StepRollUnitTests.run;
+)
+::
+::
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a TELETYPE::StepRoll::.
+
+ARGUMENT:: palette
+The LINK::Classes/GuiPalette:: used for the roll colours.
+
+ARGUMENT:: keyRouter
+The LINK::Classes/SequencerKeyRouter:: that receives keystrokes from the note area.
+
+ARGUMENT:: midiOut
+The MIDI output passed to the LINK::Classes/StepByStepPlayer::. CODE::nil:: leaves the player on CODE::Setup.midi::.
+
+RETURNS::
+A new TELETYPE::StepRoll::.
+
+INSTANCEMETHODS::
+
+METHOD:: destroy
+Stops playback and drops the painted notes. A later step does nothing.
+
+METHOD:: focusBackground
+Gives keyboard focus to the note area.
+
+METHOD:: load
+Loads CODE::compositionNotes::, restores step size CODE::4::, and parks the playhead at 0.
+
+ARGUMENT:: compositionNotes
+A LINK::Classes/CompositionNotes::.
+
+METHOD:: isPlaying
+CODE::true:: while the embedded player has started and has not been stopped.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: playheadTime
+The current playhead position in beats.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::.
+
+METHOD:: seek
+Moves the playhead to CODE::beat:: and sounds the harmony at that time.
+
+ARGUMENT:: beat
+A LINK::Classes/SimpleNumber:: from 0 to the duration, inclusive.
+
+METHOD:: snapResolution
+The step-size resolution, CODE::1::, CODE::2::, or CODE::4::. Setting reloads from the original onsets, sets the step size, parks the playhead at 0, and repaints.
+
+ARGUMENT:: resolution
+When setting, CODE::1::, CODE::2::, or CODE::4::.
+
+RETURNS::
+An LINK::Classes/Integer::.
+
+METHOD:: step
+Plays the next grid slice and moves the playhead.
+
+METHOD:: stepBack
+Moves to the previous grid line, or wraps from beat 0 to the last grid line, and sounds the harmony there.
+
+METHOD:: stop
+Releases sounding notes and parks the playhead at 0.
+
+PRIVATE:: init, prApplyHorizontalScale, prApplySnap, prColourForPart, prDisplayNotes, prEnsureBeats, prMakeSnapStrip, prPaintNotes, prRefreshPlayhead, prRefreshStopButton, prSeekAtX, prSetSnapMenu

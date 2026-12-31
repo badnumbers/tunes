@@ -5,6 +5,7 @@ Seq().tempo_(2.203);
 Synths(\rev2).programChange(2,26); // Propheteering BN
 Synths(\unodrum).programChange(1,24);
 Synths(\hydrasynth).programChange(8,3); // Bin Pad BN
+// Set DX7 to BRASS 1
 )
 
 ( // note patterns

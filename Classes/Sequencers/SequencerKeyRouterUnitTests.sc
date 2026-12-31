@@ -108,4 +108,29 @@ SequencerKeyRouterUnitTests : BNUnitTest {
 		this.assertEquals(result.isKindOf(Event), true);
 		this.assertEquals(result.isHandled, false);
 	}
+
+	test_stepContext_arrowsInvokeAndConsume {
+		var back, forward, result, router;
+		back = false;
+		forward = false;
+		router = SequencerKeyRouter.new;
+		router.activeContext_(\step);
+		router.on(\step, \stepBack, { back = true });
+		router.on(\step, \stepForward, { forward = true });
+		result = router.handleKeyDown(nil, 0, ViewUnicode.none, ViewKeycode.leftArrow, ViewQtKey.left);
+		this.assertEquals(back, true, "left arrow steps back in the step context");
+		this.assertEquals(result.consume, true, "left arrow is consumed so the scroll view does not move");
+		result = router.handleKeyDown(nil, 0, ViewUnicode.none, ViewKeycode.rightArrow, ViewQtKey.right);
+		this.assertEquals(forward, true, "right arrow steps forward in the step context");
+		this.assertEquals(result.consume, true, "right arrow is consumed so the scroll view does not move");
+	}
+
+	test_arrangeContext_arrowsStayUnconsumed {
+		var result, router;
+		router = SequencerKeyRouter.new;
+		router.activeContext_(\arrange);
+		result = router.handleKeyDown(nil, 0, ViewUnicode.none, ViewKeycode.leftArrow, ViewQtKey.left);
+		this.assertEquals(result.isHandled, false, "arrange does not treat arrows as steps");
+		this.assertEquals(result.consume, false, "unmatched arrows stay available for scrolling");
+	}
 }

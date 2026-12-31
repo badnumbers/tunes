@@ -1,7 +1,7 @@
 TITLE:: SequencerKeyRouter
 SUMMARY:: Context-aware keyboard router for the sequencer GUI.
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/DrumProgrammer, Classes/DrumProgrammerContainer, Classes/SequencerGui, Classes/PianoRoll, Classes/PianoRollContainer, Classes/ViewKeyModifier, Classes/ViewQtKey, Classes/ViewKeycode, Classes/ViewUnicode
+RELATED:: Classes/DrumProgrammer, Classes/DrumProgrammerContainer, Classes/SequencerGui, Classes/PianoRoll, Classes/PianoRollContainer, Classes/StepRoll, Classes/StepRollContainer, Classes/ViewKeyModifier, Classes/ViewQtKey, Classes/ViewKeycode, Classes/ViewUnicode
 
 DESCRIPTION::
 TELETYPE::SequencerKeyRouter:: matches key chords against a configurable binding table and invokes subscriber functions registered per UI context (for example CODE::\record::, CODE::\arrange::, CODE::\settings::). LINK::Classes/SequencerGui:: owns one instance, updates CODE::activeContext_:: when the user switches pages, and passes the router to child views such as LINK::Classes/PianoRoll:: and LINK::Classes/DrumProgrammer::. LINK::Classes/PianoRollContainer:: registers record-context actions and sends them to the selected roll. LINK::Classes/DrumProgrammerContainer:: registers drums-context undo and redo and sends them to the selected grid.
@@ -25,7 +25,7 @@ SequencerKeyRouterUnitTests.run;
 CLASSMETHODS::
 
 METHOD:: defaultBindings
-Returns the default action-to-chord binding table used by new instances. Record-context part assignment is CODE::\assignPart1:: through CODE::\assignPart9:: on characters CODE::$1:: through CODE::$9::. CODE::\delete:: is the Delete key. CODE::\undo:: is Ctrl+Z. CODE::\redo:: is Ctrl+Shift+Z. CODE::\redoY:: is Ctrl+Y. Undo and redo are also active in the CODE::\drums:: context. A binding is considered only when the active context is one of its contexts.
+Returns the default action-to-chord binding table used by new instances. Record-context part assignment is CODE::\assignPart1:: through CODE::\assignPart9:: on characters CODE::$1:: through CODE::$9::. CODE::\delete:: is the Delete key. CODE::\undo:: is Ctrl+Z. CODE::\redo:: is Ctrl+Shift+Z. CODE::\redoY:: is Ctrl+Y. Undo and redo are also active in the CODE::\drums:: context. CODE::\stepBack:: is the left arrow and CODE::\stepForward:: is the right arrow in the CODE::\step:: context, and both consume the key so a scroll view does not move. A binding is considered only when the active context is one of its contexts.
 
 METHOD:: new
 Creates a TELETYPE::SequencerKeyRouter:: with CODE::#*defaultBindings::.
@@ -36,7 +36,7 @@ METHOD:: activeContext
 The current UI context symbol (for example CODE::\record::). Setting replaces the current context.
 
 ARGUMENT:: context
-A CODE::Symbol:: such as CODE::\record::, CODE::\arrange::, or CODE::\settings::.
+A CODE::Symbol:: such as CODE::\record::, CODE::\arrange::, CODE::\settings::, or CODE::\step::.
 
 RETURNS::
 A CODE::Symbol::.

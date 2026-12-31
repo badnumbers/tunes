@@ -1,0 +1,49 @@
+TITLE:: StepRollContainer
+SUMMARY:: Tabbed container that directs step-page keystrokes to one step roll.
+CATEGORIES:: Streams-Patterns-Events
+RELATED:: Classes/CompositionNotes, Classes/GuiPalette, Classes/NotifyingMidiOut, Classes/SequencerGui, Classes/SequencerKeyRouter, Classes/StepRoll, Classes/Tabset
+
+DESCRIPTION::
+TELETYPE::StepRollContainer:: is a LINK::Classes/SCViewHolder:: whose view is a LINK::Classes/Tabset:: of LINK::Classes/StepRoll::s. The first roll is created by calling the tabset's LINK::Classes/Tabset#-addViewFunc::, and the CODE::+:: tab uses that same function. Every roll created that way is named CODE::step:: plus an incrementing count, starting at CODE::step1::. LINK::#-openPattern:: adds a tab under a caller-supplied name, loads a LINK::Classes/CompositionNotes:: into a fresh roll, and selects that tab. Clicking CODE::x:: on a tab calls LINK::Classes/StepRoll#-destroy:: on that roll, drops the container's reference to it, and removes the tab. The last tab can be closed; CODE::+:: then opens a new roll. The container registers the step-context actions CODE::\stepBack:: and CODE::\stepForward:: on the shared LINK::Classes/SequencerKeyRouter::, and those actions call the selected roll. LINK::#-stopAll:: stops every roll.
+
+CLASSMETHODS::
+
+METHOD:: new
+Creates a TELETYPE::StepRollContainer:: with one step roll already selected. That roll is produced by the tabset's add-view function, so its name is CODE::step1::.
+
+ARGUMENT:: palette
+The LINK::Classes/GuiPalette:: passed to every LINK::Classes/StepRoll::.
+
+ARGUMENT:: keyRouter
+The LINK::Classes/SequencerKeyRouter:: whose step-context actions this container registers.
+
+ARGUMENT:: midiOut
+The port passed to every LINK::Classes/StepRoll::. CODE::nil:: leaves each roll on CODE::Setup.midi::.
+
+RETURNS::
+A new TELETYPE::StepRollContainer:: instance.
+
+INSTANCEMETHODS::
+
+METHOD:: openPattern
+Adds a tab named CODE::name::, loads CODE::compositionNotes:: into a fresh roll, and selects that tab.
+
+ARGUMENT:: name
+A LINK::Classes/String:: used as the tab title.
+
+ARGUMENT:: compositionNotes
+A LINK::Classes/CompositionNotes::.
+
+RETURNS::
+CODE::true:: when the tab was added.
+
+METHOD:: selectedRoll
+The LINK::Classes/StepRoll:: on the selected tab, or CODE::nil::.
+
+RETURNS::
+A LINK::Classes/StepRoll:: or CODE::nil::.
+
+METHOD:: stopAll
+Stops every LINK::Classes/StepRoll:: in the tabset.
+
+PRIVATE:: init, prAddRoll, prCloseRoll, prMakeRoll, prRegisterKeyHandlers, prSelectRoll, prStepBack, prStepForward

@@ -3,6 +3,7 @@ Arranger : SCViewHolder {
 	var prChips;
 	var prOpenAction;
 	var prPinned;
+	var prStepOpenAction;
 	var prQueue;
 	var prSequencer;
 	var prSequencerDocument;
@@ -63,6 +64,28 @@ Arranger : SCViewHolder {
 		|action|
 		Validator.validateMethodParameterType(action, Function, "action", "Arranger", "openAction_", allowNil: true);
 		prOpenAction = action;
+	}
+
+	stepOpenAction_ {
+		|action|
+		Validator.validateMethodParameterType(action, Function, "action", "Arranger", "stepOpenAction_", allowNil: true);
+		prStepOpenAction = action;
+	}
+
+	menuLabelsFor {
+		|id|
+		var sequence, synthClass;
+		Validator.validateMethodParameterType(id, Symbol, "id", "Arranger", "menuLabelsFor");
+		sequence = prSequencer.prSequenceAt(id);
+		if (sequence.isNil, { ^[] });
+		if (sequence.type == \composition, {
+			^["Open Step-By-Step"];
+		});
+		synthClass = prSequencer.synthesizerClassFor(id);
+		if (synthClass.notNil and: { synthClass.isDrumMachine }, {
+			^["Open in Drum Programmer"];
+		});
+		^["Open in Piano Roll", "Open Step-By-Step"];
 	}
 
 	init {
@@ -206,6 +229,43 @@ Arranger : SCViewHolder {
 		});
 	}
 
+	prOpenStep {
+		|id|
+		var placed, sequence, synthClass;
+		sequence = prSequencer.prSequenceAt(id);
+		if (sequence.isNil, {
+			warn(format("Can't open sequence % in the step-by-step player.", id));
+			^this;
+		});
+		synthClass = prSequencer.synthesizerClassFor(id);
+		if (synthClass.notNil and: { synthClass.isDrumMachine }, {
+			"A drum-machine sequence can't be opened in the step-by-step player.".warn;
+			^this;
+		});
+		placed = CompositionNotes.from(prSequencer, id);
+		if (placed.isNil, { ^this });
+		if (prStepOpenAction.notNil, {
+			prStepOpenAction.value(id, placed);
+		});
+	}
+
+	prShowMenu {
+		|id|
+		var labels;
+		labels = this.menuLabelsFor(id);
+		if (labels.isEmpty, { ^this });
+		Menu(*labels.collect({
+			|label|
+			MenuAction(label, {
+				if (label == "Open Step-By-Step", {
+					this.prOpenStep(id);
+				}, {
+					this.prOpenPattern(id);
+				});
+			});
+		})).front;
+	}
+
 	prSelectPattern {
 		|id|
 		if (prSequencerDocument.isNil, {
@@ -230,17 +290,18 @@ Arranger : SCViewHolder {
 			chip.clickAction_({
 				this.prSelectPattern(id);
 			});
-			chip.openAction_({
-				this.prOpenPattern(id);
+			chip.menuAction_({
+				|selectedId|
+				this.prShowMenu(selectedId);
 			});
 		}, {
 			chip = CompositionChip(this.view, prSequencer, id, structure, {
 				|selectedId|
 				this.prSelectPattern(selectedId);
 			});
-			chip.openAction_({
+			chip.menuAction_({
 				|selectedId|
-				this.prOpenPattern(selectedId);
+				this.prShowMenu(selectedId);
 			});
 		});
 		chip.dragAction_({

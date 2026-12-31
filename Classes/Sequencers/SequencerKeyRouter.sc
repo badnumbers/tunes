@@ -89,6 +89,16 @@ SequencerKeyRouter {
 				modifiers: [\ctrl],
 				withoutModifiers: [\shift],
 				consume: true
+			),
+			\stepBack: (
+				contexts: [\step],
+				keycodes: [ViewKeycode.leftArrow],
+				consume: true
+			),
+			\stepForward: (
+				contexts: [\step],
+				keycodes: [ViewKeycode.rightArrow],
+				consume: true
 			)
 		);
 	}
