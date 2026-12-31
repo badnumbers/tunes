@@ -25,7 +25,7 @@ SequencerKeyRouterUnitTests.run;
 CLASSMETHODS::
 
 METHOD:: defaultBindings
-Returns the default action-to-chord binding table used by new instances. Record-context part assignment is CODE::\assignPart1:: through CODE::\assignPart9:: on characters CODE::$1:: through CODE::$9::. CODE::\delete:: is the Delete key. CODE::\undo:: is Ctrl+Z. CODE::\redo:: is Ctrl+Shift+Z. CODE::\redoY:: is Ctrl+Y. Undo and redo are also active in the CODE::\drums:: context. CODE::\stepBack:: is the left arrow and CODE::\stepForward:: is the right arrow in the CODE::\step:: context, and both consume the key so a scroll view does not move. A binding is considered only when the active context is one of its contexts.
+Returns the default action-to-chord binding table used by new instances. Record-context part assignment is CODE::\assignPart1:: through CODE::\assignPart9:: on characters CODE::$1:: through CODE::$9::. CODE::\delete:: is the Delete key in the CODE::\record:: and CODE::\step:: contexts. CODE::\undo:: is Ctrl+Z. CODE::\redo:: is Ctrl+Shift+Z. CODE::\redoY:: is Ctrl+Y. Undo and redo are also active in the CODE::\drums:: context. CODE::\stepBack:: is the left arrow and CODE::\stepForward:: is the right arrow in the CODE::\step:: context, and both consume the key so a scroll view does not move. CODE::\insertJump:: is the Insert key in the CODE::\step:: context. CODE::\jumpPoint1:: through CODE::\jumpPoint9:: are characters CODE::$1:: through CODE::$9::, and CODE::\jumpPoint10:: is character CODE::$0::, all in the CODE::\step:: context. CODE::\togglePlayback:: is Space in the CODE::\step:: context. A binding is considered only when the active context is one of its contexts.
 
 METHOD:: new
 Creates a TELETYPE::SequencerKeyRouter:: with CODE::#*defaultBindings::.

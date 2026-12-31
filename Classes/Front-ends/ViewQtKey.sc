@@ -9,4 +9,6 @@ ViewQtKey {
 	classvar <>right = 16777236;
 	classvar <>y = 89;
 	classvar <>z = 90;
+	classvar <>insert = 16777222;
+	classvar <>space = 32;
 }

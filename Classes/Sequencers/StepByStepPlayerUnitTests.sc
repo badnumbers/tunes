@@ -216,7 +216,7 @@ StepByStepPlayerUnitTests : BNUnitTest {
 		this.assertEquals(player.isPlaying, true, "seek starts the player");
 	}
 
-	test_stop_sendsNoteOffsAndResets {
+	test_stop_sendsNoteOffsAndKeepsPlayhead {
 		var midiOut, player;
 		midiOut = MockMIDIOut();
 		player = this.prPlayer([this.prNote(0, 2, 60)], 2, midiOut);
@@ -226,9 +226,30 @@ StepByStepPlayerUnitTests : BNUnitTest {
 			(type: \noteOn, midiChannel: 0, noteNumber: 60, velocity: 100),
 			(type: \noteOff, midiChannel: 0, noteNumber: 60, velocity: 100)
 		], "stop ends every sounding note");
-		this.assertEquals(player.playheadTime, 0, "stop parks the playhead at 0");
+		this.assertEquals(player.playheadTime, 0.25, "stop leaves the playhead where it is");
 		player.step;
-		this.assertEquals(midiOut.sentMidiEvents.size, 3, "a later step can start the note again");
+		this.assertEquals(player.playheadTime, 0.5, "a later step continues from the parked playhead");
+		this.assertEquals(midiOut.sentMidiEvents.size, 2, "a later step does not restart a note whose onset was earlier");
+		player.seek(0.25);
+		this.assertEquals(midiOut.sentMidiEvents.last.type, \noteOn, "seek after stop sounds the harmony at the playhead");
+	}
+
+	test_event_stopThenStepContinuesFromPlayhead {
+		var midiOut, player;
+		midiOut = MockMIDIOut();
+		player = this.prPlayer([
+			this.prNote(0, 1, 60),
+			this.prNote(1, 2, 64),
+			this.prNote(2, 3, 67)
+		], 3, midiOut);
+		player.stepMode = \event;
+		player.step;
+		player.step;
+		this.assertEquals(player.playheadTime, 1, "the second event step parks on the middle onset");
+		player.stop;
+		this.assertEquals(player.playheadTime, 1, "stop leaves the event playhead where it is");
+		player.step;
+		this.assertEquals(player.playheadTime, 2, "a later event step continues from the parked playhead");
 	}
 
 	test_step_atEndLoops {

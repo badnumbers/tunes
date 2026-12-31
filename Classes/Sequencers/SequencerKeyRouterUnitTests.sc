@@ -133,4 +133,36 @@ SequencerKeyRouterUnitTests : BNUnitTest {
 		this.assertEquals(result.isHandled, false, "arrange does not treat arrows as steps");
 		this.assertEquals(result.consume, false, "unmatched arrows stay available for scrolling");
 	}
+
+	test_stepContext_insertDeleteAndDigitsInvokeAndConsume {
+		var deleted, inserted, jumped, result, router;
+		deleted = false;
+		inserted = false;
+		jumped = false;
+		router = SequencerKeyRouter.new;
+		router.activeContext_(\step);
+		router.on(\step, \insertJump, { inserted = true });
+		router.on(\step, \delete, { deleted = true });
+		router.on(\step, \jumpPoint10, { jumped = true });
+		result = router.handleKeyDown(nil, 0, ViewUnicode.none, ViewKeycode.none, ViewQtKey.insert);
+		this.assertEquals(inserted, true, "Insert stores a jump point in the step context");
+		this.assertEquals(result.consume, true, "Insert is consumed in the step context");
+		result = router.handleKeyDown(nil, 0, ViewUnicode.none, ViewKeycode.none, ViewQtKey.delete);
+		this.assertEquals(deleted, true, "Delete removes a jump point in the step context");
+		this.assertEquals(result.consume, true, "Delete is consumed in the step context");
+		result = router.handleKeyDown($0, 0, ViewUnicode.none, ViewKeycode.none, 48);
+		this.assertEquals(jumped, true, "0 seeks to jump point 10 in the step context");
+		this.assertEquals(result.consume, true, "0 is consumed in the step context");
+	}
+
+	test_stepContext_spaceInvokesAndConsumes {
+		var invoked, result, router;
+		invoked = false;
+		router = SequencerKeyRouter.new;
+		router.activeContext_(\step);
+		router.on(\step, \togglePlayback, { invoked = true });
+		result = router.handleKeyDown($ , 0, ViewUnicode.none, ViewKeycode.none, ViewQtKey.space);
+		this.assertEquals(invoked, true, "Space toggles playback in the step context");
+		this.assertEquals(result.consume, true, "Space is consumed in the step context");
+	}
 }

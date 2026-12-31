@@ -21,6 +21,8 @@ StepRoll : SCViewHolder {
 	var prView;
 	var prZoomIndex = 3;
 	var prZoomLevels;
+	var prJumpPoints;
+	var prJumpViews;
 
 	destroy {
 		if (prClosed, { ^this });
@@ -45,6 +47,8 @@ StepRoll : SCViewHolder {
 		prZoomLevels = [5, 10, 20, 40, 80, 160];
 		prNoteViews = Array.new;
 		prBeatLineViews = Array.new;
+		prJumpPoints = Array.new;
+		prJumpViews = Array.new;
 		prNoteViewScale = Dictionary.with(*[\horizontal -> 40, \vertical -> 10]);
 		prRollHeight = (128 + 10) * prNoteViewScale[\vertical];
 		prBeatCount = 0;
@@ -129,6 +133,8 @@ StepRoll : SCViewHolder {
 		|compositionNotes|
 		Validator.validateMethodParameterType(compositionNotes, CompositionNotes, "compositionNotes", "StepRoll", "load");
 		prCompositionNotes = compositionNotes;
+		prJumpPoints = Array.new;
+		this.prRefreshJumpPoints;
 		prSnapResolution = 4;
 		this.prSetSnapMenu(2);
 		this.prApplySnap;
@@ -156,6 +162,7 @@ StepRoll : SCViewHolder {
 			line.bounds = Rect(index * newScale, 0, 1, prBackgroundView.bounds.height);
 		});
 		this.prPaintNotes;
+		this.prRefreshJumpPoints;
 		this.prRefreshPlayhead;
 	}
 
@@ -233,6 +240,7 @@ StepRoll : SCViewHolder {
 			prPlayheadView.bounds = Rect(prPlayheadView.bounds.left, 0, 2, prRollHeight);
 			prPlayheadView.front;
 		});
+		this.prRefreshJumpPoints;
 	}
 
 	prMakeSnapStrip {
@@ -307,6 +315,28 @@ StepRoll : SCViewHolder {
 			view.acceptsMouse_(false);
 			prNoteViews = prNoteViews.add(view);
 		});
+		this.prRefreshJumpPoints;
+		if (prPlayheadView.notNil, {
+			prPlayheadView.front;
+		});
+	}
+
+	prRefreshJumpPoints {
+		var colour, scale;
+		if (prClosed, { ^this });
+		prJumpViews.do({ |view| view.remove });
+		prJumpViews = Array.new;
+		if (prBackgroundView.isNil, { ^this });
+		colour = Color.fromHexString("e8b923");
+		scale = prNoteViewScale[\horizontal];
+		prJumpPoints.do({
+			|beat|
+			prJumpViews = prJumpViews.add(
+				View(prBackgroundView, Rect(beat * scale, 0, 2, prRollHeight))
+					.background_(colour)
+					.acceptsMouse_(false)
+			);
+		});
 		if (prPlayheadView.notNil, {
 			prPlayheadView.front;
 		});
@@ -344,8 +374,47 @@ StepRoll : SCViewHolder {
 		prUpdatingSnapMenu = false;
 	}
 
+	deleteJumpPoint {
+		var beat, index;
+		if (prClosed, { ^this });
+		beat = prPlayer.playheadTime;
+		index = prJumpPoints.detectIndex({ |point| point == beat });
+		if (index.isNil, { ^this });
+		prJumpPoints.removeAt(index);
+		this.prRefreshJumpPoints;
+	}
+
+	insertJumpPoint {
+		var beat;
+		if (prClosed, { ^this });
+		if (prJumpPoints.size >= 10, {
+			"StepRoll: at most 10 jump points.".warn;
+			^this;
+		});
+		beat = prPlayer.playheadTime;
+		if (prJumpPoints.any({ |point| point == beat }), { ^this });
+		prJumpPoints = prJumpPoints.add(beat).sort;
+		this.prRefreshJumpPoints;
+	}
+
 	isPlaying {
 		^prPlayer.isPlaying;
+	}
+
+	jumpPoints {
+		^prJumpPoints.copy;
+	}
+
+	jumpToPoint {
+		|index|
+		Validator.validateMethodParameterType(index, Integer, "index", "StepRoll", "jumpToPoint");
+		if ((index >= 1) and: { index <= 10 }, {
+			if (prClosed, { ^this });
+			if (index > prJumpPoints.size, { ^this });
+			this.seek(prJumpPoints[index - 1]);
+			^this;
+		});
+		Error(format("The index parameter provided to StepRoll.jumpToPoint must be from 1 to 10. The value % was provided.", index)).throw;
 	}
 
 	seek {
@@ -392,5 +461,14 @@ StepRoll : SCViewHolder {
 		});
 		this.prRefreshPlayhead;
 		this.prRefreshStopButton;
+	}
+
+	togglePlayback {
+		if (prClosed, { ^this });
+		if (prPlayer.isPlaying, {
+			this.stop;
+		}, {
+			this.seek(prPlayer.playheadTime);
+		});
 	}
 }

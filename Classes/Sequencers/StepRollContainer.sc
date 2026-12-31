@@ -74,9 +74,47 @@ StepRollContainer : SCViewHolder {
 		^StepRoll(prPalette, prKeyRouter, prMidiOut);
 	}
 
+	prDeleteJumpPoint {
+		if (prActiveRoll.notNil, {
+			prActiveRoll.deleteJumpPoint;
+		});
+	}
+
+	prInsertJumpPoint {
+		if (prActiveRoll.notNil, {
+			prActiveRoll.insertJumpPoint;
+		});
+	}
+
+	prJumpToPoint {
+		|index|
+		if (prActiveRoll.notNil, {
+			prActiveRoll.jumpToPoint(index);
+		});
+	}
+
 	prRegisterKeyHandlers {
 		prKeyRouter.on(\step, \stepBack, { this.prStepBack });
 		prKeyRouter.on(\step, \stepForward, { this.prStepForward });
+		prKeyRouter.on(\step, \insertJump, { this.prInsertJumpPoint });
+		prKeyRouter.on(\step, \delete, { this.prDeleteJumpPoint });
+		prKeyRouter.on(\step, \jumpPoint1, { this.prJumpToPoint(1) });
+		prKeyRouter.on(\step, \jumpPoint2, { this.prJumpToPoint(2) });
+		prKeyRouter.on(\step, \jumpPoint3, { this.prJumpToPoint(3) });
+		prKeyRouter.on(\step, \jumpPoint4, { this.prJumpToPoint(4) });
+		prKeyRouter.on(\step, \jumpPoint5, { this.prJumpToPoint(5) });
+		prKeyRouter.on(\step, \jumpPoint6, { this.prJumpToPoint(6) });
+		prKeyRouter.on(\step, \jumpPoint7, { this.prJumpToPoint(7) });
+		prKeyRouter.on(\step, \jumpPoint8, { this.prJumpToPoint(8) });
+		prKeyRouter.on(\step, \jumpPoint9, { this.prJumpToPoint(9) });
+		prKeyRouter.on(\step, \jumpPoint10, { this.prJumpToPoint(10) });
+		prKeyRouter.on(\step, \togglePlayback, { this.prTogglePlayback });
+	}
+
+	prTogglePlayback {
+		if (prActiveRoll.notNil, {
+			prActiveRoll.togglePlayback;
+		});
 	}
 
 	prSelectRoll {

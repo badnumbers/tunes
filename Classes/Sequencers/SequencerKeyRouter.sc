@@ -61,7 +61,7 @@ SequencerKeyRouter {
 				consume: true
 			),
 			\delete: (
-				contexts: [\record],
+				contexts: [\record, \step],
 				qtKeys: [ViewQtKey.delete],
 				consume: true
 			),
@@ -98,6 +98,67 @@ SequencerKeyRouter {
 			\stepForward: (
 				contexts: [\step],
 				keycodes: [ViewKeycode.rightArrow],
+				consume: true
+			),
+			\insertJump: (
+				contexts: [\step],
+				qtKeys: [ViewQtKey.insert],
+				consume: true
+			),
+			\jumpPoint1: (
+				contexts: [\step],
+				char: $1,
+				consume: true
+			),
+			\jumpPoint2: (
+				contexts: [\step],
+				char: $2,
+				consume: true
+			),
+			\jumpPoint3: (
+				contexts: [\step],
+				char: $3,
+				consume: true
+			),
+			\jumpPoint4: (
+				contexts: [\step],
+				char: $4,
+				consume: true
+			),
+			\jumpPoint5: (
+				contexts: [\step],
+				char: $5,
+				consume: true
+			),
+			\jumpPoint6: (
+				contexts: [\step],
+				char: $6,
+				consume: true
+			),
+			\jumpPoint7: (
+				contexts: [\step],
+				char: $7,
+				consume: true
+			),
+			\jumpPoint8: (
+				contexts: [\step],
+				char: $8,
+				consume: true
+			),
+			\jumpPoint9: (
+				contexts: [\step],
+				char: $9,
+				consume: true
+			),
+			\jumpPoint10: (
+				contexts: [\step],
+				char: $0,
+				consume: true
+			),
+			\togglePlayback: (
+				contexts: [\step],
+				char: $ ,
+				qtKeys: [ViewQtKey.space],
 				consume: true
 			)
 		);

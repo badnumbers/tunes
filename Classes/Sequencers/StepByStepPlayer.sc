@@ -202,7 +202,7 @@ StepByStepPlayer {
 		times = this.prEventTimes;
 		if (prHasStarted.not, {
 			prHasStarted = true;
-			if (this.prTimeHasEvents(0), {
+			if (prPlayheadTime == 0 and: { this.prTimeHasEvents(0) }, {
 				this.prReleaseEnded(0);
 				this.prFireOns({
 					|note|
@@ -216,6 +216,7 @@ StepByStepPlayer {
 		if (nextTime.isNil, {
 			if (times.isEmpty, { ^this });
 			this.stop;
+			prPlayheadTime = 0;
 			^this.prStepEvent;
 		});
 		this.prReleaseEnded(nextTime);
@@ -231,6 +232,7 @@ StepByStepPlayer {
 		if (prDuration <= 0, { ^this });
 		if (prPlayheadTime >= prDuration, {
 			this.stop;
+			prPlayheadTime = 0;
 		});
 		sliceStop = min(prPlayheadTime + prStepSize, prDuration);
 		this.prFireSlice(prPlayheadTime, sliceStop);
@@ -325,7 +327,6 @@ StepByStepPlayer {
 			this.prNoteOff(note);
 		});
 		prSounding = List.new;
-		prPlayheadTime = 0;
 		prHasStarted = false;
 	}
 

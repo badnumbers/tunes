@@ -19,6 +19,9 @@ Qt Delete (16777223).
 METHOD:: enter
 Qt Enter (typically keypad).
 
+METHOD:: insert
+Qt Insert (16777222).
+
 METHOD:: escape
 Qt Escape (16777216).
 
@@ -33,6 +36,9 @@ Qt Return / main Enter key.
 
 METHOD:: right
 Right arrow.
+
+METHOD:: space
+Space (ASCII CODE::32::).
 
 METHOD:: y
 Letter Y (ASCII CODE::89::). Ctrl+Y uses this value in the Qt key argument.

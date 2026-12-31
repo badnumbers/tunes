@@ -4,7 +4,7 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/CompositionNotes, Classes/GuiPalette, Classes/NotifyingMidiOut, Classes/SequencerGui, Classes/SequencerKeyRouter, Classes/StepRoll, Classes/Tabset
 
 DESCRIPTION::
-TELETYPE::StepRollContainer:: is a LINK::Classes/SCViewHolder:: whose view is a LINK::Classes/Tabset:: of LINK::Classes/StepRoll::s. The first roll is created by calling the tabset's LINK::Classes/Tabset#-addViewFunc::, and the CODE::+:: tab uses that same function. Every roll created that way is named CODE::step:: plus an incrementing count, starting at CODE::step1::. LINK::#-openPattern:: adds a tab under a caller-supplied name, loads a LINK::Classes/CompositionNotes:: into a fresh roll, and selects that tab. Clicking CODE::x:: on a tab calls LINK::Classes/StepRoll#-destroy:: on that roll, drops the container's reference to it, and removes the tab. The last tab can be closed; CODE::+:: then opens a new roll. The container registers the step-context actions CODE::\stepBack:: and CODE::\stepForward:: on the shared LINK::Classes/SequencerKeyRouter::, and those actions call the selected roll. LINK::#-stopAll:: stops every roll.
+TELETYPE::StepRollContainer:: is a LINK::Classes/SCViewHolder:: whose view is a LINK::Classes/Tabset:: of LINK::Classes/StepRoll::s. The first roll is created by calling the tabset's LINK::Classes/Tabset#-addViewFunc::, and the CODE::+:: tab uses that same function. Every roll created that way is named CODE::step:: plus an incrementing count, starting at CODE::step1::. LINK::#-openPattern:: adds a tab under a caller-supplied name, loads a LINK::Classes/CompositionNotes:: into a fresh roll, and selects that tab. Clicking CODE::x:: on a tab calls LINK::Classes/StepRoll#-destroy:: on that roll, drops the container's reference to it, and removes the tab. The last tab can be closed; CODE::+:: then opens a new roll. The container registers the step-context actions CODE::\stepBack::, CODE::\stepForward::, CODE::\insertJump::, CODE::\delete::, CODE::\jumpPoint1:: through CODE::\jumpPoint10::, and CODE::\togglePlayback:: on the shared LINK::Classes/SequencerKeyRouter::, and those actions call the selected roll. Insert stores a jump point at the playhead. Delete removes the jump point at the playhead. Keys CODE::1:: to CODE::9:: seek to jump points 1 to 9, and key CODE::0:: seeks to jump point 10. Space stops a playing roll, or starts a stopped roll at the current playhead with the same harmony as a jump. LINK::#-stopAll:: stops every roll.
 
 CLASSMETHODS::
 
@@ -46,4 +46,4 @@ A LINK::Classes/StepRoll:: or CODE::nil::.
 METHOD:: stopAll
 Stops every LINK::Classes/StepRoll:: in the tabset.
 
-PRIVATE:: init, prAddRoll, prCloseRoll, prMakeRoll, prRegisterKeyHandlers, prSelectRoll, prStepBack, prStepForward
+PRIVATE:: init, prAddRoll, prCloseRoll, prDeleteJumpPoint, prInsertJumpPoint, prJumpToPoint, prMakeRoll, prRegisterKeyHandlers, prSelectRoll, prStepBack, prStepForward, prTogglePlayback
