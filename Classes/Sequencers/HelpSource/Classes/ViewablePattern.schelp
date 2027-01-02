@@ -21,7 +21,7 @@ For every key: a constant, or a LINK::Classes/Pseq::. Finite integer repeats are
 SUBSECTION:: Step values
 A step value must be a number, a rest (the rest symbol or a LINK::Classes/Rest::, matching CODE::isRest::), or a flat array of those (a chord, or per-note amp or legato). CODE::dur:: and CODE::stretch:: must be a single positive number. Legato must be greater than 0. An unusable value is CODE::\shape:: rather than opening a partial roll. The chord size is the array size of CODE::\midinote::, or of CODE::\note:: or CODE::\degree:: when CODE::\midinote:: is absent. An array on another key must be that size, or the step is a single value when it is not a chord.
 
-Part numbers are not stored on the pattern LINK::Classes/WriteCommand:: writes. A lone CODE::Pbind:: is part 1. Each CODE::Ppar:: child is part 1, 2, and so on in list order. A CODE::\part:: key, when it is an integer constant or CODE::Pseq::, overrides that.
+Part numbers are not stored on the pattern LINK::Classes/PatternWriter:: writes. A lone CODE::Pbind:: is part 1. Each CODE::Ppar:: child is part 1, 2, and so on in list order. A CODE::\part:: key, when it is an integer constant or CODE::Pseq::, overrides that.
 
 CLASSMETHODS::
 

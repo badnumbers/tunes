@@ -1,10 +1,10 @@
 TITLE:: DrumProgrammer
 SUMMARY:: Drum-machine step grid with looping playback.
 CATEGORIES:: GUI>Views
-RELATED:: Classes/AmpCommand, Classes/ChoiceCommand, Classes/CommandPrompt, Classes/DrumPattern, Classes/DrumProgrammerContainer, Classes/DrumProgrammerStrip, Classes/DrumStep, Classes/EnhancedButton, Classes/GridSlider, Classes/GuiPalette, Classes/PianoRollChoiceTree, Classes/PlayableNote, Classes/RealTimePlayer, Classes/SCViewHolder, Classes/ScrollView, Classes/SequenceLengthControl, Classes/Sequencer, Classes/SequencerDocument, Classes/SequencerGui, Classes/SetCommand, Classes/StaticText, Classes/View, Classes/Window, Classes/WriteCommand
+RELATED:: Classes/AmpCommand, Classes/ChoiceCommand, Classes/CommandPrompt, Classes/DrumPattern, Classes/DrumProgrammerContainer, Classes/DrumProgrammerStrip, Classes/DrumStep, Classes/EnhancedButton, Classes/GridSlider, Classes/GuiPalette, Classes/PatternWriter, Classes/PianoRollChoiceTree, Classes/PlayableNote, Classes/RealTimePlayer, Classes/SCViewHolder, Classes/ScrollView, Classes/SequenceLengthControl, Classes/Sequencer, Classes/SequencerDocument, Classes/SequencerGui, Classes/SetCommand, Classes/StaticText, Classes/View, Classes/Window
 
 DESCRIPTION::
-TELETYPE::DrumProgrammer:: is a LINK::Classes/SCViewHolder:: that shows a grid of step squares on a LINK::Classes/GuiPalette:: colour1 background. Row names and MIDI note numbers come from the drum machine's CODE::drumMappings::. When LINK::Classes/Config#*hardwareSynthesizers:: contains exactly one synthesizer class whose LINK::Classes/Synthesizer#*isDrumMachine:: is CODE::true::, the grid opens with one row of 16 squares for each of that kit's sounds, ordered by MIDI note number ascending. Otherwise it opens with no rows until LINK::#-loadPattern:: supplies a kit. For LINK::Classes/UnoDrum:: that order is Kick 2 (35), Kick 1 (36), Rim (37), Snare (38), Clap (39), Tom 1 (41), Closed hi-hat (42), Tom 2 (43), Open hi-hat (46), Cymbal (49), Ride (51), Cowbell (56). Each row has its sound name in a LINK::Classes/StaticText:: on the left. That label column is as wide as the longest name. Ctrl+Z undoes the last recorded command on this grid. Ctrl+Shift+Z or Ctrl+Y redoes it. Until a command records an undo step, those keys do nothing. Click a sound name to select that row; click it again to clear the selection, or click another name to move it. While the mouse is held on that name, the label background changes to colour3, and a note for that sound is sent on the embedded player's MIDI channel at velocity 100 for the same length as a grid hit. The background returns to colour1 when the button is released or the pointer leaves the label, and it changes back to colour3 if the pointer re-enters while the button is still down. A name with no MIDI note number still selects the row and still changes colour, but sends no note. The selected row's squares are outlined with LINK::Classes/GuiPalette#-extreme2::, unless that square is also in the column currently playing. A LINK::Classes/CommandPrompt:: along the top offers LINK::Classes/AmpCommand::, LINK::Classes/SetCommand:: (passing LINK::Classes/AmpCommand:: only, so CODE::amp:: is the only suggested key), LINK::Classes/ChoiceCommand::, and LINK::Classes/WriteCommand::. The selected row's LINK::Classes/DrumStep::s, including empty squares, are AmpCommand's selected notes. CODE::amp 1 0 0 0:: paints hit, rest, rest, rest, and then repeats. A value above CODE::0:: turns an empty square into a hit. CODE::amp 0:: clears a hit. WriteCommand writes the showing option. Its loop starts at beat 0 and ends at the last step. Its MIDI channel is the embedded player's channel. A choice becomes a LINK::Classes/Prand::, clipped to that loop. The grid sits in a LINK::Classes/ScrollView:: above the button strip, which stays put, and a scrollbar appears only when the grid is larger than that area.
+TELETYPE::DrumProgrammer:: is a LINK::Classes/SCViewHolder:: that shows a grid of step squares on a LINK::Classes/GuiPalette:: colour1 background. Row names and MIDI note numbers come from the drum machine's CODE::drumMappings::. When LINK::Classes/Config#*hardwareSynthesizers:: contains exactly one synthesizer class whose LINK::Classes/Synthesizer#*isDrumMachine:: is CODE::true::, the grid opens with one row of 16 squares for each of that kit's sounds, ordered by MIDI note number ascending. Otherwise it opens with no rows until LINK::#-loadPattern:: supplies a kit. For LINK::Classes/UnoDrum:: that order is Kick 2 (35), Kick 1 (36), Rim (37), Snare (38), Clap (39), Tom 1 (41), Closed hi-hat (42), Tom 2 (43), Open hi-hat (46), Cymbal (49), Ride (51), Cowbell (56). Each row has its sound name in a LINK::Classes/StaticText:: on the left. That label column is as wide as the longest name. Ctrl+Z undoes the last recorded command on this grid. Ctrl+Shift+Z or Ctrl+Y redoes it. Until a command records an undo step, those keys do nothing. Click a sound name to select that row; click it again to clear the selection, or click another name to move it. While the mouse is held on that name, the label background changes to colour3, and a note for that sound is sent on the embedded player's MIDI channel at velocity 100 for the same length as a grid hit. The background returns to colour1 when the button is released or the pointer leaves the label, and it changes back to colour3 if the pointer re-enters while the button is still down. A name with no MIDI note number still selects the row and still changes colour, but sends no note. The selected row's squares are outlined with LINK::Classes/GuiPalette#-extreme2::, unless that square is also in the column currently playing. A LINK::Classes/CommandPrompt:: along the top offers LINK::Classes/AmpCommand::, LINK::Classes/SetCommand:: (passing LINK::Classes/AmpCommand:: only, so CODE::amp:: is the only suggested key), and LINK::Classes/ChoiceCommand::. The selected row's LINK::Classes/DrumStep::s, including empty squares, are AmpCommand's selected notes. CODE::amp 1 0 0 0:: paints hit, rest, rest, rest, and then repeats. A value above CODE::0:: turns an empty square into a hit. CODE::amp 0:: clears a hit. LINK::Classes/SequencerGui:: writes the showing option from the Settings Write button. The written loop starts at beat 0 and ends at the last step. A new grid binds to the drum-machine synthesizer used to build its kit, when there is exactly one. The grid does not record from the keyboard. Any edit marks the grid dirty. A choice becomes a LINK::Classes/Prand::, clipped to that loop. The grid sits in a LINK::Classes/ScrollView:: above the button strip, which stays put, and a scrollbar appears only when the grid is larger than that area.
 
 A LINK::Classes/DrumProgrammerStrip:: is pinned to the visible top of that scroll view and scrolls horizontally with the columns. A left drag on its ruler selects a range of steps. Those beats are the ambient CODE::start:: and CODE::end:: for CODE::choice::. With no selection, the prompt asks. A choice covers every row in that range. Numbered menus on the strip switch the showing option. Clicking a menu selects that choice's LINK::Classes/Prand:: in the document. A choice that has not been written selects nothing. Parents sit above children. Switching a menu repaints the squares and updates playback. Changing Length does not change a stored span. A choice that starts inside the loop and ends past it is shown, played, and written only up to the loop end, and the hidden part stays in the tree. A choice that starts at or after the loop end is kept and hidden until the loop reaches its start. Selecting exactly the visible part of a choice adds an option. A selection that would leave a choice's stored end outside the new span warns and does nothing.
 
@@ -23,7 +23,7 @@ ARGUMENT:: sequencer
 An optional LINK::Classes/Sequencer::. When supplied, Play and Stop use that sequencer's shared clock. Pass CODE::nil:: to keep a standalone clock.
 
 ARGUMENT:: sequencerDocument
-An optional LINK::Classes/SequencerDocument::. LINK::Classes/WriteCommand:: inserts into it. Pass CODE::nil:: when there is no document.
+An optional LINK::Classes/SequencerDocument:: used when a choice menu selects source in the document. Pass CODE::nil:: when there is no document.
 
 ARGUMENT:: keyRouter
 An optional LINK::Classes/SequencerKeyRouter::. When supplied, this grid forwards keystrokes to the router and, when used on its own, handles CODE::\undo::, CODE::\redo::, and CODE::\redoY:: in the CODE::\drums:: context. LINK::Classes/DrumProgrammerContainer:: registers those actions itself and sends them to the selected grid. Pass CODE::nil:: to leave those keys unbound.
@@ -37,7 +37,7 @@ METHOD:: destroy
 Stops playback, releases dependants, and drops the grid's notes, undo history, and choice tree. A later AppClock or playhead callback does nothing. LINK::Classes/DrumProgrammerContainer:: calls this when a tab is closed, then the tabset removes the grid's view.
 
 METHOD:: loadPattern
-Stops playback, sets the player's MIDI channel, rebuilds the rows from CODE::drumMappings::, and places CODE::pattern::'s hits. The Length is the pattern duration in beats, and the step count is that duration divided by a 16th note. Each hit lasts CODE::0.0625:: beats, and its part number is its MIDI note number. The undo stack is cleared. Times are snapped to the 16th-note grid. A duration that is not a whole number of beats of at least 1 posts a warning and returns CODE::false::.
+Stops playback, sets the player's MIDI channel, rebuilds the rows from CODE::drumMappings::, and places CODE::pattern::'s hits. The Length is the pattern duration in beats, and the step count is that duration divided by a 16th note. Each hit lasts CODE::0.0625:: beats, and its part number is its MIDI note number. The undo stack is cleared. Times are snapped to the 16th-note grid. A duration that is not a whole number of beats of at least 1 posts a warning and returns CODE::false::. The matching hardware synthesizer is bound when CODE::midiChannel:: is a synthesizer's first MIDI channel. CODE::id::, when supplied, becomes the grid's sequence name. Loading clears the dirty flag.
 
 ARGUMENT:: pattern
 A LINK::Classes/DrumPattern::. When CODE::pattern.structure:: is present, every option is loaded and option 1 is showing. Otherwise the hits are placed on the root option.
@@ -63,7 +63,76 @@ Stops playback and clears the playing-column outline. When this view was constru
 METHOD:: undo
 Restores the previous recorded command on this grid. Does nothing when the undo stack is empty. A command records a step only when its LINK::Classes/Command#-beforeImage:: is a non-empty dictionary.
 
-PRIVATE:: init, prAddDrumSound, prAddNote, prAddOneStep, prApplyLength, prClearColumnHighlight, prClearRowSelection, prDropNotesForNoteNumber, prExecuteCommand, prFindVisibleNote, prHighlightColumn, prIdleDrumMappings, prInstallChoice, prInstallKeyDown, prInstallRow, prInstallStructure, prKeyDownReturn, prLayoutCanvas, prMakeButton, prMakeLabel, prMakeRow, prMakeStep, prNoteStartTime, prPlaceLoadedNote, prPlay, prPreviewDrum, prRebindSquares, prRecordAmplitudeGesture, prRefreshChoiceMenus, prRefreshFromTree, prRefreshRemoveButtons, prRemoveDrumSound, prRemoveNote, prRemoveOneStep, prReplaceRows, prResetTree, prSelectChoiceSource, prSelectRow, prSelectedNotes, prSetButtonEnabled, prSetLabelPressed, prSortedNoteNumbers, prStop, prSyncRowBackground, prSyncRowBorders, prSyncSequence, prSyncSquareBorder, prSyncVisibleNotes, prUpdateLoopEnd
+METHOD:: allNotes
+Every hit in the choice tree, including hidden options.
+
+RETURNS::
+An LINK::Classes/Array:: of notes.
+
+METHOD:: choiceRoot
+The root LINK::Classes/PianoRollOption:: of this grid's choice tree.
+
+RETURNS::
+A LINK::Classes/PianoRollOption::, or CODE::nil::.
+
+METHOD:: didWrite
+Refreshes the choice menus after a successful write and clears the dirty flag.
+
+METHOD:: isDirty
+CODE::true:: after an edit that has not been written.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: isEmpty
+CODE::true:: when the choice tree holds no hits.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: loopEnd
+The last step in beats, or CODE::nil:: when the grid has no steps.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::, or CODE::nil::.
+
+METHOD:: loopStart
+Beat 0, or CODE::nil:: when the grid has no steps.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::, or CODE::nil::.
+
+METHOD:: markClean
+Clears the dirty flag and notifies dependants with CODE::\isDirty::.
+
+METHOD:: markDirty
+Marks the grid dirty and notifies dependants with CODE::\isDirty::. A later call does nothing until LINK::#-markClean::.
+
+METHOD:: midiChannel
+The embedded player's MIDI channel.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::, or CODE::nil::.
+
+METHOD:: sequenceName
+The sequence id this grid writes. CODE::sequenceName_:: replaces it. The first assignment does not mark the grid dirty. A later rename does.
+
+ARGUMENT:: name
+A non-empty LINK::Classes/String::.
+
+RETURNS::
+A LINK::Classes/String::, or CODE::nil::.
+
+METHOD:: synthId
+The bound hardware synthesizer id. CODE::synthId_:: replaces it and sets the player's MIDI channel to that synthesizer's first channel.
+
+ARGUMENT:: id
+A LINK::Classes/Symbol::, or CODE::nil:: to unbind.
+
+RETURNS::
+A LINK::Classes/Symbol::, or CODE::nil::.
+
+PRIVATE:: init, prAddDrumSound, prAddNote, prAddOneStep, prApplyLength, prApplySynthChannel, prBindIdleDrumSynth, prBindSynthFromChannel, prClearColumnHighlight, prClearRowSelection, prDropNotesForNoteNumber, prExecuteCommand, prFindVisibleNote, prHighlightColumn, prIdleDrumMappings, prInstallChoice, prInstallKeyDown, prInstallRow, prInstallStructure, prKeyDownReturn, prLayoutCanvas, prMakeButton, prMakeLabel, prMakeRow, prMakeStep, prNoteStartTime, prPlaceLoadedNote, prPlay, prPreviewDrum, prRebindSquares, prRecordAmplitudeGesture, prRefreshChoiceMenus, prRefreshFromTree, prRefreshRemoveButtons, prRemoveDrumSound, prRemoveNote, prRemoveOneStep, prReplaceRows, prResetTree, prSelectChoiceSource, prSelectRow, prSelectedNotes, prSetButtonEnabled, prSetLabelPressed, prSortedNoteNumbers, prStop, prSyncRowBackground, prSyncRowBorders, prSyncSequence, prSyncSquareBorder, prSyncVisibleNotes, prUpdateLoopEnd
 
 EXAMPLES::
 

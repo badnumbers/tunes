@@ -737,6 +737,24 @@ Sequencer {
 		^config.synthesizerClass;
 	}
 
+	sequenceTypeFor {
+		|id|
+		var sequence;
+		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "sequenceTypeFor");
+		sequence = prSequences[id];
+		if (sequence.isNil, { ^nil });
+		^sequence.type;
+	}
+
+	synthIdFor {
+		|id|
+		var sequence;
+		Validator.validateMethodParameterType(id, Symbol, "id", "Sequencer", "synthIdFor");
+		sequence = prSequences[id];
+		if (sequence.isNil, { ^nil });
+		^sequence.synthId;
+	}
+
 	tempo {
 		^prTempo;
 	}

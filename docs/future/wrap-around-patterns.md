@@ -34,7 +34,7 @@ For a single play, `Ppar` and `Ptpar` stop when the last child has finished, inc
 
 ## Recording and writing in this project
 
-On a used piano roll, recording onsets follow the looping playhead, and a held note may extend past the loop end. `WriteCommand` keeps notes whose start is inside the loop and whose stop is at or before the loop end. A take recorded that way is written as a linear pattern over the loop length, with wrapped onsets already sitting at the start. A note that crosses the loop end is left out of that written pattern.
+On a used piano roll, recording onsets follow the looping playhead, and a held note may extend past the loop end. Settings Write keeps notes whose start is inside the loop and whose stop is at or before the loop end. A take recorded that way is written as a linear pattern over the loop length, with wrapped onsets already sitting at the start. A note that crosses the loop end is left out of that written pattern.
 
 `Seq().compose` stores the pattern it is given. The Arranger draws `Ppar` and `Ptpar` as stacked children. Playback still follows the pattern's own length.
 

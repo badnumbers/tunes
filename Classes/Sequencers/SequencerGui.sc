@@ -320,9 +320,107 @@ SequencerGui {
 			warn("SequencerGui: there is no document to write into.");
 			^this;
 		});
+		if (this.prRefuseEditorWrite, {
+			^this;
+		});
 		prDocument.writeTempo(prSequencer.tempo);
 		this.prWriteFxChains;
 		this.prWriteQueue;
+		this.prWriteEditors;
+	}
+
+	prEditorEntries {
+		var entries;
+		entries = List.new;
+		prRecordPage.rolls.do({
+			|roll|
+			entries.add((editor: roll, kind: \piano, name: roll.sequenceName));
+		});
+		prDrumPage.programmers.do({
+			|programmer|
+			entries.add((editor: programmer, kind: \drums, name: programmer.sequenceName));
+		});
+		^(entries.asArray);
+	}
+
+	prRefuseEditorWrite {
+		var counts, entries, name;
+		entries = this.prEditorEntries;
+		counts = Dictionary.new;
+		entries.do({
+			|entry|
+			name = entry[\name];
+			if (name.isNil, {
+				name = "";
+			});
+			counts[name] = (counts[name] ? 0) + 1;
+		});
+		counts.keysValuesDo({
+			|tabName, count|
+			if (count > 1, {
+				format("SequencerGui: two open editors share the name %, so nothing was written.", tabName).warn;
+			});
+		});
+		if (counts.values.asArray.any({ |count| count > 1 }), {
+			^true;
+		});
+		entries.do({
+			|entry|
+			if (this.prShouldSkipEditor(entry).not, {
+				if (prSequencer.sequenceTypeFor(entry[\name].asSymbol) == \composition, {
+					format("SequencerGui: % is a composition id, so nothing was written.", entry[\name]).warn;
+					^true;
+				});
+				if (entry[\editor].synthId.isNil, {
+					format("SequencerGui: % has no synthesizer, so nothing was written.", entry[\name]).warn;
+					^true;
+				});
+			});
+		});
+		^false;
+	}
+
+	prShouldSkipEditor {
+		|entry|
+		var editor, name, type;
+		editor = entry[\editor];
+		name = entry[\name];
+		type = nil;
+		if (name.notNil, {
+			type = prSequencer.sequenceTypeFor(name.asSymbol);
+		});
+		if (entry[\kind] == \piano, {
+			if (editor.fixedLoopLength.isNil and: { editor.isLoopDefined.not }, {
+				^true;
+			});
+		});
+		if (editor.isEmpty and: { type != \midi }, {
+			^true;
+		});
+		^false;
+	}
+
+	prWriteEditors {
+		var writer;
+		writer = PatternWriter(prDocument, prSequencer);
+		this.prEditorEntries.do({
+			|entry|
+			var editor, wrote;
+			if (this.prShouldSkipEditor(entry).not, {
+				editor = entry[\editor];
+				wrote = writer.write(
+					entry[\name],
+					editor.synthId,
+					editor.allNotes,
+					editor.loopStart,
+					editor.loopEnd,
+					editor.choiceRoot
+				);
+				if (wrote, {
+					editor.didWrite;
+				});
+			});
+		});
 	}
 
 	prWriteFxChains {

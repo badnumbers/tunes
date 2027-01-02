@@ -4,7 +4,7 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/DrumPattern, Classes/DrumProgrammer, Classes/Sequencer, Classes/SequencerDocument, Classes/SequencerGui, Classes/SequencerKeyRouter, Classes/Tabset
 
 DESCRIPTION::
-TELETYPE::DrumProgrammerContainer:: is a LINK::Classes/SCViewHolder:: whose view is a LINK::Classes/Tabset:: of LINK::Classes/DrumProgrammer::s. The first grid is created by calling the tabset's LINK::Classes/Tabset#-addViewFunc::, and the CODE::+:: tab uses that same function. Every grid created that way is named CODE::drums:: plus an incrementing count, starting at CODE::drums1::. LINK::#-openPattern:: adds a tab under a caller-supplied name, loads a LINK::Classes/DrumPattern:: into a fresh grid, and selects that tab. It posts a warning and returns false when the pattern duration is not a whole number of beats. Clicking CODE::x:: on a tab calls LINK::Classes/DrumProgrammer#-destroy:: on that grid, drops the container's reference to it, and removes the tab. Destroy stops playback so the grid releases its hold on the shared clock. The last tab can be closed; CODE::+:: then opens a new grid. The container registers the drums-context actions CODE::\undo::, CODE::\redo::, and CODE::\redoY:: on the shared LINK::Classes/SequencerKeyRouter::, and those actions call the selected grid. After each new grid is created, those handlers are registered again so the new grid cannot steal them. Switching tabs leaves playback on a hidden grid running. LINK::#-stopAll:: stops playback on every grid.
+TELETYPE::DrumProgrammerContainer:: is a LINK::Classes/SCViewHolder:: whose view is a LINK::Classes/Tabset:: of LINK::Classes/DrumProgrammer::s. The first grid is created by calling the tabset's LINK::Classes/Tabset#-addViewFunc::, and the CODE::+:: tab uses that same function. Every grid created that way is named CODE::drums:: plus an incrementing count, starting at CODE::drums1::, and binds to the drum-machine synthesizer used to build its kit when there is exactly one. LINK::#-openPattern:: adds a tab under a caller-supplied name, binds that grid to the sequence's synthesizer, loads a LINK::Classes/DrumPattern:: into a fresh grid, and selects that tab. It posts a warning and returns false when the pattern duration is not a whole number of beats. Double-clicking a tab label renames it in place. The new name is the next write target. Clicking CODE::x:: on a dirty tab asks whether to discard the changes. Cancel keeps the tab open. Discard, or closing a clean tab, calls LINK::Classes/DrumProgrammer#-destroy:: on that grid, drops the container's reference to it, and removes the tab. Destroy stops playback so the grid releases its hold on the shared clock. The last tab can be closed; CODE::+:: then opens a new grid. A dirty grid shows CODE:: *:: on its tab. The container registers the drums-context actions CODE::\undo::, CODE::\redo::, and CODE::\redoY:: on the shared LINK::Classes/SequencerKeyRouter::, and those actions call the selected grid. After each new grid is created, those handlers are registered again so the new grid cannot steal them. Switching tabs leaves playback on a hidden grid running. LINK::#-stopAll:: stops playback on every grid.
 
 CLASSMETHODS::
 
@@ -26,7 +26,7 @@ A new TELETYPE::DrumProgrammerContainer:: instance.
 INSTANCEMETHODS::
 
 METHOD:: openPattern
-Adds a tab named CODE::name::, loads CODE::pattern:: into a fresh grid, and selects that tab. CODE::midiChannel:: and CODE::drumMappings:: are passed to that grid. Returns false, and posts a warning, when the pattern duration is not a whole number of beats.
+Adds a tab named CODE::name::, binds a fresh grid to that sequence's synthesizer, loads CODE::pattern:: into it, and selects that tab. CODE::midiChannel:: and CODE::drumMappings:: are passed to that grid. Returns false, and posts a warning, when the pattern duration is not a whole number of beats.
 
 ARGUMENT:: name
 A LINK::Classes/String:: used as the tab title. As a symbol, it is also the sequence id passed to LINK::Classes/DrumProgrammer#-loadPattern::, so it has to be the sequence's name in the document.
@@ -46,4 +46,28 @@ CODE::true:: when the tab was added, CODE::false:: when a non-integer duration b
 METHOD:: stopAll
 Stops playback on every LINK::Classes/DrumProgrammer:: in the tabset.
 
-PRIVATE:: init, prAddProgrammer, prCloseProgrammer, prMakeProgrammer, prRedo, prRegisterKeyHandlers, prSelectProgrammer, prUndo
+METHOD:: update
+Receives LINK::Classes/DrumProgrammer:: notifications. CODE::\isDirty:: refreshes that grid's tab label.
+
+ARGUMENT:: theChanged
+The LINK::Classes/DrumProgrammer:: that changed.
+
+ARGUMENT:: what
+The notification symbol. CODE::\isDirty:: is handled.
+
+ARGUMENT:: value
+The dirty flag.
+
+METHOD:: programmers
+Every open LINK::Classes/DrumProgrammer::, including hidden tabs.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/DrumProgrammer::s.
+
+METHOD:: tabNames
+The sequence name of every open grid, in tab order.
+
+RETURNS::
+An LINK::Classes/Array:: of LINK::Classes/String::s.
+
+PRIVATE:: init, prAddProgrammer, prAskDiscard, prBindOpenedProgrammer, prCloseProgrammer, prDestroyProgrammer, prMakeProgrammer, prRedo, prRegisterKeyHandlers, prRenameProgrammer, prSelectProgrammer, prSyncTabDirty, prUndo

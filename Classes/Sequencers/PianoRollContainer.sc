@@ -27,6 +27,7 @@ PianoRollContainer : SCViewHolder {
 		prTabset.canSwitchTab_(true);
 		prTabset.selectFunc_({ |index| this.prSelectRoll(index) });
 		prTabset.closeFunc_({ |index| this.prCloseRoll(index) });
+		prTabset.renameFunc_({ |index, name| this.prRenameRoll(index, name) });
 		prTabset.addViewFunc_({ this.prAddRoll });
 		this.prRegisterKeyHandlers;
 		created = prTabset.addViewFunc.value;
@@ -60,8 +61,12 @@ PianoRollContainer : SCViewHolder {
 		});
 		roll = this.prMakeRoll;
 		prRolls = prRolls.add(roll);
+		roll.addDependant(this);
 		prTabset.addTab(name, roll);
+		roll.sequenceName_(name);
+		this.prBindOpenedRoll(roll, name, midiChannel);
 		roll.loadPattern(pattern, midiChannel, name.asSymbol);
+		roll.markClean;
 		index = prRolls.size - 1;
 		prTabset.prSelectTab(index);
 		^true;
@@ -72,7 +77,9 @@ PianoRollContainer : SCViewHolder {
 		name = "sequence" ++ prPianoRollCounter;
 		prPianoRollCounter = prPianoRollCounter + 1;
 		roll = this.prMakeRoll;
+		roll.sequenceName_(name);
 		prRolls = prRolls.add(roll);
+		roll.addDependant(this);
 		^[name, roll];
 	}
 
@@ -87,12 +94,12 @@ PianoRollContainer : SCViewHolder {
 		|index|
 		var roll;
 		roll = prRolls[index];
-		roll.destroy;
-		if (roll === prActiveRoll, {
-			roll.removeDependant(this);
-			prActiveRoll = nil;
+		if (roll.isDirty, {
+			this.prAskDiscard(roll);
+			^false;
 		});
-		prRolls.removeAt(index);
+		this.prDestroyRoll(index);
+		^true;
 	}
 
 	prDeleteSelected {
@@ -131,6 +138,76 @@ PianoRollContainer : SCViewHolder {
 		^PianoRoll(palette: prPalette, sequencer: prSequencer, keyRouter: prKeyRouter, sequencerDocument: prSequencerDocument, midiOut: prMidiOut);
 	}
 
+	prBindOpenedRoll {
+		|roll, name, midiChannel|
+		var synthId;
+		synthId = prSequencer.synthIdFor(name.asSymbol);
+		if (synthId.isNil and: { midiChannel.notNil }, {
+			synthId = PatternWriter.synthIdForChannel(midiChannel);
+		});
+		if (synthId.notNil, {
+			roll.synthId_(synthId);
+		});
+	}
+
+	prAskDiscard {
+		|roll|
+		var cancel, discard, window;
+		window = Window("Unsaved changes", Rect(200, 200, 360, 110));
+		window.layout_(
+			VLayout(
+				StaticText().string_("Discard unsaved changes on this tab?").align_(\center),
+				HLayout(
+					discard = Button().states_([["Discard"]]),
+					cancel = Button().states_([["Cancel"]])
+				)
+			).margins_(12).spacing_(8)
+		);
+		discard.action_({
+			var index;
+			index = prRolls.indexOf(roll);
+			window.close;
+			if (index.notNil, {
+				this.prDestroyRoll(index);
+				prTabset.closeTab(index);
+			});
+		});
+		cancel.action_({
+			window.close;
+		});
+		window.front;
+	}
+
+	prDestroyRoll {
+		|index|
+		var roll;
+		roll = prRolls[index];
+		roll.removeDependant(this);
+		roll.destroy;
+		if (roll === prActiveRoll, {
+			prActiveRoll = nil;
+		});
+		prRolls.removeAt(index);
+	}
+
+	prRenameRoll {
+		|index, name|
+		var roll;
+		roll = prRolls[index];
+		if (roll.notNil, {
+			roll.sequenceName_(name);
+		});
+	}
+
+	prSyncTabDirty {
+		|roll|
+		var index;
+		index = prRolls.indexOf(roll);
+		if (index.notNil, {
+			prTabset.tabDirty_(index, roll.isDirty);
+		});
+	}
+
 	prRedo {
 		if (prActiveRoll.notNil, {
 			prActiveRoll.redo;
@@ -157,11 +234,7 @@ PianoRollContainer : SCViewHolder {
 		if (prRolls[index].isNil, {
 			^this;
 		});
-		if (prActiveRoll.notNil, {
-			prActiveRoll.removeDependant(this);
-		});
 		prActiveRoll = prRolls[index];
-		prActiveRoll.addDependant(this);
 		prActiveRoll.focusBackground;
 	}
 
@@ -180,9 +253,9 @@ PianoRollContainer : SCViewHolder {
 	}
 
 	update {
-		|theChanged, what, isRecording|
+		|theChanged, what, value|
 		if (what == \isRecording, {
-			if (isRecording, {
+			if (value, {
 				prTabset.canSwitchTab_(false);
 				this.prInstallRecordingMidi;
 			}, {
@@ -190,5 +263,16 @@ PianoRollContainer : SCViewHolder {
 				prTabset.canSwitchTab_(true);
 			});
 		});
+		if (what == \isDirty, {
+			this.prSyncTabDirty(theChanged);
+		});
+	}
+
+	rolls {
+		^prRolls;
+	}
+
+	tabNames {
+		^(prRolls.collect({ |roll| roll.sequenceName }));
 	}
 }

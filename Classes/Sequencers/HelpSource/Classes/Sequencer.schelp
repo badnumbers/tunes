@@ -290,6 +290,24 @@ A LINK::Classes/Symbol::.
 RETURNS::
 A LINK::Classes/Class::, or CODE::nil::.
 
+METHOD::sequenceTypeFor
+The type of the stored sequence: CODE::\midi:: or CODE::\composition::. A missing id returns CODE::nil::.
+
+ARGUMENT::id
+A LINK::Classes/Symbol::.
+
+RETURNS::
+A LINK::Classes/Symbol::, or CODE::nil::.
+
+METHOD::synthIdFor
+The synthesizer id of a stored MIDI sequence. A missing sequence, and a composition, return CODE::nil::.
+
+ARGUMENT::id
+A LINK::Classes/Symbol::.
+
+RETURNS::
+A LINK::Classes/Symbol::, or CODE::nil::.
+
 METHOD::tempo
 The transport tempo in beats per second. Defaults to 2. CODE::tempo_:: stores a positive LINK::Classes/SimpleNumber::, clipped to LINK::#*tempoMin:: through LINK::#*tempoMax::, and applies LINK::#-tempo:: multiplied by LINK::#-subTempo:: to the shared clock when one exists. Dependants are notified with CODE::\tempo:: and the stored tempo. Clipping happens whether or not the GUI is open.
 

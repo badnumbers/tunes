@@ -46,6 +46,10 @@ PianoRoll : SCViewHolder {
 	var prTimeline;
 	var prUndoHistory;
 	var prView;
+	var prDirty = false;
+	var prSequenceName;
+	var prSynthId;
+	var prWarnedInvalidChannel = false;
 
 	assignSelectedToPart {
 		|partNumber|
@@ -107,6 +111,7 @@ PianoRoll : SCViewHolder {
 			Error(format("The length parameter provided to PianoRoll.fixedLoopLength_ must be an integer of at least 1. The value % was provided.", length)).throw;
 		});
 		this.prApplyRollLength(length);
+		this.markDirty;
 	}
 
 	focusBackground {
@@ -164,8 +169,7 @@ PianoRoll : SCViewHolder {
 				SetCommand([AmpCommand.new, LegatoCommand.new, MidinoteCommand.new, PartCommand.new]),
 				SnapCommand.new,
 				TransposeCommand.new,
-				ChoiceCommand(prChoiceTree, { this.prRefreshScore }),
-				WriteCommand(prSequencerDocument, prSequencer)
+				ChoiceCommand(prChoiceTree, { this.prRefreshScore })
 			],
 			palette: prPalette,
 			ambientParameters: (
@@ -173,7 +177,6 @@ PianoRoll : SCViewHolder {
 				allNotes: { prRecordedNotes },
 				loopStart: { if (prLoopMarkers.isLoopDefined, { prLoopMarkers.loopStart }, { nil }) },
 				loopEnd: { if (prLoopMarkers.isLoopDefined, { prLoopMarkers.loopEnd }, { nil }) },
-				midiChannel: { prRealTimePlayer.midiChannel },
 				start: { if (prTimeline.isNil, { nil }, { prTimeline.selectionStart }) },
 				end: { if (prTimeline.isNil, { nil }, { prTimeline.selectionEnd }) },
 				root: { prChoiceTree.root }
@@ -532,15 +535,17 @@ PianoRoll : SCViewHolder {
 		};
 
 		prLoopMarkers = PianoRollLoopMarkers(prBackgroundView, prNoteViewScale[\horizontal], prPianoRollHeight, prPalette, prPianoRollWidth / prNoteViewScale[\horizontal])
-			.onLoopStartMove_({|newPosition| prRealTimePlayer.loopStart_(newPosition); this.prRefreshSidebar; })
-			.onLoopEndMove_({|newPosition| prRealTimePlayer.loopEnd_(newPosition); this.prRefreshSidebar; });
+			.onLoopStartMove_({|newPosition| prRealTimePlayer.loopStart_(newPosition); this.prRefreshSidebar; this.markDirty; })
+			.onLoopEndMove_({|newPosition| prRealTimePlayer.loopEnd_(newPosition); this.prRefreshSidebar; this.markDirty; });
 		prTimeline = PianoRollTimeline(prScrollView, prPianoRollWidth - 4, prPalette, prNoteViewScale[\horizontal], { |beat|
 			prLoopMarkers.playheadTime_(beat);
 			prRealTimePlayer.playheadTime_(prLoopMarkers.playheadTime);
 		}, { |beat|
 			prLoopMarkers.loopEnd_(this.prClampMarkerBeat(beat));
+			this.markDirty;
 		}, { |beat|
 			prLoopMarkers.loopStart_(this.prClampMarkerBeat(beat));
+			this.markDirty;
 		});
 		prTimeline.view.mouseWheelAction_(scrollWheel);
 		this.prRefreshSidebar;
@@ -570,6 +575,10 @@ PianoRoll : SCViewHolder {
 		});
 		if (channel.notNil, {
 			prRealTimePlayer.midiChannel_(channel);
+			this.prBindSynthFromChannel(channel);
+		});
+		if (id.notNil, {
+			prSequenceName = id.asString;
 		});
 		if (pattern.structure.notNil, {
 			this.prInstallStructure(pattern.structure, 0, prChoiceTree.root, id);
@@ -584,6 +593,7 @@ PianoRoll : SCViewHolder {
 		this.prRefreshScore;
 		this.prUpdateLoopControls;
 		this.prRefreshSidebar;
+		this.markClean;
 		^true;
 	}
 
@@ -812,6 +822,7 @@ PianoRoll : SCViewHolder {
 		});
 		prChoiceTree.rehomeVisible;
 		this.prRefreshScore;
+		this.markDirty;
 	}
 
 	prExtendCanvasForRecording {
@@ -956,6 +967,7 @@ PianoRoll : SCViewHolder {
 		prLengthControl.onLengthChange_({
 			|length|
 			this.prApplyRollLength(length);
+			this.markDirty;
 		});
 		this.prUpdateLoopControls;
 		^View().background_(prPalette.colour4).minHeight_(70).maxHeight_(70).layout_(
@@ -1037,6 +1049,7 @@ PianoRoll : SCViewHolder {
 					action: {
 						|index|
 						choice.showingIndex_(index);
+						this.markDirty;
 						AppClock.sched(0, { this.prRefreshScore; nil });
 					},
 					clickAction: { this.prSelectChoiceSource(choice) }
@@ -1171,6 +1184,9 @@ PianoRoll : SCViewHolder {
 		if (prRecordingNow.isNil, {
 			^this;
 		});
+		if (this.prAcceptRecordingChannel(msgType, chan).not, {
+			^this;
+		});
 		now = prRecordingNow.value;
 		elapsed = this.prRecordingElapsed;
 		if (msgType == \noteOn, {
@@ -1185,7 +1201,6 @@ PianoRoll : SCViewHolder {
 			);
 			prOpenNotes = prOpenNotes.add(pianoRollNote);
 			prOpenNoteElapsed[pianoRollNote] = elapsed;
-			prRealTimePlayer.midiChannel_(chan);
 			AppClock.sched(0.0, {
 				this.prExtendCanvasForRecording(now);
 				nil
@@ -1219,6 +1234,7 @@ PianoRoll : SCViewHolder {
 		prUndoHistory.redo;
 		prChoiceTree.rehomeVisible;
 		this.prRefreshScore;
+		this.markDirty;
 	}
 
 	selectedNotes {
@@ -1230,6 +1246,7 @@ PianoRoll : SCViewHolder {
 
 		if (prIsRecording, { ^this });
 		if (this.prApplyLoopLengthField.not, { ^this });
+		prWarnedInvalidChannel = false;
 		acquired = prSequencer.acquirePlaybackClock(this);
 		prIsRecording = true;
 		prRecordingClock = acquired.clock;
@@ -1307,6 +1324,7 @@ PianoRoll : SCViewHolder {
 				prRealTimePlayer.playheadTime_(startTime);
 				prRealTimePlayer.sequence = this.prVisibleNotes.collect({ |note| note.playableNote });
 			});
+			this.markDirty;
 		}, {
 			warn("Nothing has been recorded!");
 			if (prRealTimePlayer.isPlaying, {
@@ -1340,5 +1358,143 @@ PianoRoll : SCViewHolder {
 		prUndoHistory.undo;
 		prChoiceTree.rehomeVisible;
 		this.prRefreshScore;
+		this.markDirty;
+	}
+
+	allNotes {
+		if (prChoiceTree.isNil, { ^[] });
+		^(prChoiceTree.allNotes);
+	}
+
+	choiceRoot {
+		if (prChoiceTree.isNil, { ^nil });
+		^(prChoiceTree.root);
+	}
+
+	didWrite {
+		this.prRefreshChoiceMenus;
+		this.markClean;
+	}
+
+	isDirty {
+		^prDirty;
+	}
+
+	isEmpty {
+		^(this.allNotes.size == 0);
+	}
+
+	isLoopDefined {
+		if (prLoopMarkers.isNil, { ^false });
+		^(prLoopMarkers.isLoopDefined);
+	}
+
+	loopEnd {
+		if (this.isLoopDefined.not, { ^nil });
+		^(prLoopMarkers.loopEnd);
+	}
+
+	loopStart {
+		if (this.isLoopDefined.not, { ^nil });
+		^(prLoopMarkers.loopStart);
+	}
+
+	markClean {
+		if (prDirty.not, { ^this });
+		prDirty = false;
+		this.changed(\isDirty, prDirty);
+	}
+
+	markDirty {
+		if (prClosed, { ^this });
+		if (prDirty, { ^this });
+		prDirty = true;
+		this.changed(\isDirty, prDirty);
+	}
+
+	midiChannel {
+		if (prRealTimePlayer.isNil, { ^nil });
+		^(prRealTimePlayer.midiChannel);
+	}
+
+	sequenceName {
+		^prSequenceName;
+	}
+
+	sequenceName_ {
+		|name|
+		Validator.validateMethodParameterType(name, String, "name", "PianoRoll", "sequenceName_");
+		if (name.size == 0, {
+			Error("The name parameter provided to PianoRoll.sequenceName_ must not be empty.").throw;
+		});
+		if (prSequenceName == name, { ^this });
+		if (prSequenceName.notNil, {
+			this.markDirty;
+		});
+		prSequenceName = name;
+	}
+
+	synthId {
+		^prSynthId;
+	}
+
+	synthId_ {
+		|id|
+		Validator.validateMethodParameterType(id, Symbol, "id", "PianoRoll", "synthId_", allowNil: true);
+		prSynthId = id;
+		if (id.notNil, {
+			this.prApplySynthChannel(id);
+		});
+	}
+
+	prAcceptRecordingChannel {
+		|msgType, chan|
+		var config;
+		if (prSynthId.isNil, {
+			if (msgType != \noteOn, {
+				^false;
+			});
+			config = PatternWriter.matchingSynthesizerForChannel(chan);
+			if (config.isNil, {
+				this.prWarnInvalidChannel(chan);
+				^false;
+			});
+			this.synthId_(config.id);
+			^true;
+		});
+		config = Config.hardwareSynthesizers[prSynthId];
+		if (config.notNil and: { config.midiChannels.size > 0 } and: { config.midiChannels[0] == chan }, {
+			^true;
+		});
+		this.prWarnInvalidChannel(chan);
+		^false;
+	}
+
+	prApplySynthChannel {
+		|id|
+		var config;
+		if (Config.hasHardwareSynthesizer(id).not, {
+			Error(format("PianoRoll.synthId_ found no hardware synthesizer named %.", id)).throw;
+		});
+		config = Config.hardwareSynthesizers[id];
+		if (config.midiChannels.size > 0 and: { prRealTimePlayer.notNil }, {
+			prRealTimePlayer.midiChannel_(config.midiChannels[0]);
+		});
+	}
+
+	prBindSynthFromChannel {
+		|chan|
+		var synthId;
+		synthId = PatternWriter.synthIdForChannel(chan);
+		if (synthId.notNil, {
+			prSynthId = synthId;
+		});
+	}
+
+	prWarnInvalidChannel {
+		|chan|
+		if (prWarnedInvalidChannel, { ^this });
+		prWarnedInvalidChannel = true;
+		format("PianoRoll: MIDI channel % does not match this roll's synthesizer, so the note was ignored.", chan).warn;
 	}
 }

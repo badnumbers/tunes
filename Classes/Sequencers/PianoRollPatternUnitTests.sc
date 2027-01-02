@@ -12,10 +12,9 @@ PianoRollPatternUnitTests : BNUnitTest {
 
 	prWrite {
 		|pattern|
-		var channel, cmd, config, document, notes, placed;
+		var config, document, notes, placed, writer;
 		placed = PianoRollPattern.from(pattern);
 		config = this.prSynth;
-		channel = config.midiChannels[0];
 		notes = placed.notes.collect({
 			|note|
 			(
@@ -26,15 +25,9 @@ PianoRollPatternUnitTests : BNUnitTest {
 				partNumber: note[\partNumber]
 			)
 		});
-		document = WriteCommandTestDocument.new;
-		cmd = WriteCommand(document, Sequencer());
-		cmd.execute((
-			name: "verse",
-			allNotes: notes,
-			midiChannel: channel,
-			loopStart: 0,
-			loopEnd: placed.duration
-		));
+		document = PatternWriterTestDocument.new;
+		writer = PatternWriter(document, Sequencer());
+		writer.write("verse", config.id, notes, 0, placed.duration);
 		^document.lastInserted;
 	}
 
@@ -140,7 +133,7 @@ PianoRollPatternUnitTests : BNUnitTest {
 		});
 	}
 
-	test_roundTrip_chordMatchesWriteCommandText {
+	test_roundTrip_chordMatchesPatternWriterText {
 		var config, pattern, written;
 		config = this.prSynth;
 		pattern = Pbind(
@@ -159,7 +152,7 @@ PianoRollPatternUnitTests : BNUnitTest {
 		);
 	}
 
-	test_roundTrip_pparMatchesWriteCommandText {
+	test_roundTrip_pparMatchesPatternWriterText {
 		var config, pattern, written;
 		config = this.prSynth;
 		pattern = Ppar([
@@ -238,7 +231,7 @@ PianoRollPatternUnitTests : BNUnitTest {
 		this.assert(PianoRoll.durationIsLoadable(4), "a whole-beat duration can be opened", true);
 	}
 
-	test_roundTrip_restMatchesWriteCommandText {
+	test_roundTrip_restMatchesPatternWriterText {
 		var config, pattern, written;
 		config = this.prSynth;
 		pattern = Pbind(

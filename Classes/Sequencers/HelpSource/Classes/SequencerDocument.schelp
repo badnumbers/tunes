@@ -1,12 +1,12 @@
 TITLE:: SequencerDocument
 SUMMARY:: Encapsulates reading and writing sequencer source in a Document.
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/Document, Classes/FxInsert, Classes/PianoRoll, Classes/SequencerGui, Classes/WriteCommand, Classes/PatternText
+RELATED:: Classes/Document, Classes/FxInsert, Classes/PatternWriter, Classes/PianoRoll, Classes/SequencerGui, Classes/PatternText
 
 DESCRIPTION::
 TELETYPE::SequencerDocument:: composes a LINK::Classes/Document:: and is the place that knows how sequencer source is laid out: how to find MIDI parts and CODE::Seq().compose:: calls, where to write new pattern text, where to write the arranger's CODE::Seq().arrange:: call, where to write the playback queue, where to write CODE::Seq().setFxChain:: calls, and where to write CODE::Seq().tempo_::. Pattern text, the queue, FX chains, and tempo are written into labelled sections. The section order is setup, note patterns, composed patterns, queue, then fx.
 
-LINK::Classes/PianoRoll::, LINK::Classes/SequencerGui::, and LINK::Classes/WriteCommand:: talk to this class rather than to LINK::Classes/Document:: directly. Callers of LINK::#-insertPattern:: do not choose the insertion point; TELETYPE::SequencerDocument:: owns that policy.
+LINK::Classes/PianoRoll::, LINK::Classes/SequencerGui::, and LINK::Classes/PatternWriter:: talk to this class rather than to LINK::Classes/Document:: directly. Callers of LINK::#-insertPattern:: do not choose the insertion point; TELETYPE::SequencerDocument:: owns that policy.
 
 CLASSMETHODS::
 

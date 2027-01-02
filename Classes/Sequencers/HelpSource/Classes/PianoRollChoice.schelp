@@ -80,7 +80,7 @@ RETURNS::
 An LINK::Classes/Event::, or CODE::nil::.
 
 METHOD:: source_
-Stores the source. Loading a pattern and LINK::Classes/WriteCommand:: both set it.
+Stores the source. Loading a pattern and LINK::Classes/PatternWriter:: both set it.
 
 ARGUMENT:: source
 An LINK::Classes/Event:: with CODE::\id::, CODE::\index::, and CODE::\count::, or CODE::nil::.

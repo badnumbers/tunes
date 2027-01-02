@@ -2,7 +2,7 @@
 
 This note records a discussion of future possible work. It is not a plan to implement.
 
-The piano roll and drum programmer treat a **choice** as a beat span of two or more **options**. Playback and editing use the option that is showing. How one option is picked lives only in the written pattern. Today `WriteCommand` always writes that pick as `Prand`, and load accepts only `Prand`. A hand-edited `Pswitch`, `Pwrand`, or similar wrapper is lost if the pattern is opened and written again.
+The piano roll and drum programmer treat a **choice** as a beat span of two or more **options**. Playback and editing use the option that is showing. How one option is picked lives only in the written pattern. Today Settings Write always writes that pick as `Prand`, and load accepts only `Prand`. A hand-edited `Pswitch`, `Pwrand`, or similar wrapper is lost if the pattern is opened and written again.
 
 The document remains the saved record. Write regenerates the whole `Seq().addMidiSequence` call from the editor tree. Preservation therefore has to live on each choice for the life of the editor session.
 

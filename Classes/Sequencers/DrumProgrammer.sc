@@ -31,6 +31,9 @@ DrumProgrammer : SCViewHolder {
 	var prSyncTo = 4;
 	var prUndoHistory;
 	var prVelocity = 100;
+	var prDirty = false;
+	var prSequenceName;
+	var prSynthId;
 
 	destroy {
 		if (prClosed, { ^this });
@@ -101,6 +104,7 @@ DrumProgrammer : SCViewHolder {
 		prLengthControl.onLengthChange_({
 			|length|
 			this.prApplyLength(length);
+			this.markDirty;
 		});
 		strip = View().background_(prPalette.colour2).minHeight_(70).maxHeight_(70).layout_(
 			HLayout(
@@ -122,14 +126,12 @@ DrumProgrammer : SCViewHolder {
 			commands: [
 				AmpCommand.new,
 				SetCommand([AmpCommand.new]),
-				ChoiceCommand(prChoiceTree, { this.prRefreshFromTree }),
-				WriteCommand(prSequencerDocument, prSequencer)
+				ChoiceCommand(prChoiceTree, { this.prRefreshFromTree })
 			],
 			palette: prPalette,
 			ambientParameters: (
 				selectedNotes: { this.prSelectedNotes },
 				allNotes: { prNotes },
-				midiChannel: { prRealTimePlayer.midiChannel },
 				loopStart: { if (prStepCount > 0, { 0 }, { nil }) },
 				loopEnd: { if (prStepCount > 0, { prStepCount * prStepBeats }, { nil }) },
 				start: { if (prStrip.isNil, { nil }, { prStrip.selectionStart }) },
@@ -172,6 +174,7 @@ DrumProgrammer : SCViewHolder {
 			prKeyRouter.on(\drums, \redoY, { this.redo });
 		});
 		this.prReplaceRows(this.prIdleDrumMappings);
+		this.prBindIdleDrumSynth;
 		this.prUpdateLoopEnd;
 	}
 
@@ -189,6 +192,10 @@ DrumProgrammer : SCViewHolder {
 		this.prClearColumnHighlight;
 		if (midiChannel.notNil, {
 			prRealTimePlayer.midiChannel_(midiChannel);
+			this.prBindSynthFromChannel(midiChannel);
+		});
+		if (id.notNil, {
+			prSequenceName = id.asString;
 		});
 		prUndoHistory = UndoHistory.new;
 		this.prResetTree;
@@ -203,6 +210,7 @@ DrumProgrammer : SCViewHolder {
 		this.prApplyLength(pattern.duration.round.asInteger);
 		this.prReplaceRows(drumMappings);
 		this.prUpdateLoopEnd;
+		this.markClean;
 		^true;
 	}
 
@@ -230,6 +238,7 @@ DrumProgrammer : SCViewHolder {
 		prChoiceTree.placeNew(note);
 		this.prSyncVisibleNotes;
 		this.prSyncSequence;
+		this.markDirty;
 	}
 
 	prAddOneStep {
@@ -317,6 +326,7 @@ DrumProgrammer : SCViewHolder {
 		if (before.notNil && { before.size > 0 }, {
 			prUndoHistory.push(recorded, before, recorded.afterImage(args, before));
 		});
+		this.markDirty;
 	}
 
 	prFindVisibleNote {
@@ -636,6 +646,7 @@ DrumProgrammer : SCViewHolder {
 		afterImage = IdentityDictionary.new;
 		afterImage.put(step, after);
 		prUndoHistory.push(AmpCommand.new, beforeImage, afterImage);
+		this.markDirty;
 	}
 
 	prRefreshChoiceMenus {
@@ -659,6 +670,7 @@ DrumProgrammer : SCViewHolder {
 						action: {
 							|index|
 							choice.showingIndex_(index);
+							this.markDirty;
 							AppClock.sched(0, { this.prRefreshFromTree; nil });
 						},
 						clickAction: { this.prSelectChoiceSource(choice) }
@@ -702,6 +714,7 @@ DrumProgrammer : SCViewHolder {
 		prChoiceTree.removeNote(note);
 		this.prSyncVisibleNotes;
 		this.prSyncSequence;
+		this.markDirty;
 	}
 
 	prRemoveOneStep {
@@ -897,6 +910,7 @@ DrumProgrammer : SCViewHolder {
 
 	redo {
 		prUndoHistory.redo;
+		this.markDirty;
 	}
 
 	stop {
@@ -905,5 +919,122 @@ DrumProgrammer : SCViewHolder {
 
 	undo {
 		prUndoHistory.undo;
+		this.markDirty;
+	}
+
+	allNotes {
+		if (prChoiceTree.isNil, { ^[] });
+		^(prChoiceTree.allNotes);
+	}
+
+	choiceRoot {
+		if (prChoiceTree.isNil, { ^nil });
+		^(prChoiceTree.root);
+	}
+
+	didWrite {
+		this.prRefreshChoiceMenus;
+		this.markClean;
+	}
+
+	isDirty {
+		^prDirty;
+	}
+
+	isEmpty {
+		^(this.allNotes.size == 0);
+	}
+
+	loopEnd {
+		if (prStepCount <= 0, { ^nil });
+		^(prStepCount * prStepBeats);
+	}
+
+	loopStart {
+		if (prStepCount <= 0, { ^nil });
+		^0;
+	}
+
+	markClean {
+		if (prDirty.not, { ^this });
+		prDirty = false;
+		this.changed(\isDirty, prDirty);
+	}
+
+	markDirty {
+		if (prClosed, { ^this });
+		if (prDirty, { ^this });
+		prDirty = true;
+		this.changed(\isDirty, prDirty);
+	}
+
+	midiChannel {
+		if (prRealTimePlayer.isNil, { ^nil });
+		^(prRealTimePlayer.midiChannel);
+	}
+
+	sequenceName {
+		^prSequenceName;
+	}
+
+	sequenceName_ {
+		|name|
+		Validator.validateMethodParameterType(name, String, "name", "DrumProgrammer", "sequenceName_");
+		if (name.size == 0, {
+			Error("The name parameter provided to DrumProgrammer.sequenceName_ must not be empty.").throw;
+		});
+		if (prSequenceName == name, { ^this });
+		if (prSequenceName.notNil, {
+			this.markDirty;
+		});
+		prSequenceName = name;
+	}
+
+	synthId {
+		^prSynthId;
+	}
+
+	synthId_ {
+		|id|
+		Validator.validateMethodParameterType(id, Symbol, "id", "DrumProgrammer", "synthId_", allowNil: true);
+		prSynthId = id;
+		if (id.notNil, {
+			this.prApplySynthChannel(id);
+		});
+	}
+
+	prApplySynthChannel {
+		|id|
+		var config;
+		if (Config.hasHardwareSynthesizer(id).not, {
+			Error(format("DrumProgrammer.synthId_ found no hardware synthesizer named %.", id)).throw;
+		});
+		config = Config.hardwareSynthesizers[id];
+		if (config.midiChannels.size > 0 and: { prRealTimePlayer.notNil }, {
+			prRealTimePlayer.midiChannel_(config.midiChannels[0]);
+		});
+	}
+
+	prBindIdleDrumSynth {
+		var configs;
+		configs = List.new;
+		Config.hardwareSynthesizers.do({
+			|config|
+			if (config.synthesizerClass.isDrumMachine, {
+				configs.add(config);
+			});
+		});
+		if (configs.size == 1, {
+			this.synthId_(configs[0].id);
+		});
+	}
+
+	prBindSynthFromChannel {
+		|chan|
+		var synthId;
+		synthId = PatternWriter.synthIdForChannel(chan);
+		if (synthId.notNil, {
+			prSynthId = synthId;
+		});
 	}
 }

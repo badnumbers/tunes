@@ -1,80 +1,51 @@
-WriteCommand : Command {
+PatternWriter {
 	var prSequencer;
 	var prSequencerDocument;
 	var prWrittenChoices;
 
-	execute {
-		|args|
-		var allNotes, line, loopEnd, loopStart, midiChannel, name, pattern, synth;
-		if (prSequencerDocument.isNil, {
-			^this;
-		});
-		loopStart = args[\loopStart];
-		loopEnd = args[\loopEnd];
-		if (loopStart.isNil || { loopEnd.isNil }, {
-			"WriteCommand: loop markers are not defined, so no pattern was written.".warn;
-			^this;
-		});
-		name = args[\name];
-		allNotes = args[\allNotes] ? [];
-		midiChannel = args[\midiChannel];
-		synth = this.prMatchingSynthesizer(midiChannel);
-		if (synth.isNil, {
-			Error(format("WriteCommand.execute found no HardwareSynthesizerConfig whose first MIDI channel is %.", midiChannel)).throw;
-		});
-		prWrittenChoices = List.new;
-		if (args[\root].notNil && { this.prRootHasChoice(args[\root], loopStart, loopEnd) }, {
-			pattern = this.prOptionText(args[\root], loopStart, loopEnd, "", loopEnd);
-		}, {
-			if (args[\root].notNil, {
-				pattern = this.prPatternText(args[\root].notes, loopStart, loopEnd);
-			}, {
-				pattern = this.prPatternText(allNotes, loopStart, loopEnd);
-			});
-		});
-		line = format("Seq().addMidiSequence(%,%,%);", this.prSymbolText(name), this.prSymbolText(synth.id), pattern);
-		prSequencerDocument.insertPattern(line);
-		if (args[\root].notNil, {
-			this.prStoreChoiceSources(args[\root], name.asSymbol);
-		});
-		if (prSequencer.notNil, {
-			prSequencer.addMidiSequence(name.asSymbol, synth.id, pattern.interpret);
-		});
+	init {
+		|sequencerDocument, sequencer|
+		prSequencerDocument = sequencerDocument;
+		prSequencer = sequencer;
 	}
 
-	isValid {
-		|argsDict|
-		if (argsDict.isNil, { ^false });
-		^this.parameters.every({
-			|param|
-			var val = argsDict[param.name.asSymbol];
-			if (val.isNil, {
-				val = argsDict[param.name.asString];
-			});
-			if ((param.name == "loopStart") || (param.name == "loopEnd") || (param.name == "root"), {
-				val.isNil || { param.validate(val) }
-			}, {
-				val.notNil && { param.validate(val) }
-			});
+	*matchingSynthesizerForChannel {
+		|midiChannel|
+		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "PatternWriter", "matchingSynthesizerForChannel");
+		^Config.hardwareSynthesizers.detect({
+			|config|
+			config.midiChannels.size > 0 && { config.midiChannels[0] == midiChannel };
 		});
 	}
 
 	*new {
 		|sequencerDocument, sequencer|
-		var instance;
-		Validator.validateMethodParameterType(sequencerDocument, SequencerDocument, "sequencerDocument", "WriteCommand", "new", allowNil: true);
-		Validator.validateMethodParameterType(sequencer, Sequencer, "sequencer", "WriteCommand", "new", allowNil: true);
-		instance = super.new("write", [
-			Parameter("name", String, constraint: { |v| v.size > 0 }),
-			Parameter("allNotes", Array),
-			Parameter("midiChannel", SimpleNumber),
-			Parameter("loopStart", Number),
-			Parameter("loopEnd", Number),
-			Parameter("root", PianoRollOption)
-		]);
-		instance.prSetSequencerDocument(sequencerDocument);
-		instance.prSetSequencer(sequencer);
-		^instance;
+		Validator.validateMethodParameterType(sequencerDocument, SequencerDocument, "sequencerDocument", "PatternWriter", "new", allowNil: true);
+		Validator.validateMethodParameterType(sequencer, Sequencer, "sequencer", "PatternWriter", "new", allowNil: true);
+		^super.new.init(sequencerDocument, sequencer);
+	}
+
+	prChoiceText {
+		|choice, cutStart, cutEnd, indent, loopEnd|
+		var blocks;
+		// Added before the options are written, so the list follows the order of the Prands in the text.
+		prWrittenChoices.add(choice);
+		blocks = choice.options.collect({
+			|option|
+			this.prOptionText(option, cutStart, cutEnd, indent ++ "\t", loopEnd);
+		});
+		^indent ++ "Prand([\n" ++ blocks.join(",\n") ++ "\n" ++ indent ++ "])";
+	}
+
+	prClearChoiceSources {
+		|option, id|
+		option.choices.do({
+			|choice|
+			if (choice.source.notNil and: { choice.source[\id] == id }, {
+				choice.source_(nil);
+			});
+			choice.options.do({ |child| this.prClearChoiceSources(child, id) });
+		});
 	}
 
 	prDurs {
@@ -111,17 +82,17 @@ WriteCommand : Command {
 		^sign ++ whole.asString ++ "." ++ frac.asString.padLeft(2, "0");
 	}
 
-	prRoundTime {
-		|value|
-		^value.round(0.01);
-	}
-
-	parameterIsOffered {
-		|param, argsDict|
-		if (param.name == "loopStart", { ^false });
-		if (param.name == "loopEnd", { ^false });
-		if (param.name == "root", { ^false });
-		^true;
+	prIndentedPpar {
+		|notes, loopStart, loopEnd, indent|
+		var blocks, partNumbers;
+		partNumbers = notes.collect({ |note| this.prPartNumber(note) }).as(Set).asArray.sort;
+		blocks = partNumbers.collect({
+			|partNumber|
+			var partNotes;
+			partNotes = notes.select({ |note| this.prPartNumber(note) == partNumber });
+			this.prPbindText(partNotes, loopEnd, indent ++ "\t", indent ++ "\t\t", loopStart, true);
+		});
+		^indent ++ "Ppar([\n" ++ blocks.join(",\n") ++ "\n" ++ indent ++ "])";
 	}
 
 	prKeyLine {
@@ -153,12 +124,17 @@ WriteCommand : Command {
 		^indent ++ "\\" ++ key ++ ", Pseq([" ++ steps.join(",") ++ "])";
 	}
 
-	prMatchingSynthesizer {
-		|midiChannel|
-		^Config.hardwareSynthesizers.detect({
-			|config|
-			config.midiChannels.size > 0 && { config.midiChannels[0] == midiChannel };
+	prNotesPattern {
+		|notes, segStart, segEnd, indent|
+		var partCount;
+		if (notes.size == 0, {
+			^this.prRestText(segEnd - segStart, indent);
 		});
+		partCount = notes.collect({ |note| this.prPartNumber(note) }).as(Set).size;
+		if (partCount > 1, {
+			^this.prIndentedPpar(notes, segStart, segEnd, indent);
+		});
+		^this.prPbindText(notes, segEnd, indent, indent ++ "\t", segStart, true);
 	}
 
 	prOnsets {
@@ -196,6 +172,19 @@ WriteCommand : Command {
 			groups = groups.add(current);
 		});
 		^groups;
+	}
+
+	prOptionText {
+		|option, rangeStart, rangeEnd, indent, loopEnd|
+		var segments;
+		segments = this.prSegments(option, rangeStart, rangeEnd, loopEnd);
+		if (segments.size == 0, {
+			^this.prRestText(rangeEnd - rangeStart, indent);
+		});
+		if (segments.size == 1, {
+			^this.prSegmentText(segments[0], indent, loopEnd);
+		});
+		^this.prSequenceText(segments, indent, loopEnd);
 	}
 
 	prPartNumber {
@@ -253,95 +242,14 @@ WriteCommand : Command {
 		^"Ppar([\n" ++ blocks.join(",\n") ++ "\n])\n";
 	}
 
-	prSetSequencer {
-		|sequencer|
-		prSequencer = sequencer;
-	}
-
-	prSetSequencerDocument {
-		|sequencerDocument|
-		prSequencerDocument = sequencerDocument;
-	}
-
-	prSymbolText {
-		|value|
-		var text;
-		text = value.asString;
-		if (text.includes($ ), {
-			^"'" ++ text ++ "'";
-		});
-		^"\\" ++ text;
-	}
-
-	prChoiceText {
-		|choice, cutStart, cutEnd, indent, loopEnd|
-		var blocks;
-		// Added before the options are written, so the list follows the order of the Prands in the text.
-		prWrittenChoices.add(choice);
-		blocks = choice.options.collect({
-			|option|
-			this.prOptionText(option, cutStart, cutEnd, indent ++ "\t", loopEnd);
-		});
-		^indent ++ "Prand([\n" ++ blocks.join(",\n") ++ "\n" ++ indent ++ "])";
-	}
-
-	prClearChoiceSources {
-		|option, id|
-		option.choices.do({
-			|choice|
-			if (choice.source.notNil and: { choice.source[\id] == id }, {
-				choice.source_(nil);
-			});
-			choice.options.do({ |child| this.prClearChoiceSources(child, id) });
-		});
-	}
-
-	prStoreChoiceSources {
-		|root, id|
-		this.prClearChoiceSources(root, id);
-		prWrittenChoices.do({
-			|choice, index|
-			choice.source_((id: id, index: index, count: prWrittenChoices.size));
-		});
-	}
-
-	prIndentedPpar {
-		|notes, loopStart, loopEnd, indent|
-		var blocks, partNumbers;
-		partNumbers = notes.collect({ |note| this.prPartNumber(note) }).as(Set).asArray.sort;
-		blocks = partNumbers.collect({
-			|partNumber|
-			var partNotes;
-			partNotes = notes.select({ |note| this.prPartNumber(note) == partNumber });
-			this.prPbindText(partNotes, loopEnd, indent ++ "\t", indent ++ "\t\t", loopStart, true);
-		});
-		^indent ++ "Ppar([\n" ++ blocks.join(",\n") ++ "\n" ++ indent ++ "])";
-	}
-
-	prNotesPattern {
-		|notes, segStart, segEnd, indent|
-		var partCount;
-		if (notes.size == 0, {
-			^this.prRestText(segEnd - segStart, indent);
-		});
-		partCount = notes.collect({ |note| this.prPartNumber(note) }).as(Set).size;
-		if (partCount > 1, {
-			^this.prIndentedPpar(notes, segStart, segEnd, indent);
-		});
-		^this.prPbindText(notes, segEnd, indent, indent ++ "\t", segStart, true);
-	}
-
-	prOptionText {
-		|option, rangeStart, rangeEnd, indent, loopEnd|
-		var segments;
-		segments = this.prSegments(option, rangeStart, rangeEnd, loopEnd);
-		if (segments.size == 0, {
-			^this.prRestText(rangeEnd - rangeStart, indent);
-		});
-		if (segments.size == 1, {
-			^this.prSegmentText(segments[0], indent, loopEnd);
-		});
-		^this.prSequenceText(segments, indent, loopEnd);
+	prRestText {
+		|duration, indent|
+		^indent ++ "Pbind(\n"
+			++ indent ++ "\t\\midinote, Pseq([\\], 1),\n"
+			++ indent ++ "\t\\amp, \\,\n"
+			++ indent ++ "\t\\dur, " ++ this.prFormatNumber(duration) ++ ",\n"
+			++ indent ++ "\t\\legato, \\\n"
+			++ indent ++ ")";
 	}
 
 	prRootHasChoice {
@@ -355,14 +263,9 @@ WriteCommand : Command {
 		^found;
 	}
 
-	prRestText {
-		|duration, indent|
-		^indent ++ "Pbind(\n"
-			++ indent ++ "\t\\midinote, Pseq([\\], 1),\n"
-			++ indent ++ "\t\\amp, \\,\n"
-			++ indent ++ "\t\\dur, " ++ this.prFormatNumber(duration) ++ ",\n"
-			++ indent ++ "\t\\legato, \\\n"
-			++ indent ++ ")";
+	prRoundTime {
+		|value|
+		^value.round(0.01);
 	}
 
 	prSegmentNotes {
@@ -422,5 +325,75 @@ WriteCommand : Command {
 			this.prSegmentText(segment, indent ++ "\t", loopEnd);
 		});
 		^indent ++ "Pseq([\n" ++ blocks.join(",\n") ++ "\n" ++ indent ++ "])";
+	}
+
+	prStoreChoiceSources {
+		|root, id|
+		this.prClearChoiceSources(root, id);
+		prWrittenChoices.do({
+			|choice, index|
+			choice.source_((id: id, index: index, count: prWrittenChoices.size));
+		});
+	}
+
+	prSymbolText {
+		|value|
+		var text;
+		text = value.asString;
+		if (text.includes($ ), {
+			^"'" ++ text ++ "'";
+		});
+		^"\\" ++ text;
+	}
+
+	*synthIdForChannel {
+		|midiChannel|
+		var config;
+		config = this.matchingSynthesizerForChannel(midiChannel);
+		if (config.isNil, { ^nil });
+		^config.id;
+	}
+
+	write {
+		|name, synthId, allNotes, loopStart, loopEnd, root|
+		var line, pattern;
+		Validator.validateMethodParameterType(name, String, "name", "PatternWriter", "write");
+		Validator.validateMethodParameterType(synthId, Symbol, "synthId", "PatternWriter", "write");
+		Validator.validateMethodParameterType(allNotes, Array, "allNotes", "PatternWriter", "write");
+		Validator.validateMethodParameterType(loopStart, Number, "loopStart", "PatternWriter", "write", allowNil: true);
+		Validator.validateMethodParameterType(loopEnd, Number, "loopEnd", "PatternWriter", "write", allowNil: true);
+		Validator.validateMethodParameterType(root, PianoRollOption, "root", "PatternWriter", "write", allowNil: true);
+		if (name.size == 0, {
+			Error("The name parameter provided to PatternWriter.write must not be empty.").throw;
+		});
+		if (prSequencerDocument.isNil, {
+			^false;
+		});
+		if (loopStart.isNil || { loopEnd.isNil }, {
+			"PatternWriter: loop markers are not defined, so no pattern was written.".warn;
+			^false;
+		});
+		if (Config.hasHardwareSynthesizer(synthId).not, {
+			Error(format("PatternWriter.write found no hardware synthesizer named %.", synthId)).throw;
+		});
+		prWrittenChoices = List.new;
+		if (root.notNil && { this.prRootHasChoice(root, loopStart, loopEnd) }, {
+			pattern = this.prOptionText(root, loopStart, loopEnd, "", loopEnd);
+		}, {
+			if (root.notNil, {
+				pattern = this.prPatternText(root.notes, loopStart, loopEnd);
+			}, {
+				pattern = this.prPatternText(allNotes, loopStart, loopEnd);
+			});
+		});
+		line = format("Seq().addMidiSequence(%,%,%);", this.prSymbolText(name), this.prSymbolText(synthId), pattern);
+		prSequencerDocument.insertPattern(line);
+		if (root.notNil, {
+			this.prStoreChoiceSources(root, name.asSymbol);
+		});
+		if (prSequencer.notNil, {
+			prSequencer.addMidiSequence(name.asSymbol, synthId, pattern.interpret);
+		});
+		^true;
 	}
 }

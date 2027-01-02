@@ -171,7 +171,7 @@ ARGUMENT:: resolution
 Grid spacing in beats.
 
 METHOD:: partNumber
-The part stored on the wrapped LINK::Classes/PlayableNote::. New notes are part 1. LINK::#-assignPart:: changes it. The roll uses that number for the note colour, and LINK::Classes/WriteCommand:: uses it to group the pattern.
+The part stored on the wrapped LINK::Classes/PlayableNote::. New notes are part 1. LINK::#-assignPart:: changes it. The roll uses that number for the note colour, and LINK::Classes/PatternWriter:: uses it to group the pattern.
 
 RETURNS::
 An LINK::Classes/Integer::.

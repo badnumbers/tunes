@@ -31,15 +31,24 @@ Tabset : SCViewHolder {
 	var prTabHeight;
 	var prTabViews;
 	var prUnselectedTabTextColour;
+	var prRenameFields;
+	var prRenameFunc;
+	var prRenamingIndex;
+	var prTabDirty;
+	var prTabNames;
 
 	addTab {
 		|name, view|
-		var body, closeLabel, header, index, label, selectTab, strip, tabStack, tabView;
+		var body, closeLabel, header, index, label, renameField, selectTab, strip, tabStack, tabView;
 		Validator.validateMethodParameterType(name, String, "name", "Tabset", "addTab");
 		Validator.validateMethodParameterType(view, [View, SCViewHolder], "view", "Tabset", "addTab");
 		index = prTabCount;
 		label = StaticText().string_(name).align_(\center).stringColor_(prUnselectedTabTextColour).background_(Color.clear).font_(prTabFont);
 		prLabels = prLabels.add(label);
+		prTabNames = prTabNames.add(name);
+		prTabDirty = prTabDirty.add(false);
+		renameField = TextField().string_(name).align_(\center).font_(prTabFont).visible_(false);
+		prRenameFields = prRenameFields.add(renameField);
 		closeLabel = StaticText().string_("x").align_(\center).stringColor_(prUnselectedTabTextColour).background_(Color.clear).font_(prTabFont).minWidth_(16).maxWidth_(16);
 		prCloseLabels = prCloseLabels.add(closeLabel);
 		body = UserView().background_(Color.clear).canFocus_(false).drawFunc_({
@@ -51,7 +60,7 @@ Tabset : SCViewHolder {
 		prStrips = prStrips.add(strip);
 		header = View().background_(Color.clear).layout_(
 			HLayout(
-				[label, s: 1],
+				[StackLayout(label, renameField).mode_(\stackAll), s: 1],
 				closeLabel
 			).margins_(0).spacing_(0)
 		);
@@ -78,6 +87,44 @@ Tabset : SCViewHolder {
 		tabView.mouseUpAction_(selectTab);
 		label.mouseUpAction_(selectTab);
 		header.mouseUpAction_(selectTab);
+		label.mouseDownAction_({
+			|view, x, y, modifiers, buttonNumber, clickCount|
+			var tabIndex;
+			if (clickCount == 2, {
+				tabIndex = prTabViews.indexOf(tabView);
+				if (tabIndex.notNil, {
+					this.prBeginRename(tabIndex);
+				});
+			});
+			nil;
+		});
+		renameField.action_({
+			var tabIndex;
+			tabIndex = prTabViews.indexOf(tabView);
+			if (tabIndex.notNil, {
+				this.prCommitRename(tabIndex);
+			});
+		});
+		renameField.keyDownAction_({
+			|view, char, modifiers, unicode, keycode, key|
+			var keyHandled, tabIndex;
+			keyHandled = nil;
+			if (key == ViewQtKey.escape, {
+				tabIndex = prTabViews.indexOf(tabView);
+				if (tabIndex.notNil, {
+					this.prCancelRename(tabIndex);
+				});
+				keyHandled = true;
+			});
+			keyHandled;
+		});
+		renameField.focusLostAction_({
+			var tabIndex;
+			tabIndex = prTabViews.indexOf(tabView);
+			if (tabIndex.notNil, {
+				this.prCommitRename(tabIndex);
+			});
+		});
 		closeLabel.mouseDownAction_({ true });
 		closeLabel.mouseUpAction_({
 			var tabIndex;
@@ -212,6 +259,11 @@ Tabset : SCViewHolder {
 		prCloseLabels = Array.new;
 		prPageViews = Array.new;
 		prCloseFunc = nil;
+		prRenameFields = Array.new;
+		prRenameFunc = nil;
+		prRenamingIndex = nil;
+		prTabDirty = Array.new;
+		prTabNames = Array.new;
 		prTabBar = HLayout([nil, s: 1]).margins_(0).spacing_(prTabGapWidth);
 		prPages = StackLayout().mode_(0);
 		prTabBarView = View().background_(prBackgroundColour).layout_(prTabBar);
@@ -380,6 +432,16 @@ Tabset : SCViewHolder {
 		prTabBodies.removeAt(index);
 		prStrips.removeAt(index);
 		prPageViews.removeAt(index);
+		prRenameFields.removeAt(index);
+		prTabNames.removeAt(index);
+		prTabDirty.removeAt(index);
+		if (prRenamingIndex == index, {
+			prRenamingIndex = nil;
+		}, {
+			if (prRenamingIndex.notNil and: { prRenamingIndex > index }, {
+				prRenamingIndex = prRenamingIndex - 1;
+			});
+		});
 		prTabCount = prTabCount - 1;
 		selected = prSelectedIndex;
 		if (prTabCount == 0, {
@@ -401,11 +463,19 @@ Tabset : SCViewHolder {
 
 	prRequestCloseTab {
 		|index|
+		var allowed;
 		if (index.isNil or: { index < 0 } or: { index >= prTabCount }, {
 			^this;
 		});
+		allowed = true;
 		if (prCloseFunc.notNil, {
-			prCloseFunc.value(index);
+			allowed = prCloseFunc.value(index);
+			if (allowed.isNil, {
+				allowed = true;
+			});
+		});
+		if (allowed == false, {
+			^this;
 		});
 		this.prRemoveTab(index);
 	}
@@ -570,6 +640,10 @@ Tabset : SCViewHolder {
 			|label|
 			label.font_(prTabFont);
 		});
+		prRenameFields.do({
+			|renameField|
+			renameField.font_(prTabFont);
+		});
 		prCloseLabels.do({
 			|closeLabel|
 			closeLabel.font_(prTabFont);
@@ -622,5 +696,136 @@ Tabset : SCViewHolder {
 		Validator.validateMethodParameterType(colour, Color, "colour", "Tabset", "unselectedTabTextColour_");
 		prUnselectedTabTextColour = colour;
 		this.prSyncLabelColours;
+	}
+
+	closeTab {
+		|index|
+		Validator.validateMethodParameterType(index, Integer, "index", "Tabset", "closeTab");
+		if (index < 0 or: { index >= prTabCount }, {
+			^this;
+		});
+		this.prRemoveTab(index);
+	}
+
+	renameFunc {
+		^prRenameFunc;
+	}
+
+	renameFunc_ {
+		|func|
+		if (func.notNil, {
+			Validator.validateMethodParameterType(func, Function, "func", "Tabset", "renameFunc_");
+		});
+		prRenameFunc = func;
+	}
+
+	tabName {
+		|index|
+		Validator.validateMethodParameterType(index, Integer, "index", "Tabset", "tabName");
+		if (index < 0 or: { index >= prTabCount }, {
+			^nil;
+		});
+		^prTabNames[index];
+	}
+
+	tabName_ {
+		|index, name|
+		Validator.validateMethodParameterType(index, Integer, "index", "Tabset", "tabName_");
+		Validator.validateMethodParameterType(name, String, "name", "Tabset", "tabName_");
+		if (index < 0 or: { index >= prTabCount }, {
+			^this;
+		});
+		if (name.size == 0, {
+			Error("The name parameter provided to Tabset.tabName_ must not be empty.").throw;
+		});
+		prTabNames[index] = name;
+		this.prRefreshTabLabel(index);
+	}
+
+	tabDirty_ {
+		|index, dirty|
+		Validator.validateMethodParameterType(index, Integer, "index", "Tabset", "tabDirty_");
+		Validator.validateMethodParameterType(dirty, Boolean, "dirty", "Tabset", "tabDirty_");
+		if (index < 0 or: { index >= prTabCount }, {
+			^this;
+		});
+		prTabDirty[index] = dirty;
+		this.prRefreshTabLabel(index);
+	}
+
+	tabCount {
+		^prTabCount;
+	}
+
+	prBeginRename {
+		|index|
+		var field;
+		if (index.isNil or: { index < 0 } or: { index >= prTabCount }, {
+			^this;
+		});
+		if (prRenamingIndex.notNil and: { prRenamingIndex != index }, {
+			this.prCommitRename(prRenamingIndex);
+		});
+		prRenamingIndex = index;
+		field = prRenameFields[index];
+		field.string_(prTabNames[index]);
+		prLabels[index].visible_(false);
+		field.visible_(true);
+		field.focus;
+	}
+
+	prCancelRename {
+		|index|
+		if (index.isNil or: { index < 0 } or: { index >= prTabCount }, {
+			^this;
+		});
+		prRenameFields[index].visible_(false);
+		prLabels[index].visible_(true);
+		if (prRenamingIndex == index, {
+			prRenamingIndex = nil;
+		});
+		this.prRefreshTabLabel(index);
+	}
+
+	prCommitRename {
+		|index|
+		var name;
+		if (index.isNil or: { index < 0 } or: { index >= prTabCount }, {
+			^this;
+		});
+		if (prRenamingIndex != index, {
+			^this;
+		});
+		name = prRenameFields[index].string;
+		if (name.isNil, {
+			name = "";
+		});
+		name = name.stripWhiteSpace;
+		prRenameFields[index].visible_(false);
+		prLabels[index].visible_(true);
+		prRenamingIndex = nil;
+		if (name.size == 0, {
+			this.prRefreshTabLabel(index);
+			^this;
+		});
+		if (name != prTabNames[index], {
+			prTabNames[index] = name;
+			if (prRenameFunc.notNil, {
+				prRenameFunc.value(index, name);
+			});
+		});
+		this.prRefreshTabLabel(index);
+	}
+
+	prRefreshTabLabel {
+		|index|
+		var text;
+		text = prTabNames[index];
+		if (prTabDirty[index], {
+			text = text ++ " *";
+		});
+		prLabels[index].string_(text);
+		prRenameFields[index].string_(prTabNames[index]);
+		this.prApplyTabWidth(prTabViews[index], prLabels[index], true);
 	}
 }

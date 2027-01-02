@@ -1,7 +1,7 @@
 TITLE:: PianoRollPattern
 SUMMARY:: Expands a viewable pattern into piano-roll notes.
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/ViewablePattern, Classes/PianoRoll, Classes/Pbind, Classes/Ppar, Classes/WriteCommand
+RELATED:: Classes/ViewablePattern, Classes/PianoRoll, Classes/Pbind, Classes/Ppar, Classes/PatternWriter
 
 DESCRIPTION::
 TELETYPE::PianoRollPattern:: turns a pattern LINK::Classes/ViewablePattern:: has already accepted into notes. LINK::#*from:: returns CODE::nil:: unless LINK::Classes/ViewablePattern#*isViewablePattern:: is true. It does not decide those rules.

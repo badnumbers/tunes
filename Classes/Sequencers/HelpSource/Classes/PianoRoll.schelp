@@ -1,7 +1,7 @@
 TITLE:: PianoRoll
 SUMMARY:: Piano-roll view for MIDI recording and note editing.
 CATEGORIES:: Streams-Patterns-Events
-RELATED:: Classes/PianoRollContainer, Classes/PianoRollChoice, Classes/PianoRollChoiceTree, Classes/PianoRollNote, Classes/PianoRollOption, Classes/PianoRollPattern, Classes/PianoRollSidebar, Classes/PianoRollTimeline, Classes/PianoRollLoopMarkers, Classes/NotifyingMidiOut, Classes/RealTimePlayer, Classes/SequenceLengthControl, Classes/Sequencer, Classes/SequencerGui, Classes/SequencerDocument, Classes/Metronome, Classes/SequencerKeyRouter, Classes/AddCommand, Classes/AmpCommand, Classes/ChoiceCommand, Classes/DeleteCommand, Classes/DragCommand, Classes/LeftCommand, Classes/LegatoCommand, Classes/MidinoteCommand, Classes/NudgeCommand, Classes/PartCommand, Classes/RightCommand, Classes/SetCommand, Classes/SnapCommand, Classes/TransposeCommand, Classes/WriteCommand
+RELATED:: Classes/PianoRollContainer, Classes/PianoRollChoice, Classes/PianoRollChoiceTree, Classes/PianoRollNote, Classes/PianoRollOption, Classes/PianoRollPattern, Classes/PianoRollSidebar, Classes/PianoRollTimeline, Classes/PianoRollLoopMarkers, Classes/NotifyingMidiOut, Classes/PatternWriter, Classes/RealTimePlayer, Classes/SequenceLengthControl, Classes/Sequencer, Classes/SequencerGui, Classes/SequencerDocument, Classes/Metronome, Classes/SequencerKeyRouter, Classes/AddCommand, Classes/AmpCommand, Classes/ChoiceCommand, Classes/DeleteCommand, Classes/DragCommand, Classes/LeftCommand, Classes/LegatoCommand, Classes/MidinoteCommand, Classes/NudgeCommand, Classes/PartCommand, Classes/RightCommand, Classes/SetCommand, Classes/SnapCommand, Classes/TransposeCommand
 
 DESCRIPTION::
 LINK::Classes/PianoRoll:: is a LINK::Classes/SCViewHolder:: that shows recorded notes as a piano roll. Its root LINK::Classes/View:: uses a vertical layout: an embedded LINK::Classes/CommandPrompt:: at the top, a stretching horizontal layout below containing a LINK::Classes/ScrollView:: (timeline plus note canvas) and a fixed LINK::Classes/PianoRollSidebar:: on the right, and a transport strip along the bottom. That strip holds Start recording. A LINK::Classes/SequenceLengthControl:: sits on the right of the strip. The default is Unlimited: the Length field is empty, the Unlimited box is selected, and recording runs without a fixed roll length. Committing an integer Length from 1 to LINK::Classes/SequenceLengthControl#*maxBeats:: sets the roll from beat 0 to that length, sizes the canvas to that length, and, if no markers exist yet, places the loop markers at 0 and Length. If markers already exist, they stay and any marker outside the new roll is clamped. The Length field does not change the roll until Enter, Tab, or another focus loss. Unlimited stays visible while Length is unset, including after an Unlimited take that has fitted the loop markers. Once a Length is committed, Unlimited is hidden and cannot be restored. Play loop and the Sync to menu (values 1 to 16, default 4) are shown only when the roll is not recording and contains at least one note. The sidebar shows the loop-marker span from LINK::Classes/PianoRollLoopMarkers:: once both loop markers have been set, and, when exactly one note is selected, that note's CODE::midinote::, CODE::amp::, CODE::part:: (from LINK::Classes/PianoRollNote#-partNumber::), and any non-timing keys stored on its event. It embeds LINK::Classes/PianoRollTimeline:: for the beat strip above the roll (a left drag sets a selection snapped to the nearest beat, shown on the strip in LINK::Classes/GuiPalette#-colour4::, and does not move the loop markers; a left click sets the loop start; a right click sets the loop end; a left double-click sets playback; see LINK::Classes/PianoRollTimeline::). Loop markers snap to whole beats. After Length is set, markers must stay inside the roll. A choice is a beat span of two or more options. LINK::Classes/ChoiceCommand:: adds one. Numbered menus on the timeline, parents above children, switch the option that is showing. Clicking a menu selects that choice's LINK::Classes/Prand:: in the document. A choice that has not been written selects nothing. The roll plays and edits the notes on that option. Recording, dragging, and the other note commands use the visible option that owns the note's start beat. LINK::#-receiveRecordingMidi:: draws a LINK::Classes/PianoRollNote:: as a LINK::Classes/BorderView:: when its note-off inserts it into the roll. Part numbers wrap across LINK::Classes/GuiPalette#-colour1::, LINK::Classes/GuiPalette#-colour2::, LINK::Classes/GuiPalette#-colour3::, LINK::Classes/GuiPalette#-colour4::, and LINK::Classes/GuiPalette#-colour5::. Part 5 uses colour5. Part 6 uses colour1. Part 9 uses colour4. An unselected note's border is that colour at full opacity. A selected note's border is LINK::Classes/GuiPalette#-extreme2::. The fill is the same colour at an opacity equal to the note's amplitude. Until CODE::\amp:: is written, that amplitude is the MIDI velocity mapped from 0–127 onto 0–1. LINK::Classes/AmpCommand:: sets CODE::\amp:: and the fill opacity follows it. The playhead line is hidden unless this roll is recording or playing its loop. A timeline double-click still stores a playhead time, and the line stays hidden until play or record. LINK::#-startRecording:: and LINK::#-stopRecording:: announce CODE::\isRecording:: to dependants. LINK::#-stopRecording:: announces CODE::false:: before it finalizes the take. On a fresh Unlimited roll it then updates LINK::Classes/PianoRollLoopMarkers:: from recorded notes and leaves Length unset. When a loop was already defined, including markers set before the first take, it keeps the existing loop markers. Keystrokes on the note area are reported to the LINK::Classes/SequencerKeyRouter:: passed in at construction.
@@ -18,7 +18,7 @@ TABLE::
 ## Escape || Focus the command prompt
 ::
 
-Edits update the embedded LINK::Classes/RealTimePlayer:: sequence and are allowed during playback. Note operations such as amp, choice, delete, left, legato, midinote, nudge, part, right, set, snap, transpose, and write are invoked through the embedded LINK::Classes/CommandPrompt::. The prompt is constructed with LINK::Classes/AmpCommand#*new::, LINK::Classes/DeleteCommand#*new::, LINK::Classes/LeftCommand#*new::, LINK::Classes/LegatoCommand#*new::, LINK::Classes/MidinoteCommand#*new::, LINK::Classes/NudgeCommand#*new::, LINK::Classes/PartCommand#*new::, LINK::Classes/RightCommand#*new::, LINK::Classes/SetCommand#*new:: (passing LINK::Classes/AmpCommand::, LINK::Classes/LegatoCommand::, LINK::Classes/MidinoteCommand::, and LINK::Classes/PartCommand::), LINK::Classes/SnapCommand#*new::, LINK::Classes/TransposeCommand#*new::, LINK::Classes/ChoiceCommand#*new:: (passing the roll's choice tree), and LINK::Classes/WriteCommand#*new:: (passing the optional LINK::Classes/SequencerDocument:: and this roll's LINK::Classes/Sequencer::). Ambient parameters supply CODE::selectedNotes::, CODE::allNotes::, CODE::loopStart::, CODE::loopEnd::, CODE::midiChannel::, CODE::start::, CODE::end::, and CODE::root::. CODE::start:: and CODE::end:: are the timeline selection when one exists, and nil otherwise, so the prompt still asks for them. CODE::loopStart:: and CODE::loopEnd:: are nil until both loop markers have been set. The CODE::delete:: command removes every selected note from the roll and from the sequence. The CODE::left:: and CODE::right:: commands move every selected note by the typed CODE::beats::, without snapping. The CODE::nudge:: command moves every selected note to a grid line implied by CODE::direction:: and CODE::resolution::. The CODE::transpose:: command adds the typed integer to every selected note's MIDI note number. The CODE::write:: command inserts a CODE::Seq().addMidiSequence:: line via LINK::Classes/SequencerDocument#-insertPattern::.
+Edits update the embedded LINK::Classes/RealTimePlayer:: sequence and are allowed during playback. Note operations such as amp, choice, delete, left, legato, midinote, nudge, part, right, set, snap, and transpose are invoked through the embedded LINK::Classes/CommandPrompt::. The prompt is constructed with LINK::Classes/AmpCommand#*new::, LINK::Classes/DeleteCommand#*new::, LINK::Classes/LeftCommand#*new::, LINK::Classes/LegatoCommand#*new::, LINK::Classes/MidinoteCommand#*new::, LINK::Classes/NudgeCommand#*new::, LINK::Classes/PartCommand#*new::, LINK::Classes/RightCommand#*new::, LINK::Classes/SetCommand#*new:: (passing LINK::Classes/AmpCommand::, LINK::Classes/LegatoCommand::, LINK::Classes/MidinoteCommand::, and LINK::Classes/PartCommand::), LINK::Classes/SnapCommand#*new::, LINK::Classes/TransposeCommand#*new::, and LINK::Classes/ChoiceCommand#*new:: (passing the roll's choice tree). Ambient parameters supply CODE::selectedNotes::, CODE::allNotes::, CODE::loopStart::, CODE::loopEnd::, CODE::start::, CODE::end::, and CODE::root::. CODE::start:: and CODE::end:: are the timeline selection when one exists, and nil otherwise, so the prompt still asks for them. CODE::loopStart:: and CODE::loopEnd:: are nil until both loop markers have been set. The CODE::delete:: command removes every selected note from the roll and from the sequence. The CODE::left:: and CODE::right:: commands move every selected note by the typed CODE::beats::, without snapping. The CODE::nudge:: command moves every selected note to a grid line implied by CODE::direction:: and CODE::resolution::. The CODE::transpose:: command adds the typed integer to every selected note's MIDI note number. LINK::Classes/SequencerGui:: writes the roll from the Settings Write button, using the tab name as the sequence id. A new roll starts unbound. The first recorded note-on whose channel matches a hardware synthesizer binds the roll to that synthesizer. After that, recording accepts only that synthesizer's first MIDI channel. Drawn notes skip the channel check. Any edit marks the roll dirty.
 
 SUBSECTION:: Navigation
 The mouse wheel scrolls the roll vertically. Shift and the mouse wheel scroll it horizontally; wheel-up moves toward earlier beats. Ctrl and the mouse wheel zoom horizontally through six steps: an eighth, a quarter, half, the default scale, double, and quadruple. Wheel-up zooms in. The beat under the pointer stays put. An Unlimited roll starts 64 beats wide. LINK::#-loadPattern:: sizes the canvas to the pattern duration. A committed Length also sizes the canvas to that length. Later zoom uses the current count. While Unlimited recording is in progress, the canvas stays at least four beats ahead of the recording clock and grows by four beats at a time. Dragging a note moves its start time in steps of a quarter beat and its MIDI number by whole steps. The note view jumps to those positions while the button is held. A note that did not start on a quarter snaps to the nearest one once the pointer has moved. Releasing the button records one LINK::Classes/DragCommand:: step for that note's onset, stop time, and MIDI note number. Dragging a note's start into another visible span moves the note to the option that owns that beat. Movement while the button is held is not recorded. A release that leaves the note where it was records nothing. Dragging on empty roll space draws a rectangle and selects the notes inside it. Shift+drag on empty roll space draws a note instead. The onset is the beat under the pointer when the button goes down, with no grid snap, clamped to the canvas. The MIDI note number is the row under the pointer at that press. Moving vertically while the button is held leaves the note number unchanged. The stop is the beat under the pointer on release. A note is inserted only when that beat is later than the onset, with velocity 100, as one LINK::Classes/AddCommand:: step. The selection is left unchanged. Releasing on or to the left of the onset inserts nothing. Shift+drag on a note still moves that note. Ctrl+Shift+drag on empty space draws a note the same way. Clicking a note selects that note. Without Ctrl or Shift, a click or an empty-space drag clears the previous selection first. Ctrl+drag on empty space and Ctrl+click add to the selection. Ctrl+click does not move the note. Clicking empty space clears the selection unless Ctrl or Shift is held.
@@ -53,7 +53,7 @@ ARGUMENT:: keyRouter
 The LINK::Classes/SequencerKeyRouter:: used for Record-view keyboard shortcuts.
 
 ARGUMENT:: sequencerDocument
-An optional LINK::Classes/SequencerDocument:: used to write pattern source. Pass CODE::nil:: when embedding without a document.
+An optional LINK::Classes/SequencerDocument:: used when a choice menu selects source in the document. Pass CODE::nil:: when embedding without a document.
 
 ARGUMENT:: midiOut
 The port passed to the embedded LINK::Classes/RealTimePlayer::. CODE::nil:: uses CODE::Setup.midi::. LINK::Classes/SequencerGui:: passes a LINK::Classes/NotifyingMidiOut:: so playback lights the Visualise spiral. A LINK::Classes/MIDIOut:: or the test port is also accepted.
@@ -91,7 +91,7 @@ METHOD:: focusBackground
 Gives keyboard focus to the note area.
 
 METHOD:: loadPattern
-Places CODE::pattern:: on this roll at the pattern's own times, starting at beat 0. A leading rest stays inside the phrase. The roll Length becomes LINK::Classes/PianoRollPattern#-duration::, which includes the final step's CODE::\dur::, and the loop markers are placed at 0 and that duration. The playhead time is put on the loop start, and the playhead line stays hidden until play or record. Notes are inserted directly, with no undo step. The canvas is sized to the pattern duration. A duration that is not a whole number of beats of at least 1 posts a warning and returns CODE::false::. Playback uses CODE::midiChannel::. When every note carries the same numeric CODE::\chan::, that channel is used instead.
+Places CODE::pattern:: on this roll at the pattern's own times, starting at beat 0. A leading rest stays inside the phrase. The roll Length becomes LINK::Classes/PianoRollPattern#-duration::, which includes the final step's CODE::\dur::, and the loop markers are placed at 0 and that duration. The playhead time is put on the loop start, and the playhead line stays hidden until play or record. Notes are inserted directly, with no undo step. The canvas is sized to the pattern duration. A duration that is not a whole number of beats of at least 1 posts a warning and returns CODE::false::. Playback uses CODE::midiChannel::. When every note carries the same numeric CODE::\chan::, that channel is used instead. The matching hardware synthesizer is bound when that channel is a synthesizer's first MIDI channel. CODE::id::, when supplied, becomes the roll's sequence name. Loading clears the dirty flag.
 
 ARGUMENT:: pattern
 A LINK::Classes/PianoRollPattern::.
@@ -109,7 +109,7 @@ METHOD:: playLoop
 Starts playback of the recorded sequence. The embedded LINK::Classes/RealTimePlayer:: acquires the sequencer's shared clock and releases that hold when playback stops. When this play creates the clock, that clock is set to beat 0. The playhead then snaps to the nearest point on the LINK::#-syncTo:: grid that shares the clock's offset into that grid, measured from the loop start around the loop, and playback starts from there immediately. The playhead line is shown for the run and hidden again when playback ends, unless this roll is still recording. Returns false and posts a warning if no notes have been recorded.
 
 METHOD:: receiveRecordingMidi
-Records one MIDI message into the open take. A note-on creates a LINK::Classes/PianoRollNote:: and holds it until the matching note-off. When a loop is defined the onset is the looping playhead. A note-off sets that note's stop time to the onset plus the held duration, even if the playhead has wrapped, so the note may extend past the loop end, and inserts it into the roll as one undo step. Does nothing when this roll is not recording, or while a take is waiting for the next whole beat.
+Records one MIDI message into the open take. A note-on creates a LINK::Classes/PianoRollNote:: and holds it until the matching note-off. When a loop is defined the onset is the looping playhead. A note-off sets that note's stop time to the onset plus the held duration, even if the playhead has wrapped, so the note may extend past the loop end, and inserts it into the roll as one undo step. Does nothing when this roll is not recording, or while a take is waiting for the next whole beat. On an unbound roll, a note-on whose channel matches a hardware synthesizer binds that synthesizer. A note-on or note-off on any other channel is dropped, the take stays open, and the first mismatch in that take posts one warning.
 
 ARGUMENT:: msgType
 CODE::\noteOn:: or CODE::\noteOff::.
@@ -121,7 +121,7 @@ ARGUMENT:: noteNumber
 The MIDI note number.
 
 ARGUMENT:: chan
-The MIDI channel. A note-on stores it on the embedded LINK::Classes/RealTimePlayer::.
+The MIDI channel. Recording accepts the bound synthesizer's first MIDI channel.
 
 METHOD:: redo
 Restores the most recently undone command on this roll. Does nothing when there is nothing to redo, including when no command has recorded an undo step yet.
@@ -133,7 +133,7 @@ RETURNS::
 An LINK::Classes/Array:: of LINK::Classes/PianoRollNote:: instances.
 
 METHOD:: startRecording
-Acquires the sequencer's shared clock, creating it at beat 0 when nothing else holds it, and timestamps notes from that clock. Other piano rolls and the drum programmer keep playing on that clock. A LINK::Classes/Metronome:: volume above CODE::0:: clicks on that clock while it runs. Announces CODE::\isRecording:: as CODE::true:: to dependants. Does nothing if recording is already in progress.
+Acquires the sequencer's shared clock, creating it at beat 0 when nothing else holds it, and timestamps notes from that clock. Other piano rolls and the drum programmer keep playing on that clock. A LINK::Classes/Metronome:: volume above CODE::0:: clicks on that clock while it runs. Announces CODE::\isRecording:: as CODE::true:: to dependants. Clears the per-take channel warning. Does nothing if recording is already in progress.
 
 On a roll with no notes, recording waits until the shared clock reaches the next whole beat, or starts at once if the clock is already on a beat. MIDI is ignored during that wait, and the playhead stays hidden. When the beat arrives, the playhead appears on the loop start if a loop is defined, otherwise on beat 0. An Unlimited take runs linearly from there. A take with a defined loop starts loop playback from the loop start, even while the sequence is still empty, and the playhead wraps at that loop. Notes inserted during the take are added to the playing sequence, so they sound on later cycles.
 
@@ -156,4 +156,79 @@ The new grid size when setting. An integer from 1 to 16.
 METHOD:: undo
 Restores the previous recorded command on this roll. Does nothing when the undo stack is empty. A command records a step only when its LINK::Classes/Command#-beforeImage:: is a non-empty dictionary. Ctrl+Z calls this when the note area is focused.
 
-PRIVATE:: init, prApplyLoopLengthField, prApplyNoteEdits, prApplyRollLength, prBeginRecordingTake, prBeginWaitingRecordingTake, prClampMarkerBeat, prClampMarkersToLength, prColourForPart, prDeleteNote, prEnsureBeats, prExecuteCommand, prExtendCanvasForRecording, prFillForNote, prHeardClockBeats, prHeardLoopPlayhead, prInsertNote, prInstallChoice, prInstallStructure, prLatencyBeats, prMakeTransportStrip, prPaintNote, prPlaceLoadedNote, prRecordingElapsed, prRefreshChoiceMenus, prRefreshPlayheadVisibility, prRefreshScore, prRefreshSidebar, prSelectChoiceSource, prSelectedNotes, prSetBeatCount, prStartLoopForRecording, prStructureEnd, prUpdateLoopControls, prVisibleNotes, prWrapLoopBeat
+METHOD:: allNotes
+Every note in the choice tree, including hidden options.
+
+RETURNS::
+An LINK::Classes/Array:: of notes.
+
+METHOD:: choiceRoot
+The root LINK::Classes/PianoRollOption:: of this roll's choice tree.
+
+RETURNS::
+A LINK::Classes/PianoRollOption::, or CODE::nil::.
+
+METHOD:: didWrite
+Refreshes the choice menus after a successful write and clears the dirty flag.
+
+METHOD:: isDirty
+CODE::true:: after an edit that has not been written.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: isEmpty
+CODE::true:: when the choice tree holds no notes.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: isLoopDefined
+CODE::true:: when both loop markers have been set.
+
+RETURNS::
+A LINK::Classes/Boolean::.
+
+METHOD:: loopEnd
+The loop end in beats, or CODE::nil:: when the loop is not defined.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::, or CODE::nil::.
+
+METHOD:: loopStart
+The loop start in beats, or CODE::nil:: when the loop is not defined.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::, or CODE::nil::.
+
+METHOD:: markClean
+Clears the dirty flag and notifies dependants with CODE::\isDirty::.
+
+METHOD:: markDirty
+Marks the roll dirty and notifies dependants with CODE::\isDirty::. A later call does nothing until LINK::#-markClean::.
+
+METHOD:: midiChannel
+The embedded player's MIDI channel.
+
+RETURNS::
+A LINK::Classes/SimpleNumber::, or CODE::nil::.
+
+METHOD:: sequenceName
+The sequence id this roll writes. CODE::sequenceName_:: replaces it. The first assignment does not mark the roll dirty. A later rename does.
+
+ARGUMENT:: name
+A non-empty LINK::Classes/String::.
+
+RETURNS::
+A LINK::Classes/String::, or CODE::nil::.
+
+METHOD:: synthId
+The bound hardware synthesizer id. CODE::synthId_:: replaces it and sets the player's MIDI channel to that synthesizer's first channel.
+
+ARGUMENT:: id
+A LINK::Classes/Symbol::, or CODE::nil:: to unbind.
+
+RETURNS::
+A LINK::Classes/Symbol::, or CODE::nil::.
+
+PRIVATE:: init, prAcceptRecordingChannel, prApplyLoopLengthField, prApplyNoteEdits, prApplyRollLength, prApplySynthChannel, prBeginRecordingTake, prBeginWaitingRecordingTake, prBindSynthFromChannel, prClampMarkerBeat, prClampMarkersToLength, prColourForPart, prDeleteNote, prEnsureBeats, prExecuteCommand, prExtendCanvasForRecording, prFillForNote, prHeardClockBeats, prHeardLoopPlayhead, prInsertNote, prInstallChoice, prInstallStructure, prLatencyBeats, prMakeTransportStrip, prPaintNote, prPlaceLoadedNote, prRecordingElapsed, prRefreshChoiceMenus, prRefreshPlayheadVisibility, prRefreshScore, prRefreshSidebar, prSelectChoiceSource, prSelectedNotes, prSetBeatCount, prStartLoopForRecording, prStructureEnd, prUpdateLoopControls, prVisibleNotes, prWarnInvalidChannel, prWrapLoopBeat

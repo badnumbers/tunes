@@ -4,7 +4,7 @@ CATEGORIES:: GUI>Views
 RELATED:: Classes/Font, Classes/HLayout, Classes/Pen, Classes/SCViewHolder, Classes/StackLayout, Classes/StaticText, Classes/UserView, Classes/View, Classes/VLayout
 
 DESCRIPTION::
-TELETYPE::Tabset:: is a LINK::Classes/SCViewHolder::. Its view is a LINK::Classes/VLayout::. The top region holds an LINK::Classes/HLayout:: for the tabs. Its height is LINK::#-tabHeight:: plus LINK::#-tabGapWidth::. Each tab's width is LINK::#-minTabWidth::, or the width of its label plus 20 pixels plus 16 pixels for the close control, whichever is larger. LINK::#-tabGapWidth:: pixels separate the tabs, and none come before the first. The space to the right of them stretches. The region underneath stretches. A LINK::Classes/UserView:: fills it with the foreground colour. LINK::#-cornerRadius:: rounds that view's bottom two corners; its top corners stay square. A LINK::Classes/StackLayout:: of the views passed to LINK::#-addTab:: lies on top of the drawing. Each of those views fills its page, inset by LINK::#-pagePadding::. LINK::#-backgroundColour:: is the bar behind the tabs. LINK::#-foregroundColour:: is every tab and the page area. Each tab is a LINK::Classes/StackLayout:: in CODE::\stackAll:: mode. Underneath is a LINK::Classes/VLayout:: whose top section is a LINK::Classes/UserView:: that stretches and is filled with the foreground colour. LINK::#-cornerRadius:: rounds its top two corners; the bottom two stay square. The bottom section is LINK::#-tabGapWidth:: pixels high and stays square. That strip uses the foreground colour on the selected tab and the background colour on the others. The top layer is a LINK::Classes/StaticText:: label and, on the right, a LINK::Classes/StaticText:: labelled CODE::x::. The selected label and close control use LINK::#-selectedTabTextColour::. The others use LINK::#-unselectedTabTextColour::. Clicking a tab shows its page. Clicking CODE::x:: closes that tab: LINK::#-closeFunc::, when set, is called with the tab index, then the tab and its page view are removed. Closing the selected tab selects the tab that then occupies that index, or the last remaining tab. Closing the last tab leaves the page area empty. LINK::#-canSwitchTab::, when CODE::false::, ignores a click on any other tab. LINK::#-selectFunc::, when set, is called with the new index after a tab becomes selected, including the first tab. Clicking the tab that is already selected does not call it. When LINK::#-addViewFunc:: is a LINK::Classes/Function::, a tab labelled CODE::+:: stays to the right of the other tabs. It uses the same spacing and bottom strip, and it has no close control. Pressing it colours the CODE::+:: with LINK::#-selectedTabTextColour:: until the pointer is released over it or leaves it. Releasing over it runs the function, unless LINK::#-canSwitchTab:: is CODE::false::, in which case the function is not run. A returned LINK::Classes/Array:: of a LINK::Classes/String:: and a LINK::Classes/View:: or LINK::Classes/SCViewHolder:: is passed to LINK::#-addTab::, and that new tab is selected. Any other result is posted as an error.
+TELETYPE::Tabset:: is a LINK::Classes/SCViewHolder::. Its view is a LINK::Classes/VLayout::. The top region holds an LINK::Classes/HLayout:: for the tabs. Its height is LINK::#-tabHeight:: plus LINK::#-tabGapWidth::. Each tab's width is LINK::#-minTabWidth::, or the width of its label plus 20 pixels plus 16 pixels for the close control, whichever is larger. LINK::#-tabGapWidth:: pixels separate the tabs, and none come before the first. The space to the right of them stretches. The region underneath stretches. A LINK::Classes/UserView:: fills it with the foreground colour. LINK::#-cornerRadius:: rounds that view's bottom two corners; its top corners stay square. A LINK::Classes/StackLayout:: of the views passed to LINK::#-addTab:: lies on top of the drawing. Each of those views fills its page, inset by LINK::#-pagePadding::. LINK::#-backgroundColour:: is the bar behind the tabs. LINK::#-foregroundColour:: is every tab and the page area. Each tab is a LINK::Classes/StackLayout:: in CODE::\stackAll:: mode. Underneath is a LINK::Classes/VLayout:: whose top section is a LINK::Classes/UserView:: that stretches and is filled with the foreground colour. LINK::#-cornerRadius:: rounds its top two corners; the bottom two stay square. The bottom section is LINK::#-tabGapWidth:: pixels high and stays square. That strip uses the foreground colour on the selected tab and the background colour on the others. The top layer is a LINK::Classes/StaticText:: label and, on the right, a LINK::Classes/StaticText:: labelled CODE::x::. The selected label and close control use LINK::#-selectedTabTextColour::. The others use LINK::#-unselectedTabTextColour::. Clicking a tab shows its page. Double-clicking the label edits the name in place. Enter or focus loss commits a non-empty name and calls LINK::#-renameFunc:: when the name changed. Escape restores the previous name. A dirty tab shows its name followed by CODE:: *::. Clicking CODE::x:: closes that tab: LINK::#-closeFunc::, when set, is called with the tab index. When that function returns CODE::false::, the tab stays open. Otherwise the tab and its page view are removed. Closing the selected tab selects the tab that then occupies that index, or the last remaining tab. Closing the last tab leaves the page area empty. LINK::#-canSwitchTab::, when CODE::false::, ignores a click on any other tab. LINK::#-selectFunc::, when set, is called with the new index after a tab becomes selected, including the first tab. Clicking the tab that is already selected does not call it. When LINK::#-addViewFunc:: is a LINK::Classes/Function::, a tab labelled CODE::+:: stays to the right of the other tabs. It uses the same spacing and bottom strip, and it has no close control. Pressing it colours the CODE::+:: with LINK::#-selectedTabTextColour:: until the pointer is released over it or leaves it. Releasing over it runs the function, unless LINK::#-canSwitchTab:: is CODE::false::, in which case the function is not run. A returned LINK::Classes/Array:: of a LINK::Classes/String:: and a LINK::Classes/View:: or LINK::Classes/SCViewHolder:: is passed to LINK::#-addTab::, and that new tab is selected. Any other result is posted as an error.
 
 CLASSMETHODS::
 
@@ -44,7 +44,7 @@ ARGUMENT:: newCanSwitchTab
 The new value when setting. A LINK::Classes/Boolean::.
 
 METHOD:: closeFunc
-The LINK::Classes/Function:: called with the tab index when CODE::x:: is clicked, before that tab is removed. CODE::nil:: means the tab is still removed and no function is called. CODE::closeFunc_:: replaces it.
+The LINK::Classes/Function:: called with the tab index when CODE::x:: is clicked, before that tab is removed. CODE::nil:: means the tab is still removed and no function is called. When the function returns CODE::false::, the tab stays open. Any other result, including CODE::nil::, lets the tab be removed. CODE::closeFunc_:: replaces it.
 
 ARGUMENT:: func
 The new function when setting. A LINK::Classes/Function:: that receives the tab index, or CODE::nil::.
@@ -109,7 +109,46 @@ The colour of every tab label except the selected one. The default is CODE::Colo
 ARGUMENT:: colour
 The new colour when setting. A LINK::Classes/Color::.
 
-PRIVATE:: init, prAddTabMouseDown, prAddTabMouseLeave, prAddTabMouseUp, prApplyAllTabWidths, prApplyTabHeight, prApplyTabWidth, prDrawPages, prDrawTabBody, prRemoveAddTab, prRemoveTab, prRequestCloseTab, prRunAddViewFunc, prSelectTab, prShowAddTab, prSyncAddTab, prSyncLabelColours, prSyncStrips
+METHOD:: closeTab
+Removes the tab at CODE::index:: without calling LINK::#-closeFunc::. Used after a close that was refused and later confirmed.
+
+ARGUMENT:: index
+An LINK::Classes/Integer:: tab index.
+
+METHOD:: renameFunc
+The LINK::Classes/Function:: called with the tab index and the new name after a rename is committed. CODE::nil:: means no function is called. CODE::renameFunc_:: replaces it.
+
+ARGUMENT:: func
+The new function when setting. A LINK::Classes/Function:: that receives the tab index and the new name, or CODE::nil::.
+
+METHOD:: tabName
+The stored name of the tab at CODE::index::, without a dirty mark. CODE::tabName_:: replaces it and refreshes the label.
+
+ARGUMENT:: index
+An LINK::Classes/Integer:: tab index.
+
+ARGUMENT:: name
+A non-empty LINK::Classes/String:: when setting.
+
+RETURNS::
+A LINK::Classes/String::, or CODE::nil:: when the index is out of range.
+
+METHOD:: tabDirty_
+Marks the tab at CODE::index:: dirty or clean and refreshes the label. A dirty tab shows its name followed by CODE:: *::.
+
+ARGUMENT:: index
+An LINK::Classes/Integer:: tab index.
+
+ARGUMENT:: dirty
+A LINK::Classes/Boolean::.
+
+METHOD:: tabCount
+The number of named tabs, excluding the CODE::+:: tab.
+
+RETURNS::
+An LINK::Classes/Integer::.
+
+PRIVATE:: init, prAddTabMouseDown, prAddTabMouseLeave, prAddTabMouseUp, prApplyAllTabWidths, prApplyTabHeight, prApplyTabWidth, prBeginRename, prCancelRename, prCommitRename, prDrawPages, prDrawTabBody, prRefreshTabLabel, prRemoveAddTab, prRemoveTab, prRequestCloseTab, prRunAddViewFunc, prSelectTab, prShowAddTab, prSyncAddTab, prSyncLabelColours, prSyncStrips
 
 EXAMPLES::
 
