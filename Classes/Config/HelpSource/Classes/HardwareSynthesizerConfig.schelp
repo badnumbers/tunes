@@ -1,7 +1,7 @@
 TITLE:: HardwareSynthesizerConfig
 SUMMARY:: Contains the configuration for a hardware synthesizer.
 CATEGORIES:: Core
-RELATED:: Classes/Config
+RELATED:: Classes/Config, Classes/GuiPalette
 
 CLASSMETHODS::
 METHOD:: new
@@ -19,7 +19,25 @@ An LINK::Classes/Array:: of (most likely) one MIDI channels that the hardware sy
 ARGUMENT:: inputBusChannels
 An LINK::Classes/Array:: of (most likely) one (for a mono synthesizer) or two (for a stereo synthesizer) input bus channels that the hardware synthesizer's audio can be read from.
 
+ARGUMENT:: colour
+An optional LINK::Classes/Color:: override. CODE::nil:: keeps the palette rotation described under LINK::#-colour::.
+
+METHOD:: colourFromHex
+Parses a hex colour string with or without a leading CODE::#::. A six-digit value is RGB. An eight-digit value is RGB followed by an alpha byte. Returns CODE::nil:: when CODE::text:: is not a six-digit or eight-digit hex colour.
+
+ARGUMENT:: text
+A hex colour LINK::Classes/String::, for example TELETYPE::"c45c26"::, TELETYPE::"#c45c26"::, or TELETYPE::"ffc534ff"::.
+
+RETURNS::
+A LINK::Classes/Color::, or CODE::nil::.
+
 INSTANCEMETHODS::
+
+METHOD:: colour
+The colour used for this hardware synthesizer. If LINK::#*new:: was given a colour, that colour is returned. Otherwise the colour comes from the default LINK::Classes/GuiPalette::. The synth's lower stored MIDI channel is converted to the 1-based number used in the configuration file, then taken modulus 5. Remainder 1 is CODE::colour1::, remainder 0 is CODE::colour5::. Both MIDI channels of a multi-channel synth use this one colour.
+
+RETURNS::
+A LINK::Classes/Color::.
 
 METHOD:: inputBusChannels
 An LINK::Classes/Array:: of (most likely) one (for a mono synthesizer) or two (for a stereo synthesizer) input bus channels that the hardware synthesizer's audio can be read from.
@@ -45,6 +63,12 @@ The ID of this particular hardware synthesizer, for example TELETYPE::\tb303:: o
 NOTE::
 This ID allows multiple hardware synths of the same type (and which consequently have the same LINK::#-synthesizerClass::) to be managed separately.
 ::
+
+METHOD:: lowerMidiChannel
+The lowest stored MIDI channel of this synth. LINK::Classes/Config:: stores channels as 0-based numbers after subtracting 1 from the configuration file.
+
+RETURNS::
+An LINK::Classes/Integer::.
 
 METHOD:: synthesizerClass
 The subclass of LINK::Classes/Synthesizer:: that represents this hardware synthesizer.

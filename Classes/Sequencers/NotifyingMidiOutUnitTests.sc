@@ -37,13 +37,14 @@ NotifyingMidiOutUnitTests : BNUnitTest {
 		var heard, port, wrapper;
 		port = NotifyingMidiOutProbe();
 		heard = List.new;
-		wrapper = NotifyingMidiOut(port, { |cmd, note|
-			heard.add([cmd, note]);
+		wrapper = NotifyingMidiOut(port, { |cmd, note, chan|
+			heard.add([cmd, note, chan]);
 		});
 		wrapper.noteOn(1, 60, 100);
 		wrapper.listener_(nil);
 		wrapper.noteOff(1, 60, 0);
 		this.assertEquals(heard.size, 1, "a cleared listener is not called");
+		this.assertEquals(heard[0], [\noteOn, 60, 1], "noteOn reports the channel");
 		this.assertEquals(port.calls.size, 2, "the port still receives the note-off");
 	}
 
@@ -58,14 +59,14 @@ NotifyingMidiOutUnitTests : BNUnitTest {
 		port = NotifyingMidiOutProbe();
 		heard = List.new;
 		forwardedFirst = false;
-		wrapper = NotifyingMidiOut(port, { |cmd, note|
+		wrapper = NotifyingMidiOut(port, { |cmd, note, chan|
 			forwardedFirst = port.calls.size == 1;
-			heard.add([cmd, note]);
+			heard.add([cmd, note, chan]);
 		});
 		wrapper.noteOff(2, 61, 0);
 		this.assertEquals(forwardedFirst, true, "the port receives noteOff before the listener");
 		this.assertEquals(port.calls[0], [\noteOff, 2, 61, 0], "noteOff reaches the inner port");
-		this.assertEquals(heard[0], [\noteOff, 61], "noteOff reaches the listener");
+		this.assertEquals(heard[0], [\noteOff, 61, 2], "noteOff reaches the listener");
 	}
 
 	test_noteOn_forwardsBeforeTheListener {
@@ -73,14 +74,14 @@ NotifyingMidiOutUnitTests : BNUnitTest {
 		port = NotifyingMidiOutProbe();
 		heard = List.new;
 		forwardedFirst = false;
-		wrapper = NotifyingMidiOut(port, { |cmd, note|
+		wrapper = NotifyingMidiOut(port, { |cmd, note, chan|
 			forwardedFirst = port.calls.size == 1;
-			heard.add([cmd, note]);
+			heard.add([cmd, note, chan]);
 		});
 		wrapper.noteOn(1, 60, 90);
 		this.assertEquals(forwardedFirst, true, "the port receives noteOn before the listener");
 		this.assertEquals(port.calls[0], [\noteOn, 1, 60, 90], "noteOn reaches the inner port");
-		this.assertEquals(heard[0], [\noteOn, 60], "noteOn reaches the listener");
+		this.assertEquals(heard[0], [\noteOn, 60, 1], "noteOn reaches the listener");
 	}
 
 	test_uid_isForwarded {

@@ -85,11 +85,11 @@ SequencerGui {
 		prArranger.applyPlaying(prSequencer.playingId);
 
 		prVisualise = Visualise();
-		notifier = NotifyingMidiOut(Setup.midi, { |cmd, note|
+		notifier = NotifyingMidiOut(Setup.midi, { |cmd, note, chan|
 			if (cmd == \noteOn, {
-				prVisualise.noteOn(note);
+				prVisualise.noteOn(note, chan);
 			}, {
-				prVisualise.noteOff(note);
+				prVisualise.noteOff(note, chan);
 			});
 		});
 		prNotifier = notifier;

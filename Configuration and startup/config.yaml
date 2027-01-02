@@ -7,18 +7,21 @@ HardwareSynthesizers:
       - 1
   - Id: "td3"
     Class: "Td3"
+    Colour: "ffc534ff"
     MIDIChannels:
       - 1
     InputBusChannels:
       - 19
 #  - Id: "tb03"
 #    Class: "Tb03"
+#    Colour: "e1e6ecff"
 #    MIDIChannels:
 #      - 2
 #    InputBusChannels:
 #      - ?
   - Id: "sh01a"
     Class: "Sh01a"
+    Colour: "006a8aff"
     MIDIChannels:
       - 3
     InputBusChannels:
@@ -31,6 +34,7 @@ HardwareSynthesizers:
 #      - ?
   - Id: "jp08"
     Class: "Jp08"
+    Colour: "da6106ff"
     MIDIChannels:
       - 5
     InputBusChannels:
@@ -38,6 +42,7 @@ HardwareSynthesizers:
       - 17
   - Id: "jx03"
     Class: "Jx03"
+    Colour: "b41006ff"
     MIDIChannels:
       - 6
     InputBusChannels:
@@ -45,6 +50,7 @@ HardwareSynthesizers:
       - 15
   - Id: "hydrasynth"
     Class: "Hydrasynth"
+    Colour: "ff7007ff"
     MIDIChannels:
       - 7
     InputBusChannels:
@@ -58,24 +64,28 @@ HardwareSynthesizers:
       - 13
   - Id: "dx7"
     Class: "Dx7"
+    Colour: "47ded1ff"
     MIDIChannels:
       - 9
     InputBusChannels:
       - 3
   - Id: "unodrum"
     Class: "UnoDrum"
+    Colour: "f08f46ff"
     MIDIChannels:
       - 10
     InputBusChannels:
       - 0
   - Id: "crave"
     Class: "Crave"
+    Colour: "fe9d3aff"
     MIDIChannels:
       - 11
     InputBusChannels:
       - 12
   - Id: "performve"
     Class: "PerformVe"
+    Colour: "f4d23cff"
     MIDIChannels:
       - 12
     InputBusChannels:
@@ -90,6 +100,7 @@ HardwareSynthesizers:
       - 7
   - Id: "unosynth"
     Class: "UnoSynth"
+    Colour: "cb1f15ff"
     MIDIChannels:
       - 16
     InputBusChannels:

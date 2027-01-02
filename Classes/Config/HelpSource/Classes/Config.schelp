@@ -18,6 +18,7 @@ HardwareSynthesizers:
       - 9
     InputBusChannels:
       - 0
+    Colour: "c45c26"
   - Id: "rev2"
     Class: "Rev2"
     MIDIChannels:
@@ -38,6 +39,8 @@ Server:
   NumInputBusChannels: 20
   NumOutputBusChannels: 2
 ::
+
+Each TELETYPE::HardwareSynthesizers:: item may include an optional TELETYPE::Colour:: property. The value is a six-digit RGB or eight-digit RGBA hex colour string, with or without a leading CODE::#::. Quote the value in YAML when it starts with CODE::#::. If TELETYPE::Colour:: is omitted, LINK::Classes/HardwareSynthesizerConfig#-colour:: uses the LINK::Classes/GuiPalette:: rotation from that synth's lower 1-based MIDI channel. An invalid colour posts a warning and uses that rotation instead. A custom colour on one synth does not change the rotation for any other synth.
 
 It is recommended that once the STRONG::Configuration File:: is created, CODE::startup.scd:: (which is also found in user's config directory) is modified to call LINK::#*load::. This will provide an early warning of any problems in the STRONG::Configuration File::.
 
@@ -65,6 +68,15 @@ A convenience method to check if a hardware synthesizer with the supplied TELETY
 
 ARGUMENT::synthId
 The ID of the synth to check.
+
+METHOD:: hardwareSynthesizerForChannel
+Returns the LINK::Classes/HardwareSynthesizerConfig:: whose stored MIDI channels include CODE::midiChannel::, or CODE::nil:: if no hardware synth owns that channel. The lookup checks every stored channel, so the second channel of a multi-channel synth such as a Rev2 is found.
+
+ARGUMENT:: midiChannel
+A 0-based MIDI channel number.
+
+RETURNS::
+A LINK::Classes/HardwareSynthesizerConfig::, or CODE::nil::.
 
 METHOD:: load
 Loads the configuration from the STRONG::Configuration File:: from the user's config directory (i.e. CODE::config.yaml:: in LINK::Classes/Platform#*userConfigDir::).

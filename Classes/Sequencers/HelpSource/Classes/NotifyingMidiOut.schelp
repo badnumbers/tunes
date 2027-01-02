@@ -4,7 +4,7 @@ CATEGORIES:: Streams-Patterns-Events
 RELATED:: Classes/Function, Classes/MIDIOut, Classes/Sequencer, Classes/SequencerGui, Classes/Visualise
 
 DESCRIPTION::
-TELETYPE::NotifyingMidiOut:: stands in for a LINK::Classes/MIDIOut::. LINK::#-noteOn:: and LINK::#-noteOff:: are sent to the inner port first, and then the listener is called with the command symbol (CODE::\noteOn:: or CODE::\noteOff::) and the note number. Every other message, including CODE::uid:: and CODE::latency::, is forwarded to the inner port.
+TELETYPE::NotifyingMidiOut:: stands in for a LINK::Classes/MIDIOut::. LINK::#-noteOn:: and LINK::#-noteOff:: are sent to the inner port first, and then the listener is called with the command symbol (CODE::\noteOn:: or CODE::\noteOff::), the note number, and the MIDI channel. Every other message, including CODE::uid:: and CODE::latency::, is forwarded to the inner port.
 
 The inner port must respond to CODE::noteOn::, CODE::noteOff::, CODE::uid::, and CODE::latency::. That is a behaviour check, so a test double can be used as well as a LINK::Classes/MIDIOut::.
 
@@ -19,7 +19,7 @@ ARGUMENT:: midiOut
 An object that responds to CODE::noteOn::, CODE::noteOff::, CODE::uid::, and CODE::latency::.
 
 ARGUMENT:: listener
-A LINK::Classes/Function:: called as CODE::listener.value(command, note):: after each note-on and note-off.
+A LINK::Classes/Function:: called as CODE::listener.value(command, note, chan):: after each note-on and note-off.
 
 RETURNS::
 A new TELETYPE::NotifyingMidiOut::.
@@ -30,7 +30,7 @@ METHOD:: listener_
 Replaces the function called after note-on and note-off. CODE::nil:: stops those calls. The inner port is unchanged.
 
 ARGUMENT:: listener
-A LINK::Classes/Function:: of two arguments, the command symbol and the note number, or CODE::nil::.
+A LINK::Classes/Function:: of three arguments, the command symbol, the note number, and the MIDI channel, or CODE::nil::.
 
 METHOD:: midiOut
 The inner port. Drum-machine sequences are played through this object so the notes are sent and the listener is not called.
@@ -39,7 +39,7 @@ RETURNS::
 The object passed as CODE::midiOut:: to LINK::#*new::.
 
 METHOD:: noteOff
-Forwards a note-off to the inner port, then calls the listener with CODE::\noteOff:: and CODE::note::.
+Forwards a note-off to the inner port, then calls the listener with CODE::\noteOff::, CODE::note::, and CODE::chan::.
 
 ARGUMENT:: chan
 The MIDI channel.
@@ -51,7 +51,7 @@ ARGUMENT:: veloc
 The release velocity.
 
 METHOD:: noteOn
-Forwards a note-on to the inner port, then calls the listener with CODE::\noteOn:: and CODE::note::.
+Forwards a note-on to the inner port, then calls the listener with CODE::\noteOn::, CODE::note::, and CODE::chan::.
 
 ARGUMENT:: chan
 The MIDI channel.

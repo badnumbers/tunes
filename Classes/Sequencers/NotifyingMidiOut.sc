@@ -37,7 +37,7 @@ NotifyingMidiOut {
 		|chan, note, veloc|
 		prMidiOut.noteOff(chan, note, veloc);
 		if (prListener.notNil, {
-			prListener.value(\noteOff, note);
+			prListener.value(\noteOff, note, chan);
 		});
 	}
 
@@ -45,7 +45,7 @@ NotifyingMidiOut {
 		|chan, note, veloc|
 		prMidiOut.noteOn(chan, note, veloc);
 		if (prListener.notNil, {
-			prListener.value(\noteOn, note);
+			prListener.value(\noteOn, note, chan);
 		});
 	}
 

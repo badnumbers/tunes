@@ -10,12 +10,15 @@ Visualise : SCViewHolder {
 	var prFacings;
 	var prHeld;
 	var prHelixDark;
+	var prHoldOrder;
+	var prHolders;
 	var prMenu;
 	var prNoteOffDef;
 	var prNoteOnDef;
 	var prPoints;
 	var prShape;
 	var prShowing = false;
+	var prSpiral;
 	var prUserView;
 
 	freeMidi {
@@ -32,6 +35,8 @@ Visualise : SCViewHolder {
 	init {
 		var sidebar;
 		prHeld = Array.fill(this.prNoteCount, 0);
+		prHolders = Array.fill(this.prNoteCount, { IdentityDictionary.new });
+		prHoldOrder = Array.fill(this.prNoteCount, { List.new });
 		prShowing = false;
 		prShape = \grid;
 		prHelixDark = Color.fromHexString("#4a453c");
@@ -62,11 +67,11 @@ Visualise : SCViewHolder {
 				prUserView.refresh;
 			});
 		});
-		prNoteOnDef = MIDIdef.noteOn(\visualiseNoteOn, { |veloc, note|
-			this.noteOn(note);
+		prNoteOnDef = MIDIdef.noteOn(\visualiseNoteOn, { |veloc, note, chan|
+			this.noteOn(note, chan);
 		});
-		prNoteOffDef = MIDIdef.noteOff(\visualiseNoteOff, { |veloc, note|
-			this.noteOff(note);
+		prNoteOffDef = MIDIdef.noteOff(\visualiseNoteOff, { |veloc, note, chan|
+			this.noteOff(note, chan);
 		});
 	}
 
@@ -83,21 +88,38 @@ Visualise : SCViewHolder {
 	}
 
 	noteOff {
-		|note|
-		var index;
+		|note, chan|
+		var count, found, index, key, order;
 		if (prShowing.not, { ^this });
 		if (this.prInRange(note).not, { ^this });
 		index = (note - startNote).asInteger;
+		key = this.prHolderKey(chan);
+		count = prHolders[index][key];
+		if (count.isNil, { ^this });
+		if (count <= 1, {
+			prHolders[index].removeAt(key);
+		}, {
+			prHolders[index][key] = count - 1;
+		});
+		order = prHoldOrder[index];
+		found = order.indexOf(key);
+		if (found.notNil, {
+			order.removeAt(found);
+		});
 		prHeld[index] = (prHeld[index] - 1).max(0);
 		this.prRefresh;
 	}
 
 	noteOn {
-		|note|
-		var index;
+		|note, chan|
+		var holders, index, key;
 		if (prShowing.not, { ^this });
 		if (this.prInRange(note).not, { ^this });
 		index = (note - startNote).asInteger;
+		key = this.prHolderKey(chan);
+		holders = prHolders[index];
+		holders[key] = (holders[key] ? 0) + 1;
+		prHoldOrder[index].add(key);
 		prHeld[index] = prHeld[index] + 1;
 		this.prRefresh;
 	}
@@ -107,6 +129,7 @@ Visualise : SCViewHolder {
 		prFacings = nil;
 		prBeads = nil;
 		prBeadRadius = nil;
+		prSpiral = nil;
 		if (prShape == \grid, {
 			this.prCacheGrid;
 			^this;
@@ -209,6 +232,16 @@ Visualise : SCViewHolder {
 		centreAngle = (endNote mod: 12) + 0.5;
 		centre = Point(bounds.width / 2, bounds.height / 2);
 		radialInset = (1 - upperThickness) / 2;
+		prSpiral = (
+			angularOutset: 0.02,
+			centre: centre,
+			centreAngle: centreAngle,
+			hole: hole,
+			notesPerTurn: notesPerTurn,
+			pitch: pitch,
+			radialInset: radialInset,
+			segments: segments
+		);
 		prPoints = Array.fill(noteCount, { |spiralIndex|
 			this.prSegmentPoints(spiralIndex, centre, pitch, hole, centreAngle, notesPerTurn, segments, radialInset, 0.02);
 		});
@@ -217,7 +250,18 @@ Visualise : SCViewHolder {
 	prClearHolds {
 		prHeld.size.do({ |index|
 			prHeld[index] = 0;
+			prHolders[index] = IdentityDictionary.new;
+			prHoldOrder[index] = List.new;
 		});
+	}
+
+	prColourForHolder {
+		|key|
+		var config;
+		if (key == \unmatched, { ^litColour });
+		config = Config.hardwareSynthesizers[key];
+		if (config.isNil, { ^litColour });
+		^(config.colour);
 	}
 
 	prDraw {
@@ -237,8 +281,20 @@ Visualise : SCViewHolder {
 	prDrawGrid {
 		if (prPoints.isNil, { ^this });
 		prPoints.do({ |rect, index|
-			Pen.fillColor = if (prHeld[index] > 0, { litColour }, { restingColour });
-			Pen.fillRect(rect);
+			var colours, left, right, width;
+			colours = this.prSliceColours(index);
+			if (colours.size <= 1, {
+				Pen.fillColor = if (colours.size == 1, { colours[0] }, { restingColour });
+				Pen.fillRect(rect);
+			}, {
+				width = rect.width / colours.size;
+				colours.do({ |colour, slice|
+					left = rect.left + (slice * width);
+					right = if (slice == (colours.size - 1), { rect.right }, { rect.left + ((slice + 1) * width) });
+					Pen.fillColor = colour;
+					Pen.fillRect(Rect(left, rect.top, right - left, rect.height));
+				});
+			});
 		});
 	}
 
@@ -255,7 +311,7 @@ Visualise : SCViewHolder {
 		prBeads.do({ |bead, index|
 			var point;
 			point = bead[0];
-			Pen.fillColor = if (prHeld[index] > 0, { litColour }, { this.prHelixColour(bead[1]) });
+			Pen.fillColor = if (prHeld[index] > 0, { this.prHelixLitColour(index) }, { this.prHelixColour(bead[1]) });
 			Pen.fillOval(Rect(
 				point.x - prBeadRadius,
 				point.y - prBeadRadius,
@@ -268,16 +324,29 @@ Visualise : SCViewHolder {
 	prDrawSpiral {
 		if (prPoints.isNil, { ^this });
 		prPoints.do({ |points, spiralIndex|
-			var note;
+			var colours, index, note;
 			note = endNote - spiralIndex;
-			Pen.fillColor = if (prHeld[note - startNote] > 0, { litColour }, { restingColour });
-			Pen.moveTo(points[0]);
-			points.do({ |point, index|
-				if (index > 0, { Pen.lineTo(point) });
+			index = note - startNote;
+			colours = this.prSliceColours(index);
+			if (colours.size <= 1, {
+				this.prFillPoints(points, if (colours.size == 1, { colours[0] }, { restingColour }));
+			}, {
+				colours.do({ |colour, slice|
+					this.prFillPoints(this.prSpiralSlicePoints(spiralIndex, slice, colours.size), colour);
+				});
 			});
-			Pen.lineTo(points[0]);
-			Pen.fill;
 		});
+	}
+
+	prFillPoints {
+		|points, colour|
+		Pen.fillColor = colour;
+		Pen.moveTo(points[0]);
+		points.do({ |point, index|
+			if (index > 0, { Pen.lineTo(point) });
+		});
+		Pen.lineTo(points[0]);
+		Pen.fill;
 	}
 
 	prHelixColour {
@@ -285,10 +354,28 @@ Visualise : SCViewHolder {
 		^restingColour.blend(prHelixDark, (facing + 1) * 0.5);
 	}
 
+	prHelixLitColour {
+		|index|
+		var order;
+		order = prHoldOrder[index];
+		if (order.isNil or: { order.size == 0 }, { ^litColour });
+		^(this.prColourForHolder(order.last));
+	}
+
 	prHold {
 		|note|
 		if (this.prInRange(note).not, { ^0 });
 		^prHeld[(note - startNote).asInteger];
+	}
+
+	prHolderKey {
+		|chan|
+		var config;
+		if (chan.isNil, { ^\unmatched });
+		if (chan.isKindOf(SimpleNumber).not, { ^\unmatched });
+		config = Config.hardwareSynthesizerForChannel(chan);
+		if (config.isNil, { ^\unmatched });
+		^(config.id);
 	}
 
 	prInRange {
@@ -346,6 +433,64 @@ Visualise : SCViewHolder {
 			this.prCacheGeometry;
 			prUserView.refresh;
 		});
+	}
+
+	prSliceColours {
+		|index|
+		var holders, keys, matched;
+		if (prHeld[index] < 1, { ^[] });
+		holders = prHolders[index];
+		keys = holders.keys.asArray;
+		matched = keys.select({ |key| key != \unmatched });
+		matched = matched.sort({ |left, right|
+			Config.hardwareSynthesizers[left].lowerMidiChannel <= Config.hardwareSynthesizers[right].lowerMidiChannel;
+		});
+		if (keys.includes(\unmatched), {
+			matched = matched ++ [\unmatched];
+		});
+		^(matched.collect({ |key| this.prColourForHolder(key) }));
+	}
+
+	prSpiralSlicePoints {
+		|spiralIndex, slice, sliceCount|
+		var sliceSegments, sliceT0, sliceT1, span, t0, t1;
+		t0 = spiralIndex - prSpiral.angularOutset;
+		t1 = spiralIndex + 1 + prSpiral.angularOutset;
+		span = t1 - t0;
+		sliceT0 = t0 + (slice / sliceCount * span);
+		sliceT1 = t0 + ((slice + 1) / sliceCount * span);
+		sliceSegments = (prSpiral.segments / sliceCount).ceil.max(2);
+		^(this.prSegmentPointsBetween(
+			sliceT0,
+			sliceT1,
+			prSpiral.centre,
+			prSpiral.pitch,
+			prSpiral.hole,
+			prSpiral.centreAngle,
+			prSpiral.notesPerTurn,
+			sliceSegments,
+			prSpiral.radialInset
+		));
+	}
+
+	prSegmentPointsBetween {
+		|t0, t1, centre, pitch, hole, centreAngle, notesPerTurn, segments, radialInset|
+		var points, span;
+		span = t1 - t0;
+		points = Array.new((segments + 1) * 2);
+		(segments + 1).do({ |step|
+			var t, radius;
+			t = t0 + (step / segments * span);
+			radius = hole + (pitch * radialInset) + ((t / notesPerTurn) * pitch);
+			points = points.add(this.prPointAt(t, radius, centre, centreAngle, notesPerTurn));
+		});
+		(segments + 1).do({ |step|
+			var t, radius;
+			t = t1 - (step / segments * span);
+			radius = hole + pitch - (pitch * radialInset) + ((t / notesPerTurn) * pitch);
+			points = points.add(this.prPointAt(t, radius, centre, centreAngle, notesPerTurn));
+		});
+		^points;
 	}
 
 	*prValidateConfiguration {

@@ -23,6 +23,15 @@ Config {
 		^this.hardwareSynthesizers.includesKey(synthId);
 	}
 
+	*hardwareSynthesizerForChannel {
+		|midiChannel|
+		Validator.validateMethodParameterType(midiChannel, SimpleNumber, "midiChannel", "Config", "hardwareSynthesizerForChannel");
+		^this.hardwareSynthesizers.detect({
+			|config|
+			config.midiChannels.includes(midiChannel);
+		});
+	}
+
 	*load {
 		var configFilePath, config, setMidiConfig = true, setServerConfig = true;
 		if (prConfigLoaded == false, {
@@ -57,6 +66,7 @@ Config {
 						config["HardwareSynthesizers"].do({
 							|item, index|
 							var addSynthesizer = true;
+							var parsedColour;
 							var synthesizerClass;
 							if (item.isMemberOf(Dictionary) == false, {
 								warn(format("Item % in the 'HardwareSynthesizers' section of the configuration file at % is not a YAML mapping. This item will not be added to the configuration. See the help file for the Config class for guidance.", index + 1, Platform.userConfigDir +/+ configFileName));
@@ -116,7 +126,18 @@ Config {
 								});
 							});
 							if (addSynthesizer, {
-								prHardwareSynthesizers.put(item["Id"].asSymbol, HardwareSynthesizerConfig(item["Id"].asSymbol,synthesizerClass[0], item["MIDIChannels"].collect(_.asInteger - 1), item["InputBusChannels"].collect(_.asInteger)));
+								parsedColour = nil;
+								if (item["Colour"].notNil, {
+									if (item["Colour"].isMemberOf(String), {
+										parsedColour = HardwareSynthesizerConfig.colourFromHex(item["Colour"]);
+										if (parsedColour.isNil, {
+											warn(format("Item % in the 'HardwareSynthesizers' section of the configuration file at % has a 'Colour' property of '%' that is not a hex colour. The palette rotation will be used instead.", index + 1, Platform.userConfigDir +/+ configFileName, item["Colour"]));
+										});
+									}, {
+										warn(format("Item % in the 'HardwareSynthesizers' section of the configuration file at % has a 'Colour' property that is expected to be a String. The palette rotation will be used instead.", index + 1, Platform.userConfigDir +/+ configFileName));
+									});
+								});
+								prHardwareSynthesizers.put(item["Id"].asSymbol, HardwareSynthesizerConfig(item["Id"].asSymbol,synthesizerClass[0], item["MIDIChannels"].collect(_.asInteger - 1), item["InputBusChannels"].collect(_.asInteger), parsedColour));
 							});
 						});
 					});
